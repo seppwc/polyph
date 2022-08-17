@@ -12,8 +12,10 @@
     "dev" : "node ./scripts/dev.mjs",
     "test": "pnpm run -r test",
     "lint": "eslint --ext js,ts,tsx .",
-    "playground:next": "pnpm run -r playground:start",
-    "playground:react":"pnpm run -r playground:start"
+    "playground:next": "pnpm run -r playground:next",
+    "playground:react":"pnpm run -r playground:react",
+    "playground:preact": "pnpm run -r playground:preact",
+    "playground:ts":"pnpm run -r playground:ts"
   },
   "devDependencies": {
     "@antfu/eslint-config": "^0.25.2",
