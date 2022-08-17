@@ -16,25 +16,43 @@ const pkg = require(resolve('package.json'))
 const packageOptions = pkg.buildOptions || {}
 const name = packageOptions.filename || path.basename(packageDir)
 
-export default {
-  input: resolve('src/index.ts'),
-  output: {
+const outputConfigs = {
+  es: {
     file: resolve(`dist/index.${name}.js`),
     format: 'es',
   },
-  plugins: [
-    json({
-      namedExports: false,
-    }),
-    ts({
-      transpiler: 'typescript',
-      tsconfig: resolvedConfig => ({
-        ...resolvedConfig,
-        sourceMap: process.env.sourceMap,
-        declaration: true,
-        declarationMap: false,
-      }),
-    }),
-    terser(),
-  ],
+
+  cjs: {
+    file: resolve(`dist/index.${name}.cjs.js`),
+    format: 'cjs',
+  },
+
 }
+
+const formats = ['es', 'cjs']
+
+function createConfig(output, checkTS) {
+  const tsPlugin = ts({
+    transpiler: 'typescript',
+    tsconfig: resolvedConfig => ({
+      ...resolvedConfig,
+      sourceMap: process.env.sourceMap,
+      declaration: checkTS,
+      declarationMap: false,
+    }),
+  })
+
+  return {
+    input: resolve('src/index.ts'),
+    output,
+    plugins: [
+      json({
+        namedExports: false,
+      }),
+      tsPlugin,
+      terser(),
+    ],
+  }
+}
+
+export default formats.map((format, i) => createConfig(outputConfigs[format], !i))

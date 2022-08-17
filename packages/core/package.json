@@ -1,8 +1,16 @@
 {
   "name": "polyph",
   "version": "0.0.0",
-  "main": "dist/index",
-  "types": "dist/index",
+  "exports": {
+    ".": {
+      "types": "./dist/index.core.d.ts",
+      "import": "./dist/index.core.js",
+      "require": "./dist/index.core.cjs.js"
+    }
+  },
+  "main": "./dist/index.core.js",
+  "module": "./dist/index.core.js",
+  "types": "./dist/index.core.d.ts",
   "files": [
     "dist"
   ],

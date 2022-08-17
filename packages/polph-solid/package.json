@@ -1,8 +1,17 @@
 {
   "name": "@polyph/solid",
   "version": "0.0.0",
-  "main": "dist/index",
-  "types": "dist/index",
+
+  "exports": {
+    ".": {
+      "types": "./dist/index.polyph-solid.d.ts",
+      "import": "./dist/index.polyph-solid.js",
+      "require": "./dist/index.polyph-solid.cjs.js"
+    }
+  },
+  "main": "./dist/index.polyph-solid.js",
+  "module": "./dist/index.polyph-solid.js",
+  "types": "./dist/index.polyph-solid.d.ts",
   "files": [
     "dist"
   ],

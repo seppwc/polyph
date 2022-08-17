@@ -1,8 +1,16 @@
 {
   "name": "@polyph/preact",
   "version": "0.0.0",
-  "main": "dist/index",
-  "types": "dist/index",
+  "exports": {
+    ".": {
+      "types": "./dist/index.polyph-preact.d.ts",
+      "import": "./dist/index.polyph-preact.js",
+      "require": "./dist/index.polyph-preact.cjs.js"
+    }
+  },
+  "main": "./dist/index.polyph-preact.js",
+  "module": "./dist/index.polyph-preact.js",
+  "types": "./dist/index.polyph-preact.d.ts",
   "files": [
     "dist"
   ],

@@ -1,8 +1,16 @@
 {
   "name": "@polyph/react",
   "version": "0.0.0",
-  "main": "dist/index",
-  "types": "dist/index",
+  "exports": {
+    ".": {
+      "types": "./dist/index.polyph-react.d.ts",
+      "import": "./dist/index.polyph-react.js",
+      "require": "./dist/index.polyph-react.cjs.js"
+    }
+  },
+  "main": "./dist/index.polyph-react.js",
+  "module": "./dist/index.polyph-react.js",
+  "types": "./dist/index.polyph-react.d.ts",
   "files": [
     "dist"
   ],

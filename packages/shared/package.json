@@ -1,8 +1,16 @@
 {
   "name": "@polyph/shared",
   "version": "0.0.0",
-  "main": "dist/index",
-  "types": "dist/index",
+  "exports": {
+    ".": {
+      "types": "./dist/index.shared.d.ts",
+      "import": "./dist/index.shared.js",
+      "require": "./dist/index.shared.cjs.js"
+    }
+  },
+  "main": "./dist/index.shared.js",
+  "module": "./dist/index.shared.js",
+  "types": "./dist/index.shared.d.ts",
   "files": [
     "dist"
   ],
