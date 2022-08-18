@@ -53,18 +53,19 @@ export function createStyles<StyleKeys extends string, Props extends Record<stri
 
     // eslint-disable-next-line prefer-const
     for (let [key, value] of Object.entries(styleObject as Record<string, any>)) {
+      const prependString = classes[classNameKey as StyleKeys].length ? ' ' : ''
       if (typeof value === 'function') {
         properties.dynamicCount++
         const dynamicDeclaration = declarationToDynamicClassName([key, value], defaultPropValues)
         value = dynamicDeclaration.value
         dynamicStyles.add(dynamicDeclaration)
 
-        classes[classNameKey as StyleKeys] = classes[classNameKey as StyleKeys].concat(dynamicDeclaration.className, ' ')
+        classes[classNameKey as StyleKeys] = classes[classNameKey as StyleKeys].concat(prependString, dynamicDeclaration.className)
       }
       else {
         const className = declarationToStaticClassName([key, value as string])
 
-        classes[classNameKey as StyleKeys] = classes[classNameKey as StyleKeys].concat(className, ' ')
+        classes[classNameKey as StyleKeys] = classes[classNameKey as StyleKeys].concat(prependString, className)
       }
     }
   }
