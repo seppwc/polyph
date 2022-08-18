@@ -7,7 +7,7 @@ export const debug = {
 }
 
 export const properties = {
-  prefix: 's',
+  prefix: 'p',
   theme: undefined,
   dynamicCount: 0,
   addReferenceClass: false,
@@ -17,15 +17,20 @@ export const declarationCacheStatic = new Map<string, string>()
 
 export const declarationCacheDynamic = new Map<number, Map<string, DynamicDeclaration>>()
 
-export function setup(options = { debug: false, classPrefix: 's', theme: undefined, addReferenceClass: false }) {
-  options = { ...properties, ...options }
+const defaults = { debug: false, classPrefix: 's', theme: undefined, addReferenceClass: false }
+interface SetupOptions {
+  debug: boolean
+  prefix: string
+  theme: any
+  addReferenceClass: boolean
+}
+export function setup(options?: Partial<SetupOptions>) {
+  options = { ...properties, ...defaults, ...options }
 
-  if (options.debug)
-    debug.isOn = options.debug
+  const { debug: isDebugOn } = options
 
-  if (options.classPrefix)
-    properties.prefix = options.classPrefix
+  if (isDebugOn)
+    debug.isOn = isDebugOn
 
-  if (options.theme)
-    properties.theme = options.theme
+  Object.assign(properties, options)
 }
