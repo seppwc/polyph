@@ -1,5 +1,5 @@
 import { debug, declarationCacheStatic, properties } from './globals'
-import { getStyldCache, kebabize } from './utils'
+import { getStyldCache, hash32, kebabize } from './utils'
 
 export type Declaration<T = string> = T extends (args: any) => string ? [string, (p: Parameters<T>) => string] : [string, string]
 
@@ -43,5 +43,9 @@ export function createStaticClassNamesFromDeclaration(declarations: Array<Declar
 
 export function createClassName(key: string, value: string, dynamic = false): string {
   debug.isOn && debug.counter++
-  return `${key.split('-').join('')}-${dynamic ? `dynamic-${properties.dynamicCount}` : value.split(' ').join('')}${debug.isOn ? `-${debug.counter}` : ''}`
+
+  if (debug)
+    return `${properties.prefix}-${dynamic ? `${key}-dynamic-${properties.dynamicCount}` : `${key}-${hash32(value)}-${debug.counter}`}`
+
+  return `${properties.prefix}-${dynamic ? `dynamic-${properties.dynamicCount}` : hash32(`${key}:${value}`)}`
 }
