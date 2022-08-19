@@ -1,37 +1,35 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
 import { createStyles } from 'polyph'
+import { useEffect, useMemo, useState } from 'react'
 import reactLogo from './assets/react.svg'
 import './App.css'
 
-const NOOP = () => {}
+function createUseStyles(styles: any, defaultProps: any) {
+  const classes = createStyles(styles, defaultProps)
 
-function createUseStyles<T extends Record<string, any>>(styles: T, defaults?: any) {
-  console.log('hi')
   return (props?: any) => {
-    const [stylesResult, setStylesResult] = useState({} as Record<keyof T, string>)
-    const [up, setup] = useState<(p?: any) => void>(NOOP)
-
-    useLayoutEffect(() => {
-      const { update, ...classes } = createStyles(styles, defaults)
-      setStylesResult(classes as Record<keyof T, string>)
-      setup(update)
-    }, [])
+    const p = useMemo(() => props, [props])
 
     useEffect(() => {
-      if (up && props)
-        up(props)
-    }, [props, up])
+      classes.update(p)
+    })
 
-    return { ...stylesResult }
+    return classes
   }
 }
 
-const useStyles = createUseStyles({ bg: { background: (props: any) => props?.color || '' } }, { color: 'red' })
+const useStyles = createUseStyles({
+  bg: {
+    padding: '40px',
+    borderRadius: '8px',
+    opacity: 0.4,
+    background: (props: any) => props.color,
+  },
+}, { color: 'red' })
 
 function App() {
   const [count, setCount] = useState(0)
 
-  const classes = useStyles({ color: count % 2 === 0 ? 'red' : 'green' })
+  const classes = useStyles({ color: count % 2 === 0 ? 'red' : 'blue' })
 
   return (
     <div className="App">

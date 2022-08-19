@@ -1,13 +1,36 @@
-import { useState } from 'preact/hooks'
+import { useEffect, useState } from 'preact/hooks'
+import { createStyles, css } from 'polyph'
 import preactLogo from './assets/preact.svg'
-import './app.css'
+
+const classes = createStyles({
+  button: {
+    background: (props: any) => props.color,
+    color: 'white',
+    padding: '8px 20px',
+    borderRadius: '8px',
+    border: 'none',
+    cursor: 'pointer',
+  },
+}, {
+  color: 'coral',
+  on: true,
+})
 
 export function App() {
   const [count, setCount] = useState(0)
 
+  useEffect(() => {
+    classes.update({ color: count % 2 === 0 ? 'indigo' : 'coral', on: !!count })
+  }, [count])
+
   return (
     <>
-      <div>
+      <div className={css`
+        background: green;
+        padding: 20px;
+        borderRadius: 8px;
+      `}>
+
         <a href="https://vitejs.dev" target="_blank" rel="noreferrer">
           <img src="/vite.svg" className="logo" alt="Vite logo" />
         </a>
@@ -17,7 +40,7 @@ export function App() {
       </div>
       <h1>Vite + Preact</h1>
       <div className="card">
-        <button onClick={() => setCount(count => count + 1)}>
+        <button className={classes.button} onClick={() => setCount(count => count + 1)}>
           count is {count}
         </button>
         <p>
