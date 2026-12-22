@@ -37,13 +37,37 @@ export const SessionStore = store("Session", {
 });
 ```
 
-- `persist` lists the `ctx` keys that persist automatically across reloads.
+- `persist` lists the `ctx` keys that the runtime saves in `localStorage` (`polyph:store:<name>`) across reloads.
 - Stores never mirror query results (`POLYPH710`); server data stays in `query()`.
 - Direct mutation of `stores` outside `assign` fails at compile time (`POLYPH404`).
 
+## Cross-Store Event Subscriptions
+
+A store can subscribe to events from another store with `"<StoreName>.<eventName>"` keys in `on`.
+
+```ts
+export const CartStore = store("Cart", {
+  initial: "active",
+  ctx: { items: [] as string[] },
+  states: {
+    active: {
+      on: {
+        "Session.logout": {
+          to: "empty",
+          assign: () => ({ items: [] }),
+        },
+      },
+    },
+    empty: {},
+  },
+});
+```
+
+When `SessionStore` transitions on `logout`, `CartStore` receives `"Session.logout"` and runs its transition.
+
 ## Bind Stores in Components (`uses`)
 
-Components declare store dependencies with `uses`, then read `stores.<key>` in `view` and `env`.
+Components declare store dependencies with `uses`, then read `stores.<key>` in `view` and `env.stores.<key>` in machine callbacks.
 
 ```tsx
 import { component } from "polyph";
@@ -70,4 +94,16 @@ Wrap a component tree in `<Scope>` to inject isolated store instances for tests 
 <Scope stores={{ session: mockSessionStore }}>
   <AccountMenu />
 </Scope>
+```
+
+## Introspection (`snapshot` and `log`)
+
+Active stores appear in `app.snapshot().stores`, keyed by store name.
+
+```ts
+const snap = app.snapshot();
+// snap.stores.Session -> { store: "Session", state: "authenticated", ctx: { ... } }
+
+const events = app.log();
+// Store trace events include { ..., store: "Session" }
 ```

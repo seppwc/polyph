@@ -56,6 +56,7 @@ export {
   type EmittedRecord,
   type InferInputProps,
   type InferOutputProps,
+  type InferStores,
   type PolyphComponent,
   type PropsSchemaMap,
   type StatefulComponentDef,
@@ -63,14 +64,27 @@ export {
   type ViewContext,
 } from "./runtime/component";
 
+export {
+  Scope,
+  store,
+  type ScopeProps,
+  type StoreDefinition,
+  type StoreInstance,
+  type StoreOptions,
+  type StoreStorageAdapter,
+  type UsesMap,
+} from "./runtime/store";
+
 export { Each, type EachKey, type EachProps } from "./primitives/each";
 export { Boundary, type BoundaryProps } from "./primitives/boundary";
 export {
   mount,
   type AppSnapshot,
+  type AppTraceEvent,
   type ComponentSnapshot,
   type MountedApp,
   type MountOptions,
+  type StoreSnapshot,
   type VerifyResult,
 } from "./runtime/mount";
 export { query } from "./runtime/query";

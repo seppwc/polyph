@@ -1,6 +1,7 @@
 import * as ts from "typescript";
 import {
   getEnclosingMachineBuilderName,
+  getNearestEnclosingMachineBuilder,
   getPropertyNameText,
   getRootIdentifierName,
   hasObjectProperty,
@@ -275,6 +276,11 @@ function isQueryResultOrData(
 function checkObjectLiteralForQueryValues(
   obj: ts.ObjectLiteralExpression,
   ctx: DiagnosticContext,
+  spec: {
+    readonly code: "POLYPH408" | "POLYPH710";
+    readonly message: string;
+    readonly why: string;
+  },
 ): void {
   for (const prop of obj.properties) {
     let valExpr: ts.Expression | undefined;
@@ -285,10 +291,10 @@ function checkObjectLiteralForQueryValues(
     }
     if (valExpr && isQueryResultOrData(valExpr, ctx)) {
       ctx.report(prop, {
-        code: "POLYPH408",
+        code: spec.code,
         severity: "error",
-        message: "Query result cannot be assigned into machine ctx.",
-        why: "Server state lives in the query cache as the single source of truth, never duplicated in machine ctx.",
+        message: spec.message,
+        why: spec.why,
         fix: {
           description:
             "Read the query directly in view with query(endpoint, args).match(...).",
@@ -299,6 +305,54 @@ function checkObjectLiteralForQueryValues(
     }
   }
 }
+
+function checkFunctionReturnObjectForQueryValues(
+  fn: ts.FunctionLikeDeclaration,
+  ctx: DiagnosticContext,
+  spec: {
+    readonly code: "POLYPH408" | "POLYPH710";
+    readonly message: string;
+    readonly why: string;
+  },
+): void {
+  if (!fn.body) return;
+
+  if (!ts.isBlock(fn.body)) {
+    const expr = ts.isParenthesizedExpression(fn.body)
+      ? fn.body.expression
+      : fn.body;
+    if (ts.isObjectLiteralExpression(expr)) {
+      checkObjectLiteralForQueryValues(expr, ctx, spec);
+    }
+    return;
+  }
+
+  const visitReturn = (n: ts.Node): void => {
+    if (ts.isFunctionLike(n) && n !== fn) return;
+    if (ts.isReturnStatement(n) && n.expression) {
+      const expr = ts.isParenthesizedExpression(n.expression)
+        ? n.expression.expression
+        : n.expression;
+      if (ts.isObjectLiteralExpression(expr)) {
+        checkObjectLiteralForQueryValues(expr, ctx, spec);
+      }
+    }
+    ts.forEachChild(n, visitReturn);
+  };
+  ts.forEachChild(fn.body, visitReturn);
+}
+
+const POLYPH408_SPEC = {
+  code: "POLYPH408" as const,
+  message: "Query result cannot be assigned into machine ctx.",
+  why: "Server state lives in the query cache as the single source of truth, never duplicated in machine ctx.",
+};
+
+const POLYPH710_SPEC = {
+  code: "POLYPH710" as const,
+  message: "Store cannot mirror query results.",
+  why: "Server state lives in the query cache as the single source of truth; stores hold client state only.",
+};
 
 export const queryInMachineCtxRule: DiagnosticRule = {
   id: "POLYPH408",
@@ -311,42 +365,56 @@ export const queryInMachineCtxRule: DiagnosticRule = {
     ) {
       const builder = getEnclosingMachineBuilderName(node.parent);
       if (builder === "component" || builder === "machine") {
-        checkObjectLiteralForQueryValues(node.initializer, ctx);
+        checkObjectLiteralForQueryValues(node.initializer, ctx, POLYPH408_SPEC);
       }
       return;
     }
 
     if (
       (ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) &&
-      getPropertyNameText(node.name) === "assign" &&
-      isInsideMachineDefinition(node)
+      getPropertyNameText(node.name) === "assign"
     ) {
+      const builder = getNearestEnclosingMachineBuilder(node);
+      if (builder !== "component" && builder !== "machine") return;
       const fn = ts.isPropertyAssignment(node) ? node.initializer : node;
-      if (!ts.isFunctionLike(fn) || !fn.body) return;
+      if (!ts.isFunctionLike(fn)) return;
+      checkFunctionReturnObjectForQueryValues(fn, ctx, POLYPH408_SPEC);
+    }
+  },
+};
 
-      if (!ts.isBlock(fn.body)) {
-        const expr = ts.isParenthesizedExpression(fn.body)
-          ? fn.body.expression
-          : fn.body;
-        if (ts.isObjectLiteralExpression(expr)) {
-          checkObjectLiteralForQueryValues(expr, ctx);
+export const queryInStoreRule: DiagnosticRule = {
+  id: "POLYPH710",
+  visit(node, ctx) {
+    if (
+      ts.isPropertyAssignment(node) &&
+      getPropertyNameText(node.name) === "ctx" &&
+      ts.isObjectLiteralExpression(node.parent)
+    ) {
+      const builder = getEnclosingMachineBuilderName(node.parent);
+      if (builder === "store") {
+        if (ts.isObjectLiteralExpression(node.initializer)) {
+          checkObjectLiteralForQueryValues(node.initializer, ctx, POLYPH710_SPEC);
+        } else if (ts.isFunctionLike(node.initializer)) {
+          checkFunctionReturnObjectForQueryValues(
+            node.initializer,
+            ctx,
+            POLYPH710_SPEC,
+          );
         }
-        return;
       }
+      return;
+    }
 
-      const visitReturn = (n: ts.Node): void => {
-        if (ts.isFunctionLike(n) && n !== fn) return;
-        if (ts.isReturnStatement(n) && n.expression) {
-          const expr = ts.isParenthesizedExpression(n.expression)
-            ? n.expression.expression
-            : n.expression;
-          if (ts.isObjectLiteralExpression(expr)) {
-            checkObjectLiteralForQueryValues(expr, ctx);
-          }
-        }
-        ts.forEachChild(n, visitReturn);
-      };
-      ts.forEachChild(fn.body, visitReturn);
+    if (
+      (ts.isPropertyAssignment(node) || ts.isMethodDeclaration(node)) &&
+      getPropertyNameText(node.name) === "assign"
+    ) {
+      const builder = getNearestEnclosingMachineBuilder(node);
+      if (builder !== "store") return;
+      const fn = ts.isPropertyAssignment(node) ? node.initializer : node;
+      if (!ts.isFunctionLike(fn)) return;
+      checkFunctionReturnObjectForQueryValues(fn, ctx, POLYPH710_SPEC);
     }
   },
 };
@@ -384,5 +452,6 @@ export const machineRules: ReadonlyArray<DiagnosticRule> = [
   immutableCtxRule,
   sendInJsxRule,
   queryInMachineCtxRule,
+  queryInStoreRule,
   invokeOnErrorRule,
 ];

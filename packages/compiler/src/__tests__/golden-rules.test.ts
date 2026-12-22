@@ -14,6 +14,7 @@ const RULES = [
   "POLYPH511",
   "POLYPH560",
   "POLYPH610",
+  "POLYPH710",
 ] as const;
 
 const GOLDEN_DIR = path.resolve(import.meta.dirname, "golden");

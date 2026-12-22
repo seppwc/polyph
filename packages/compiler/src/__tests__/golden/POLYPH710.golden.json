@@ -1,0 +1,40 @@
+[
+  {
+    "code": "POLYPH710",
+    "severity": "error",
+    "file": "POLYPH710.invalid.polyph.tsx",
+    "span": {
+      "start": 254,
+      "end": 281,
+      "line": 11,
+      "column": 10
+    },
+    "message": "Store cannot mirror query results.",
+    "why": "Server state lives in the query cache as the single source of truth; stores hold client state only.",
+    "fix": {
+      "description": "Read the query directly in view with query(endpoint, args).match(...).",
+      "replacement": "const data = query(endpoint, args);",
+      "target": "todos: query(listTodos, {})"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  },
+  {
+    "code": "POLYPH710",
+    "severity": "error",
+    "file": "POLYPH710.invalid.polyph.tsx",
+    "span": {
+      "start": 428,
+      "end": 436,
+      "line": 18,
+      "column": 22
+    },
+    "message": "Store cannot mirror query results.",
+    "why": "Server state lives in the query cache as the single source of truth; stores hold client state only.",
+    "fix": {
+      "description": "Read the query directly in view with query(endpoint, args).match(...).",
+      "replacement": "const data = query(endpoint, args);",
+      "target": "todos: q"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

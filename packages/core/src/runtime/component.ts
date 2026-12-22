@@ -20,7 +20,13 @@ import {
   type AnyStandardSchema,
   type StandardSchemaV1,
 } from "@polyph/schema";
+import type { EachVerifyRecord } from "../primitives/each";
 import { scheduleUpdate } from "./scheduler";
+import {
+  ScopeContext,
+  type StoreInstance,
+  type UsesMap,
+} from "./store";
 
 export type PropsSchemaMap = Record<string, AnyStandardSchema>;
 
@@ -92,6 +98,7 @@ export interface ComponentRuntimeRecord {
 export interface MountRegistry {
   registerComponent(record: ComponentRuntimeRecord): () => void;
   registerEach?(record: EachVerifyRecord): () => void;
+  registerStore?(store: StoreInstance<any, any, any>): () => void;
   nav?: MachineNav;
 }
 
@@ -99,15 +106,21 @@ export const MountRegistryContext = createContext<MountRegistry | undefined>(
   undefined,
 );
 
+export type InferStores<U extends UsesMap> = {
+  readonly [K in keyof U]: U[K];
+};
+
 export interface ViewContext<
   P extends PropsSchemaMap,
   Ctx extends Record<string, unknown>,
   StateName extends string,
   EventName extends string,
+  U extends UsesMap = Record<string, never>,
 > {
   readonly props: InferOutputProps<P>;
   readonly state: StateName;
   readonly ctx: Ctx;
+  readonly stores: InferStores<U>;
   readonly send: (event: EventName | (string & {}), payload?: unknown) => boolean;
   readonly on: (event: EventName | (string & {})) => (payload?: unknown) => void;
   readonly can: (event: EventName | (string & {}), payload?: unknown) => boolean;
@@ -124,10 +137,12 @@ export interface StatefulComponentDef<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, InferOutputProps<P>>
+    StateConfig<Ctx, keyof States & string, InferOutputProps<P>, InferStores<U>>
   >,
+  U extends UsesMap = Record<string, never>,
 > {
   readonly props?: P;
+  readonly uses?: U;
   readonly initial: keyof States & string;
   readonly ctx?: Ctx | ((props: InferOutputProps<P>) => Ctx);
   readonly states: States;
@@ -136,18 +151,23 @@ export interface StatefulComponentDef<
       P,
       Ctx,
       keyof States & string,
-      ExtractEvents<States>
+      ExtractEvents<States>,
+      U
     >,
   ) => JSX.Element;
 }
 
-export interface StatelessComponentDef<P extends PropsSchemaMap> {
+export interface StatelessComponentDef<
+  P extends PropsSchemaMap,
+  U extends UsesMap = Record<string, never>,
+> {
   readonly props?: P;
+  readonly uses?: U;
   readonly initial?: undefined;
   readonly ctx?: undefined;
   readonly states?: undefined;
   readonly view: (
-    vc: ViewContext<P, Record<string, never>, never, never>,
+    vc: ViewContext<P, Record<string, never>, never, never, U>,
   ) => JSX.Element;
 }
 
@@ -227,21 +247,101 @@ function createReactivePropsProxy<P extends PropsSchemaMap>(
   }) as InferOutputProps<P>;
 }
 
+function bindStores<U extends UsesMap>(
+  uses: U | undefined,
+  scopeOverrides: UsesMap,
+  registry: MountRegistry | undefined,
+  isDisposed: () => boolean,
+): {
+  viewStores: InferStores<U>;
+  envStores: InferStores<U>;
+  cleanup: () => void;
+} {
+  if (!uses) {
+    return {
+      viewStores: {} as InferStores<U>,
+      envStores: {} as InferStores<U>,
+      cleanup: () => {},
+    };
+  }
+
+  const viewStores: Record<string, StoreInstance<any, any, any>> = {};
+  const envStores: Record<string, StoreInstance<any, any, any>> = {};
+  const cleanups: Array<() => void> = [];
+
+  for (const [key, defaultStore] of Object.entries(uses)) {
+    const resolved = scopeOverrides[key] ?? defaultStore;
+    if (registry?.registerStore) {
+      cleanups.push(registry.registerStore(resolved));
+    }
+
+    const [stateSig, setStateSig] = createSignal(resolved.state);
+    const [ctxStore, setCtxStore] = createStore<Record<string, unknown>>(
+      clonePlain(resolved.ctx),
+    );
+    const [canTick, setCanTick] = createSignal(0);
+
+    const unsub = resolved.subscribe((snap) => {
+      scheduleUpdate(() => {
+        if (isDisposed()) return;
+        setStateSig(() => snap.state);
+        setCtxStore(reconcile(snap.ctx));
+        setCanTick((n) => n + 1);
+      });
+    });
+    cleanups.push(unsub);
+
+    viewStores[key] = {
+      name: resolved.name,
+      get state() {
+        return stateSig();
+      },
+      ctx: ctxStore,
+      send: (event, payload) => resolved.send(event, payload),
+      on: (event) => resolved.on(event),
+      can: (event, payload) => {
+        canTick();
+        return resolved.can(event, payload);
+      },
+      snapshot: () => resolved.snapshot(),
+      trace: () => resolved.trace(),
+      subscribe: (listener) => resolved.subscribe(listener),
+      stop: () => resolved.stop(),
+    };
+
+    envStores[key] = resolved;
+  }
+
+  return {
+    viewStores: viewStores as InferStores<U>,
+    envStores: envStores as InferStores<U>,
+    cleanup: () => {
+      for (const fn of cleanups) {
+        fn();
+      }
+    },
+  };
+}
+
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
   Ctx extends Record<string, unknown> = Record<string, never>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, InferOutputProps<P>>
-  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>>>,
+    StateConfig<Ctx, keyof States & string, InferOutputProps<P>, InferStores<U>>
+  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>, InferStores<Record<string, never>>>>,
+  U extends UsesMap = Record<string, never>,
 >(
   name: string,
-  def: StatefulComponentDef<P, Ctx, States>,
+  def: StatefulComponentDef<P, Ctx, States, U>,
 ): PolyphComponent<P>;
 
-export function component<P extends PropsSchemaMap = Record<string, never>>(
+export function component<
+  P extends PropsSchemaMap = Record<string, never>,
+  U extends UsesMap = Record<string, never>,
+>(
   name: string,
-  def: StatelessComponentDef<P>,
+  def: StatelessComponentDef<P, U>,
 ): PolyphComponent<P>;
 
 export function component<
@@ -249,19 +349,28 @@ export function component<
   Ctx extends Record<string, unknown> = Record<string, never>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, InferOutputProps<P>>
-  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>>>,
+    StateConfig<Ctx, keyof States & string, InferOutputProps<P>, InferStores<U>>
+  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>, InferStores<Record<string, never>>>>,
+  U extends UsesMap = Record<string, never>,
 >(
   name: string,
-  def: StatefulComponentDef<P, Ctx, States> | StatelessComponentDef<P>,
+  def: StatefulComponentDef<P, Ctx, States, U> | StatelessComponentDef<P, U>,
 ): PolyphComponent<P> {
   const ComponentFn = (rawProps: InferInputProps<P>): JSX.Element => {
     const registry = useContext(MountRegistryContext);
+    const scopeOverrides = useContext(ScopeContext);
     const propsObj = (rawProps ?? {}) as Record<string, unknown>;
     const initialParsedProps = parseProps(def.props, propsObj);
     const reactiveProps = createReactivePropsProxy(def.props, propsObj);
     const emittedLog: EmittedRecord[] = [];
     let disposed = false;
+
+    const { viewStores, envStores, cleanup: cleanupStores } = bindStores(
+      def.uses,
+      scopeOverrides,
+      registry,
+      () => disposed,
+    );
 
     let machineInstance: MachineInstance<
       Ctx,
@@ -279,10 +388,10 @@ export function component<
       if (typeof handler === "function") {
         (handler as (p?: unknown) => void)(payload);
       }
-    }) as ViewContext<P, Ctx, any, any>["emit"];
+    }) as ViewContext<P, Ctx, any, any, U>["emit"];
 
     if (def.states && def.initial !== undefined) {
-      const m = machine<Ctx, States, InferOutputProps<P>>(
+      const m = machine<Ctx, States, InferOutputProps<P>, InferStores<U>>(
         {
           initial: def.initial,
           ctx: (def.ctx ?? ({} as Ctx)) as Ctx | ((p: InferOutputProps<P>) => Ctx),
@@ -291,6 +400,7 @@ export function component<
         {
           props: initialParsedProps,
           nav: registry?.nav,
+          stores: envStores,
         },
       );
       machineInstance = m;
@@ -326,6 +436,7 @@ export function component<
       onCleanup(() => {
         disposed = true;
         unsub();
+        cleanupStores();
         m.stop();
         unregister?.();
       });
@@ -334,13 +445,15 @@ export function component<
         P,
         Ctx,
         keyof States & string,
-        ExtractEvents<States>
+        ExtractEvents<States>,
+        U
       > = {
         props: reactiveProps,
         get state() {
           return stateSig();
         },
         ctx: ctxStore,
+        stores: viewStores,
         send: (event, payload) => m.send(event, payload),
         on: (event) => m.on(event),
         can: (event, payload) => {
@@ -368,6 +481,7 @@ export function component<
 
     onCleanup(() => {
       disposed = true;
+      cleanupStores();
       unregister?.();
     });
 
@@ -375,13 +489,15 @@ export function component<
       P,
       Record<string, never>,
       never,
-      never
+      never,
+      U
     > = {
       props: reactiveProps,
       get state(): never {
         return undefined as never;
       },
       ctx: {},
+      stores: viewStores,
       send: () => false,
       on: () => () => {},
       can: () => false,
@@ -389,7 +505,7 @@ export function component<
     };
 
     return untrack(() =>
-      (def as StatelessComponentDef<P>).view(statelessViewCtx),
+      (def as StatelessComponentDef<P, U>).view(statelessViewCtx),
     );
   };
 

@@ -6,11 +6,13 @@ export interface MachineEnv<
   Props = Record<string, unknown>,
   EventPayload = any,
   ErrorValue = Error | undefined,
+  Stores = Record<string, any>,
 > {
   readonly props: Props;
   readonly event: EventPayload;
   readonly error: ErrorValue;
   readonly nav: MachineNav;
+  readonly stores: Stores;
 }
 
 export interface TransitionConfig<
@@ -19,15 +21,16 @@ export interface TransitionConfig<
   Props = Record<string, unknown>,
   EventPayload = any,
   ErrorValue = Error | undefined,
+  Stores = Record<string, any>,
 > {
   readonly to?: StateName;
   readonly guard?: (
     ctx: Ctx,
-    env: MachineEnv<Props, EventPayload, ErrorValue>,
+    env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
   ) => boolean;
   readonly assign?: (
     ctx: Ctx,
-    env: MachineEnv<Props, EventPayload, ErrorValue>,
+    env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
   ) => Partial<Ctx> | void;
 }
 
@@ -36,53 +39,62 @@ export interface InvokeConfig<
   StateName extends string = string,
   Props = Record<string, unknown>,
   Result = any,
+  Stores = Record<string, any>,
 > {
   readonly src: (
     ctx: Ctx,
-    env: MachineEnv<Props, undefined, undefined>,
+    env: MachineEnv<Props, undefined, undefined, Stores>,
   ) => Promise<Result> | Result;
-  readonly onDone: TransitionConfig<Ctx, StateName, Props, Result, undefined>;
-  readonly onError: TransitionConfig<Ctx, StateName, Props, undefined, Error>;
+  readonly onDone: TransitionConfig<Ctx, StateName, Props, Result, undefined, Stores>;
+  readonly onError: TransitionConfig<Ctx, StateName, Props, undefined, Error, Stores>;
 }
 
 export interface StateConfig<
   Ctx extends Record<string, unknown>,
   StateName extends string = string,
   Props = Record<string, unknown>,
+  Stores = Record<string, any>,
 > {
   readonly enter?: (
     ctx: Ctx,
-    env: MachineEnv<Props, any, Error | undefined>,
+    env: MachineEnv<Props, any, Error | undefined, Stores>,
   ) => void;
   readonly exit?: (
     ctx: Ctx,
-    env: MachineEnv<Props, any, Error | undefined>,
+    env: MachineEnv<Props, any, Error | undefined, Stores>,
   ) => void;
   readonly on?: Record<
     string,
-    TransitionConfig<Ctx, StateName, Props, any, undefined>
+    TransitionConfig<Ctx, StateName, Props, any, undefined, Stores>
   >;
-  readonly invoke?: InvokeConfig<Ctx, StateName, Props, any>;
+  readonly invoke?: InvokeConfig<Ctx, StateName, Props, any, Stores>;
   readonly after?: Record<
     number,
-    TransitionConfig<Ctx, StateName, Props, undefined, undefined>
+    TransitionConfig<Ctx, StateName, Props, undefined, undefined, Stores>
   >;
 }
 
 export interface MachineDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
-  States extends Record<string, StateConfig<Ctx, keyof States & string, Props>> =
-    Record<string, StateConfig<Ctx, string, Record<string, unknown>>>,
+  States extends Record<
+    string,
+    StateConfig<Ctx, keyof States & string, Props, Stores>
+  > = Record<string, StateConfig<Ctx, string, Record<string, unknown>>>,
   Props = Record<string, unknown>,
+  Stores = Record<string, any>,
 > {
   readonly initial: keyof States & string;
   readonly ctx: Ctx | ((props: Props) => Ctx);
   readonly states: States;
 }
 
-export interface MachineOptions<Props = Record<string, unknown>> {
+export interface MachineOptions<
+  Props = Record<string, unknown>,
+  Stores = Record<string, any>,
+> {
   readonly props?: Props;
   readonly nav?: MachineNav;
+  readonly stores?: Stores;
   readonly onTrace?: (event: TraceEvent<any, any>) => void;
   readonly maxTraceLength?: number;
 }
@@ -299,11 +311,15 @@ function validateDefinition<
 
 export function machine<
   Ctx extends Record<string, unknown>,
-  States extends Record<string, StateConfig<Ctx, keyof States & string, Props>>,
+  States extends Record<
+    string,
+    StateConfig<Ctx, keyof States & string, Props, Stores>
+  >,
   Props = Record<string, unknown>,
+  Stores = Record<string, any>,
 >(
-  def: MachineDefinition<Ctx, States, Props>,
-  options: MachineOptions<Props> = {},
+  def: MachineDefinition<Ctx, States, Props, Stores>,
+  options: MachineOptions<Props, Stores> = {},
 ): MachineInstance<Ctx, keyof States & string, ExtractEvents<States>> {
   type StateName = keyof States & string;
   type EventName = ExtractEvents<States>;
@@ -312,6 +328,7 @@ export function machine<
 
   const props = (options.props ?? {}) as Props;
   const nav = options.nav ?? DEFAULT_NAV;
+  const stores = (options.stores ?? {}) as Stores;
   const maxTraceLength = options.maxTraceLength ?? 500;
 
   const initialRawCtx =
@@ -359,7 +376,7 @@ export function machine<
 
   function enterState(
     stateName: StateName,
-    env: MachineEnv<Props, any, any>,
+    env: MachineEnv<Props, any, any, Stores>,
   ): void {
     if (stopped) return;
     const stateDef = def.states[stateName];
@@ -378,11 +395,12 @@ export function machine<
         const timer = setTimeout(() => {
           activeTimers.delete(timer);
           if (stopped || epoch !== enterEpoch) return;
-          const timerEnv: MachineEnv<Props, undefined, undefined> = {
+          const timerEnv: MachineEnv<Props, undefined, undefined, Stores> = {
             props,
             event: undefined,
             error: undefined,
             nav,
+            stores,
           };
           executeTransition(`after:${delay}`, transition, undefined, timerEnv);
         }, delay);
@@ -392,11 +410,12 @@ export function machine<
 
     if (stateDef.invoke) {
       const invokeConfig = stateDef.invoke;
-      const invokeEnv: MachineEnv<Props, undefined, undefined> = {
+      const invokeEnv: MachineEnv<Props, undefined, undefined, Stores> = {
         props,
         event: undefined,
         error: undefined,
         nav,
+        stores,
       };
 
       let resultPromise: Promise<unknown>;
@@ -409,22 +428,24 @@ export function machine<
       resultPromise.then(
         (data) => {
           if (stopped || epoch !== enterEpoch) return;
-          const doneEnv: MachineEnv<Props, any, undefined> = {
+          const doneEnv: MachineEnv<Props, any, undefined, Stores> = {
             props,
             event: data,
             error: undefined,
             nav,
+            stores,
           };
           executeTransition("invoke.done", invokeConfig.onDone, data, doneEnv);
         },
         (err) => {
           if (stopped || epoch !== enterEpoch) return;
           const error = normalizeError(err);
-          const errEnv: MachineEnv<Props, undefined, Error> = {
+          const errEnv: MachineEnv<Props, undefined, Error, Stores> = {
             props,
             event: undefined,
             error,
             nav,
+            stores,
           };
           executeTransition(
             "invoke.error",
@@ -439,9 +460,9 @@ export function machine<
 
   function executeTransition(
     eventName: string,
-    transition: TransitionConfig<Ctx, StateName, Props, any, any>,
+    transition: TransitionConfig<Ctx, StateName, Props, any, any, Stores>,
     payload: unknown,
-    env: MachineEnv<Props, any, any>,
+    env: MachineEnv<Props, any, any, Stores>,
   ): boolean {
     if (transition.guard && !transition.guard(currentCtx, env)) {
       recordTrace({
@@ -519,11 +540,12 @@ export function machine<
       return false;
     }
 
-    const env: MachineEnv<Props, unknown, undefined> = {
+    const env: MachineEnv<Props, unknown, undefined, Stores> = {
       props,
       event: payload,
       error: undefined,
       nav,
+      stores,
     };
 
     return executeTransition(event, transition, payload, env);
@@ -546,11 +568,12 @@ export function machine<
     const transition = stateDef?.on?.[event];
     if (!transition) return false;
     if (!transition.guard) return true;
-    const env: MachineEnv<Props, unknown, undefined> = {
+    const env: MachineEnv<Props, unknown, undefined, Stores> = {
       props,
       event: payload,
       error: undefined,
       nav,
+      stores,
     };
     return Boolean(transition.guard(currentCtx, env));
   }
@@ -588,6 +611,7 @@ export function machine<
     event: undefined,
     error: undefined,
     nav,
+    stores,
   });
 
   return {

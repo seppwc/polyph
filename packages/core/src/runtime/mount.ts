@@ -7,13 +7,15 @@ import {
   type EmittedRecord,
   type MountRegistry,
 } from "./component";
-import { type EachVerifyRecord } from "../primitives/each";
+import type { EachVerifyRecord } from "../primitives/each";
 import { flush, flushSync, registerPostFlush } from "./scheduler";
+import type { StoreInstance } from "./store";
 
 export interface MountOptions {
   readonly target?: Element;
   readonly verify?: boolean;
   readonly nav?: MachineNav;
+  readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
 }
 
 export interface VerifyResult {
@@ -30,11 +32,22 @@ export interface ComponentSnapshot {
   readonly emitted: ReadonlyArray<EmittedRecord>;
 }
 
+export interface StoreSnapshot {
+  readonly store: string;
+  readonly state: string;
+  readonly ctx: Record<string, unknown>;
+}
+
+export type AppTraceEvent = TraceEvent<any, any> & {
+  readonly store?: string;
+};
+
 export interface AppSnapshot {
   readonly component: string | null;
   readonly state: string | null;
   readonly ctx: Record<string, unknown>;
   readonly components: ReadonlyArray<ComponentSnapshot>;
+  readonly stores: Record<string, StoreSnapshot>;
 }
 
 export interface MountedApp {
@@ -43,7 +56,7 @@ export interface MountedApp {
   flush(): Promise<void>;
   verify(): VerifyResult;
   snapshot(): AppSnapshot;
-  log(): ReadonlyArray<TraceEvent<any, any>>;
+  log(): ReadonlyArray<AppTraceEvent>;
   replay(events: ReadonlyArray<TraceEvent<any, any>>): void;
 }
 
@@ -126,6 +139,10 @@ export function mount(
 
   const components = new Set<ComponentRuntimeRecord>();
   const eachRecords = new Set<EachVerifyRecord>();
+  const storeRefCounts = new Map<StoreInstance<any, any, any>, number>();
+  for (const s of options.stores ?? []) {
+    storeRefCounts.set(s, (storeRefCounts.get(s) ?? 0) + 1);
+  }
   let unmounted = false;
 
   const registry: MountRegistry = {
@@ -140,6 +157,17 @@ export function mount(
       eachRecords.add(record);
       return () => {
         eachRecords.delete(record);
+      };
+    },
+    registerStore(storeInst) {
+      storeRefCounts.set(storeInst, (storeRefCounts.get(storeInst) ?? 0) + 1);
+      return () => {
+        const count = storeRefCounts.get(storeInst) ?? 0;
+        if (count <= 1) {
+          storeRefCounts.delete(storeInst);
+        } else {
+          storeRefCounts.set(storeInst, count - 1);
+        }
       };
     },
   };
@@ -182,6 +210,7 @@ export function mount(
       }
       components.clear();
       eachRecords.clear();
+      storeRefCounts.clear();
     },
     async flush() {
       await flush();
@@ -191,17 +220,31 @@ export function mount(
     snapshot() {
       const list = Array.from(components).map((c) => c.snapshot());
       const root = list[0];
+      const stores: Record<string, StoreSnapshot> = {};
+      for (const storeInst of storeRefCounts.keys()) {
+        stores[storeInst.name] = {
+          store: storeInst.name,
+          state: storeInst.state,
+          ctx: storeInst.ctx,
+        };
+      }
       return {
         component: root?.component ?? null,
         state: root?.state ?? null,
         ctx: root?.ctx ?? {},
         components: list,
+        stores,
       };
     },
     log() {
-      const events: TraceEvent<any, any>[] = [];
+      const events: AppTraceEvent[] = [];
       for (const comp of components) {
         events.push(...comp.trace());
+      }
+      for (const storeInst of storeRefCounts.keys()) {
+        for (const ev of storeInst.trace()) {
+          events.push({ ...ev, store: storeInst.name });
+        }
       }
       return events.sort((a, b) => a.timestamp - b.timestamp);
     },

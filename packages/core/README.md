@@ -5,6 +5,8 @@
 ## Exports
 
 - `component(name, def)` — defines a stateful or stateless UI component with a run-once `view`.
+- `store(name, def, options?)` — defines an app-scoped state machine with optional `persist` (`localStorage`) and cross-store event subscriptions.
+- `<Scope stores>` — overrides bound stores for a component subtree.
 - `<Each items key>` — reconciles keyed lists in place without recreating unchanged DOM nodes.
 - `<Boundary fallback loading>` — catches render errors and shows optional loading fallbacks.
 - `mount(view, options?)` — mounts a component tree, batches DOM updates in microtasks, and runs dev-mode `verify` checks.

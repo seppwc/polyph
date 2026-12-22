@@ -73,17 +73,23 @@ export function isInsideDefineApiRun(node: ts.Node): boolean {
 }
 
 export function isInsideMachineDefinition(node: ts.Node): boolean {
+  return getNearestEnclosingMachineBuilder(node) !== undefined;
+}
+
+export function getNearestEnclosingMachineBuilder(
+  node: ts.Node,
+): string | undefined {
   let current: ts.Node | undefined = node.parent;
   while (current) {
     if (ts.isCallExpression(current)) {
       const callee = current.expression;
       if (ts.isIdentifier(callee) && MACHINE_BUILDERS.has(callee.text)) {
-        return true;
+        return callee.text;
       }
     }
     current = current.parent;
   }
-  return false;
+  return undefined;
 }
 
 export function isInsideViewCallback(node: ts.Node): boolean {

@@ -108,8 +108,8 @@ import { mount } from "polyph";
 const app = mount(() => <Counter initialCount={5} />, { verify: true });
 await app.flush();
 
-app.snapshot(); // { component, state, ctx, components }
-app.log(); // machine trace events
+app.snapshot(); // { component, state, ctx, components, stores }
+app.log(); // component and store trace events
 app.verify(); // checks DOM consistency
 app.unmount();
 ```
