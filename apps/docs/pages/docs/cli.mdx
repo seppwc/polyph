@@ -217,3 +217,34 @@ pnpm exec polyph test src/ --json
 
 - Exit code `0`: All checks, examples, coverage rules, and contracts passed.
 - Exit code `1`: One or more diagnostics, examples, coverage checks, or contracts failed, or an option is invalid.
+
+---
+
+## Generate API Digest (`polyph digest`)
+
+Run `polyph digest` to emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and your app's `defineApi` endpoints and `routes`.
+
+```bash
+polyph digest
+polyph digest src/ --json
+```
+
+- Default output is compact Markdown (under 4k tokens for a typical app).
+- `--json`: Write a structured `PolyphDigest` JSON object to `stdout`.
+
+---
+
+## Scaffold a Component (`polyph new`)
+
+Run `polyph new <Name>` to create a `Name.polyph.tsx` component with valid `props`, `states`, `view`, and `examples` stubs.
+
+```bash
+polyph new TodoCard
+polyph new todo-card --dir src/components --json
+```
+
+| Flag | Description |
+| --- | --- |
+| `--dir <path>`, `-d <path>` | Target directory for the scaffolded file. |
+| `--force`, `-f` | Overwrite an existing file. |
+| `--json` | Write `{ created, component, file }` JSON to `stdout`. |

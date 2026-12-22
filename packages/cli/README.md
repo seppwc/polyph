@@ -26,3 +26,17 @@ Execute component `examples`, validate endpoint-keyed `mocks` against `returns` 
 - `--json`: Output a `PolyphTestReport` JSON object (`status`, `summary`, `results`, `failingExpectation`, `eventLog`).
 - `--seed <n>`: Set a deterministic integer PRNG seed for contract fuzzing.
 - `--fuzz-runs <n>`: Set the positive integer count of fuzz sequences per component.
+
+### `polyph digest [paths...] [options]`
+
+Emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and the app's `defineApi` endpoints and `routes`.
+
+- `--json`: Output a `PolyphDigest` JSON object instead of Markdown.
+
+### `polyph new <Name> [options]`
+
+Scaffold a `Name.polyph.tsx` component with valid `props`, `states`, `view`, and `examples` stubs.
+
+- `--dir <path>`, `-d <path>`: Target directory for the scaffolded file.
+- `--force`, `-f`: Overwrite an existing file.
+- `--json`: Output `{ created, component, file }` as JSON.

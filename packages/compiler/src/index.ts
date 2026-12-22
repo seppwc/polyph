@@ -6,6 +6,14 @@ export {
   strictDiagnosticRules,
 } from "./analysis/diagnostics";
 export {
+  extractStaticMetadata,
+  type StaticApiMetadata,
+  type StaticComponentMetadata,
+  type StaticFileMetadata,
+  type StaticRouteMetadata,
+  type StaticStoreMetadata,
+} from "./analysis/introspect-ast";
+export {
   clearCompilerCache,
   createAnalyzer,
   createSingleFileAnalysis,

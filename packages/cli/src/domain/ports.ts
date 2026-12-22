@@ -17,6 +17,8 @@ export interface FileSystemPort {
   stat(targetPath: string): Promise<{ isFile(): boolean }>;
   readdir(targetPath: string): Promise<ReadonlyArray<FileSystemEntry>>;
   readFile(filePath: string): Promise<string>;
+  writeFile?(filePath: string, content: string): Promise<void>;
+  mkdir?(dirPath: string, options?: { recursive?: boolean }): Promise<void>;
 }
 
 export interface PolyphModuleLoader {

@@ -29,7 +29,7 @@ export default defineConfig({
 
 ## Create Your First Component
 
-Create a `Counter.polyph.tsx` file.
+Run `polyph new Counter` to scaffold `Counter.polyph.tsx`, or create it manually:
 
 ```tsx
 import { component, t } from "polyph";
@@ -73,6 +73,12 @@ Run `polyph check` and `polyph test` from your terminal to validate `*.polyph.ts
 ```bash
 pnpm exec polyph check src/ --strict
 pnpm exec polyph test src/ --json
+```
+
+Generate a compact, version-pinned API digest for coding agents with `polyph digest`:
+
+```bash
+pnpm exec polyph digest
 ```
 
 ## Next Steps

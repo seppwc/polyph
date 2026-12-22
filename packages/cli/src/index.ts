@@ -9,8 +9,23 @@ export {
   IGNORED_DIRS,
   NodeFileSystemPort,
   PolyphFileCollector,
+  SourceFileCollector,
 } from "./adapters/node-fs";
+export {
+  extractValueExportsFromDts,
+  PackageInspector,
+} from "./adapters/package-inspector";
 export { ViteModuleLoader } from "./adapters/vite-module-loader";
+export {
+  ComponentScaffolder,
+  FileAlreadyExistsError,
+  type ScaffoldComponentOptions,
+  type ScaffoldComponentResult,
+} from "./application/component-scaffolder";
+export {
+  PolyphDigestGenerator,
+  type GenerateDigestOptions,
+} from "./application/digest-generator";
 export {
   ExampleRunner,
   type TestableComponent,
@@ -24,7 +39,9 @@ export {
 } from "./application/polyph-test-runner";
 export {
   CheckCommand,
+  DigestCommand,
   getUsageText,
+  NewCommand,
   PolyphCli,
   runCli,
   TestCommand,
@@ -33,6 +50,24 @@ export {
   type CliRuntime,
 } from "./commands";
 export { QueryCoverageTracker } from "./domain/coverage";
+export {
+  CHARS_PER_TOKEN_ESTIMATE,
+  DigestFormatter,
+  POLYPH_UI_PRIMITIVES,
+  type AppApiDigest,
+  type AppComponentDigest,
+  type AppRouteDigest,
+  type PackageApiDigest,
+  type PolyphDigest,
+  type PrimitiveDigest,
+} from "./domain/digest";
+export {
+  buildComponentScaffold,
+  InvalidComponentNameError,
+  parseComponentTarget,
+  toPascalCase,
+  type ParsedComponentTarget,
+} from "./domain/scaffold";
 export {
   A11yExpectationRule,
   ContextExpectationRule,

@@ -51,13 +51,13 @@
     "@polyph/compiler": "workspace:*",
     "happy-dom": "^21.0.4",
     "polyph": "workspace:*",
+    "typescript": "^5.9.3",
     "vite": "^5.4.21"
   },
   "devDependencies": {
     "@polyph/eslint-config": "workspace:*",
     "@polyph/typescript-config": "workspace:*",
     "eslint": "^8.57.1",
-    "typescript": "^5.9.3",
     "unbuild": "^2.0.0"
   }
 }
