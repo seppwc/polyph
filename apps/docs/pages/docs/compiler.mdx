@@ -1,0 +1,73 @@
+# Compiler & Diagnostics (`@polyph/compiler`)
+
+`@polyph/compiler` checks `*.polyph.tsx` files with the TypeScript Compiler API and compiles JSX to fine-grained DOM code for Vite.
+
+## Vite Plugin
+
+Add `polyph()` from `@polyph/compiler/vite` to your Vite configuration.
+
+```ts
+import { defineConfig } from "vite";
+import { polyph } from "@polyph/compiler/vite";
+
+export default defineConfig({
+  plugins: [polyph()],
+});
+```
+
+- The plugin compiles `*.polyph.tsx` files and emits source maps.
+- Errors stop the transform and report `POLYPHxxx` diagnostics.
+
+## CLI (`polyph check`)
+
+Run `polyph check` to validate `*.polyph.tsx` files from the terminal.
+
+```bash
+polyph check src/
+polyph check src/ --json
+polyph check src/ --strict
+```
+
+- `--json`: Prints an array of structured `PolyphDiagnostic` JSON objects to `stdout`.
+- `--strict`: Treats warnings as errors.
+
+## Diagnostic Format
+
+Every compiler error and warning uses a stable `POLYPHxxx` code and structured JSON schema.
+
+```ts
+{
+  code: "POLYPH406",
+  severity: "error",
+  file: "/abs/path/to/Counter.polyph.tsx",
+  span: { start: 120, end: 130, line: 5, column: 30 },
+  message: '"send(...)" cannot be evaluated directly in a JSX expression.',
+  why: "Calling send() directly in a JSX prop fires immediately during view setup instead of on user interaction.",
+  fix: {
+    description: 'Use on("event") or wrap send(...) in an arrow function.',
+    replacement: 'on("inc")',
+    target: 'send("inc")',
+  },
+  docRef: "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx",
+}
+```
+
+- `fix.replacement`: Exact text to insert.
+- `fix.span`: Optional target span when the edit differs from `diagnostic.span`.
+- `fix.target`: Source substring that the fix replaces.
+
+## Diagnostic Codes
+
+| Code | Meaning |
+| --- | --- |
+| `POLYPH100` | TypeScript or TSX syntax error |
+| `POLYPH101` | Babel JSX-to-DOM transform error |
+| `POLYPH404` | Direct mutation of `ctx` or `stores` outside `assign` |
+| `POLYPH405` | Raw `fetch` call outside `defineApi` `run` |
+| `POLYPH406` | `send(...)` called directly in a JSX expression |
+| `POLYPH410` | `invoke` block missing required `onError` transition |
+| `POLYPH510` | Incomplete `query(...).match(...)` handlers |
+| `POLYPH511` | `defineApi.write` endpoint passed to `query(...)` |
+| `POLYPH560` | React or XState habit detected (hooks, `.map()` JSX, `cond`, `services`, `actions`, `target`, `context`) |
+| `POLYPH610` | `<Each>` missing required `key` prop |
+| `POLYPH730` | `routes(...)` missing required `notFound` route |

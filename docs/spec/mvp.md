@@ -344,7 +344,12 @@ Every compiler diagnostic emits a structured JSON object:
   span: { start: number; end: number; line: number; column: number };
   message: string;
   why: string;
-  fix?: { description: string; replacement: string };
+  fix?: {
+    description: string;
+    replacement: string;
+    span?: { start: number; end: number; line: number; column: number };
+    target?: string;
+  };
   docRef: string;
 }
 ```
@@ -353,6 +358,8 @@ Every compiler diagnostic emits a structured JSON object:
 
 | Code        | Rule                                                                                       |
 | ----------- | ------------------------------------------------------------------------------------------ |
+| `POLYPH100` | TypeScript or TSX syntax error                                                             |
+| `POLYPH101` | Babel JSX-to-DOM codegen transform failure                                                 |
 | `POLYPH310` | Invalid route params or raw URL string in `<Link>` / `nav.go()`                            |
 | `POLYPH402` | Side effect or API call inside `view` or outside `invoke`                                  |
 | `POLYPH404` | Direct mutation of `ctx` or store state outside `assign`                                   |

@@ -8,5 +8,6 @@
   "schema": "Schema",
   "machine": "Machine",
   "query": "Query",
-  "components": "Components"
+  "components": "Components",
+  "compiler": "Compiler"
 }
