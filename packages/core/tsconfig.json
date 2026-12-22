@@ -1,5 +1,10 @@
 {
   "extends": "@polyph/typescript-config/library.json",
+  "compilerOptions": {
+    "lib": ["es2020", "dom", "dom.iterable"],
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js"
+  },
   "include": ["src"],
   "exclude": ["dist", "build", "node_modules"]
 }

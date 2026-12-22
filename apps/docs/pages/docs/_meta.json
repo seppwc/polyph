@@ -7,5 +7,6 @@
   },
   "schema": "Schema",
   "machine": "Machine",
-  "query": "Query"
+  "query": "Query",
+  "components": "Components"
 }

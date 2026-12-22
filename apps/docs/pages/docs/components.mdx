@@ -1,0 +1,119 @@
+# Components & Renderer (`@polyph/core`)
+
+`@polyph/core` provides `component`, `<Each>`, `<Boundary>`, and `mount` over a fine-grained signal renderer (`solid-js` and `dom-expressions`).
+
+## Define a Component
+
+Use `component(name, def)` to define a stateful or stateless UI component.
+
+```tsx
+import { component, t } from "@polyph/core";
+
+export const Counter = component("Counter", {
+  props: {
+    initialCount: t.default(t.int(), 0),
+    onChanged: t.event(t.int()),
+  },
+  initial: "ready",
+  ctx: (props) => ({ count: props.initialCount }),
+  states: {
+    ready: {
+      on: {
+        inc: {
+          assign: (ctx) => ({ count: ctx.count + 1 }),
+        },
+      },
+    },
+  },
+  view: ({ ctx, on, emit }) => (
+    <div>
+      <span>{ctx.count}</span>
+      <button onClick={on("inc")}>Add</button>
+      <button onClick={() => emit("onChanged", ctx.count)}>Notify</button>
+    </div>
+  ),
+});
+```
+
+- `view` runs once per component instance.
+- Reactive expressions in JSX update only the bound DOM nodes.
+- DOM updates batch into a single microtask flush after state or query changes.
+- Declare emitted child-to-parent events in `props` with `t.event(payloadSchema?)`, and call `emit(eventName, payload)`.
+
+You can also define a stateless component without `initial`, `ctx`, or `states`.
+
+```tsx
+import { component, query } from "@polyph/core";
+
+export const TodoList = component("TodoList", {
+  view: () => {
+    const todos = query(listTodos, {});
+    return todos.match({
+      loading: () => <p>Loading...</p>,
+      error: (err, retry) => <button onClick={retry}>{err.message}</button>,
+      ready: (items) => (
+        <ul>
+          <Each items={items} key={(item) => item.id}>
+            {(item) => <li>{item.title}</li>}
+          </Each>
+        </ul>
+      ),
+    });
+  },
+});
+```
+
+## Keyed Lists with `<Each>`
+
+Use `<Each items={...} key={...}>` to render lists with stable DOM reconciliation.
+
+```tsx
+<Each items={ctx.items} key={(item) => item.id}>
+  {(item) => <li>{item.title}</li>}
+</Each>
+```
+
+- The `key` prop is required (`POLYPH610`).
+- Keys must be unique in the list (`POLYPH610`).
+- When items update or reorder, `<Each>` reuses and moves existing DOM nodes by key.
+
+## Error and Loading Boundaries with `<Boundary>`
+
+Use `<Boundary>` to catch thrown render errors and show optional loading UI.
+
+```tsx
+<Boundary
+  loading={<p>Loading...</p>}
+  fallback={(err, reset) => (
+    <div>
+      <p>{err.message}</p>
+      <button onClick={reset}>Retry</button>
+    </div>
+  )}
+>
+  <TodoList />
+</Boundary>
+```
+
+- `fallback` receives `(error, reset)` or a static JSX element.
+- Call `reset()` to clear the error and mount the children again.
+
+## Mount, Flush, and Verify
+
+Use `mount(view, options?)` to attach a component tree to a DOM element and inspect it.
+
+```tsx
+import { mount } from "@polyph/core";
+
+const app = mount(() => <Counter initialCount={5} />, { verify: true });
+await app.flush();
+
+app.snapshot(); // { component, state, ctx, components }
+app.log(); // machine trace events
+app.verify(); // checks DOM consistency
+app.unmount();
+```
+
+- `app.flush()` waits for the pending microtask DOM update batch to complete.
+- Set `verify: true` in development or tests to run `POLYPH_VERIFY` checks after every flush.
+- `POLYPH_VERIFY` checks that `<Each>` keys are unique and all expected DOM nodes remain connected in order.

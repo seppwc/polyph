@@ -30,6 +30,18 @@
       },
       "types": "./dist/index.d.ts",
       "default": "./dist/index.mjs"
+    },
+    "./dom": {
+      "require": {
+        "types": "./dist/dom.d.cts",
+        "default": "./dist/dom.cjs"
+      },
+      "import": {
+        "types": "./dist/dom.d.mts",
+        "default": "./dist/dom.mjs"
+      },
+      "types": "./dist/dom.d.ts",
+      "default": "./dist/dom.mjs"
     }
   },
   "main": "./dist/index.cjs",
@@ -45,12 +57,18 @@
   "dependencies": {
     "@polyph/machine": "workspace:*",
     "@polyph/query": "workspace:*",
-    "@polyph/schema": "workspace:*"
+    "@polyph/schema": "workspace:*",
+    "dom-expressions": "^0.40.15",
+    "solid-js": "^1.9.21"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.21",
+    "@babel/preset-typescript": "^7.29.17",
     "@polyph/eslint-config": "workspace:*",
     "@polyph/typescript-config": "workspace:*",
+    "babel-plugin-jsx-dom-expressions": "^0.40.14",
     "eslint": "^8.57.1",
+    "happy-dom": "^21.0.4",
     "typescript": "^5.9.3",
     "unbuild": "^2.0.0"
   }
