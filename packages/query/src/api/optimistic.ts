@@ -22,8 +22,25 @@ export class OptimisticTransaction<WriteArgs> {
 
     if (previousData !== undefined) {
       const nextData = opt.apply(previousData, validatedArgs);
+      const key = cache.getCacheKey(opt.query, targetArgs);
+      cache.emitEvent?.({
+        type: "query:optimistic:apply",
+        endpoint: opt.query.id,
+        key,
+        args: targetArgs,
+        data: nextData,
+        timestamp: Date.now(),
+      });
       cache.setQueryData(opt.query, targetArgs, nextData);
       this.rollbackFn = () => {
+        cache.emitEvent?.({
+          type: "query:optimistic:rollback",
+          endpoint: opt.query.id,
+          key,
+          args: targetArgs,
+          data: previousData,
+          timestamp: Date.now(),
+        });
         cache.setQueryData(opt.query, targetArgs, previousData);
       };
     }

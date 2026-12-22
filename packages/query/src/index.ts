@@ -3,7 +3,11 @@ export { defineApi } from "./api/index";
 export type {
   InvalidationTarget,
   OptimisticConfig,
+  QueryCacheEvent,
+  QueryCacheEventType,
   QueryCachePort,
+  QueryCacheRestoreState,
+  QueryCacheSnapshotEntry,
   ReadEndpoint,
   ReadEndpointConfig,
   WriteEndpoint,

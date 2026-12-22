@@ -1,0 +1,486 @@
+import { afterEach, describe, expect, it } from "vitest";
+import {
+  Each,
+  Link,
+  Router,
+  component,
+  createQueryCache,
+  createRouter,
+  defineApi,
+  getDefaultQueryCache,
+  mount,
+  query,
+  route,
+  routes,
+  setDefaultQueryCache,
+  store,
+  t,
+  type MountedApp,
+  type QueryCachePort,
+  type RouteRef,
+  type StoreInstance,
+} from "../index";
+
+describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)", () => {
+  const mountedApps: MountedApp[] = [];
+  const activeStores: Array<StoreInstance<any, any, any>> = [];
+  let savedQueryCache: QueryCachePort | undefined;
+
+  afterEach(() => {
+    while (mountedApps.length > 0) {
+      mountedApps.pop()!.unmount();
+    }
+    while (activeStores.length > 0) {
+      activeStores.pop()!.stop();
+    }
+    if (savedQueryCache !== undefined) {
+      setDefaultQueryCache(savedQueryCache);
+      savedQueryCache = undefined;
+    }
+    document.body.innerHTML = "";
+  });
+
+  it("returns serializable { component, state, ctx, a11y, query, stores, route } from snapshot()", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    setDefaultQueryCache(createQueryCache());
+
+    const listTodos = defineApi.read({
+      args: t.object({}),
+      returns: t.array(t.object({ id: t.string(), title: t.string() })),
+      run: async () => [{ id: "1", title: "Write tests" }],
+    });
+
+    const Panel = component("Panel", {
+      initial: "editing",
+      ctx: { count: 1, agreed: true },
+      states: {
+        editing: {
+          on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
+        },
+      },
+      view: ({ ctx }) => {
+        const todos = query(listTodos, {});
+        return (
+          <main>
+            <h1>Dashboard</h1>
+            <button disabled={ctx.count < 2}>Save</button>
+            <input type="checkbox" aria-label="Agree" checked={ctx.agreed} />
+            <span aria-hidden="true">Hidden text</span>
+            {todos.match({
+              loading: () => <p>Loading</p>,
+              error: () => <p>Error</p>,
+              ready: (items) => (
+                <ul>
+                  <Each items={items} key={(i) => i.id}>
+                    {(item) => <li>{item.title}</li>}
+                  </Each>
+                </ul>
+              ),
+            })}
+          </main>
+        );
+      },
+    });
+
+    const app = trackApp(mount(() => <Panel />));
+    await flushMicrotasks();
+    await app.flush();
+
+    const snap = app.snapshot();
+    const roundTripped = JSON.parse(JSON.stringify(snap));
+    expect(roundTripped).toEqual(snap);
+
+    expect(snap.component).toBe("Panel");
+    expect(snap.state).toBe("editing");
+    expect(snap.ctx).toEqual({ count: 1, agreed: true });
+    expect(snap.route).toBeNull();
+    expect(snap.stores).toEqual({});
+
+    expect(snap.a11y).toEqual([
+      {
+        role: "main",
+        name: "",
+        children: [
+          { role: "heading", name: "Dashboard", level: 1 },
+          { role: "button", name: "Save", disabled: true },
+          { role: "checkbox", name: "Agree", checked: true },
+          {
+            role: "list",
+            name: "",
+            children: [{ role: "listitem", name: "Write tests" }],
+          },
+        ],
+      },
+    ]);
+
+    const queryEntries = Object.values(snap.query);
+    expect(queryEntries).toHaveLength(1);
+    expect(queryEntries[0]).toMatchObject({
+      endpoint: listTodos.id,
+      args: {},
+      status: "ready",
+      data: [{ id: "1", title: "Write tests" }],
+    });
+  });
+
+  it("captures transitions, blocked: guard, and DOM binding writes in app.log()", async () => {
+    const Form = component("Form", {
+      initial: "editing",
+      ctx: { text: "" },
+      states: {
+        editing: {
+          on: {
+            setText: { assign: (_, env) => ({ text: String(env.event) }) },
+            submit: { to: "submitted", guard: (ctx) => ctx.text.length > 0 },
+          },
+        },
+        submitted: {},
+      },
+      view: ({ state, ctx, send }) => (
+        <div>
+          <span data-testid="status">{state}</span>
+          <span data-testid="val">{ctx.text}</span>
+          <button data-testid="submit" disabled={ctx.text.length === 0} onClick={() => send("submit")}>
+            Submit
+          </button>
+          <button data-testid="fill" onClick={() => send("setText", "hello")}>
+            Fill
+          </button>
+        </div>
+      ),
+    });
+
+    const app = trackApp(mount(() => <Form />));
+    const submitBtn = app.container.querySelector('[data-testid="submit"]') as HTMLButtonElement;
+    const fillBtn = app.container.querySelector('[data-testid="fill"]') as HTMLButtonElement;
+
+    // Trigger blocked transition (guard returns false)
+    submitBtn.disabled = false;
+    submitBtn.click();
+    await app.flush();
+
+    // Trigger valid transitions + DOM writes
+    fillBtn.click();
+    await app.flush();
+    submitBtn.click();
+    await app.flush();
+
+    const logs = app.log();
+
+    const blocked = logs.filter((e) => e.type === "blocked");
+    expect(blocked).toHaveLength(1);
+    expect(blocked[0]).toMatchObject({
+      type: "blocked",
+      state: "editing",
+      event: "submit",
+      reason: "guard",
+      component: "Form",
+    });
+
+    const transitions = logs.filter((e) => e.type === "transition");
+    expect(transitions).toHaveLength(2);
+    expect(transitions[0]).toMatchObject({ event: "setText", to: "editing" });
+    expect(transitions[1]).toMatchObject({ event: "submit", from: "editing", to: "submitted" });
+
+    const domWrites = logs.filter((e) => e.type === "dom:write");
+    expect(domWrites.length).toBeGreaterThan(0);
+    expect(
+      domWrites.some(
+        (e) =>
+          e.type === "dom:write" &&
+          (e.mutation === "characterData" || e.mutation === "childList"),
+      ),
+    ).toBe(true);
+    expect(domWrites.some((e) => e.type === "dom:write" && e.mutation === "attributes")).toBe(true);
+  });
+
+  it("captures query:* and optimistic apply/rollback events in app.log()", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    const cache = createQueryCache();
+    setDefaultQueryCache(cache);
+
+    const listItems = defineApi.read({
+      args: t.object({}),
+      returns: t.array(t.string()),
+      run: async () => ["a"],
+    });
+
+    const addItem = defineApi.write({
+      args: t.object({ item: t.string() }),
+      returns: t.object({ ok: t.boolean() }),
+      optimistic: {
+        query: listItems,
+        args: {},
+        apply: (items, { item }) => [...items, item],
+      },
+      run: async () => {
+        throw new Error("Server rejected");
+      },
+    });
+
+    const App = component("QueryApp", {
+      view: () => {
+        const res = query(listItems, {});
+        return res.match({
+          loading: () => <span>loading</span>,
+          error: (e) => <span>{e.message}</span>,
+          ready: (items) => <span>{items.join(",")}</span>,
+        });
+      },
+    });
+
+    const app = trackApp(mount(() => <App />, { queryCache: cache }));
+    await flushMicrotasks();
+    await app.flush();
+
+    await expect(addItem.run({ item: "b" }, { cache })).rejects.toThrow("Server rejected");
+    await app.flush();
+
+    const logs = app.log();
+    const types = logs.map((e) => e.type);
+    expect(types).toContain("query:fetch");
+    expect(types).toContain("query:ready");
+    expect(types).toContain("query:optimistic:apply");
+    expect(types).toContain("query:optimistic:rollback");
+    expect(app.container.textContent).toBe("a");
+  });
+
+  it("captures nav:navigate, nav:redirect, and nav:blocked events in app.log()", async () => {
+    const Session = trackStore(
+      store("NavSession", {
+        initial: "guest",
+        ctx: {},
+        states: { guest: {}, authed: {} },
+      }),
+    );
+
+    const Page = component("Page", {
+      view: () => <div data-testid="page">Page</div>,
+    });
+
+    let blockedRef!: RouteRef<any, any, any>;
+    let secretRef!: RouteRef<any, any, any>;
+
+    const HomePage = component("HomePage", {
+      view: () => (
+        <div>
+          <Link data-testid="go-secret" to={secretRef}>
+            Secret
+          </Link>
+          <Link data-testid="go-blocked" to={blockedRef}>
+            Blocked
+          </Link>
+        </div>
+      ),
+    });
+
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
+      login: route("/login", { component: Page }),
+      secret: route("/secret", {
+        component: Page,
+        guard: ({ stores }) =>
+          stores.session.state === "authed" ? true : appRoutes.login(),
+      }),
+      blocked: route("/blocked", {
+        component: Page,
+        guard: () => false,
+      }),
+      notFound: route("*", { component: Page }),
+    });
+
+    secretRef = appRoutes.secret();
+    blockedRef = appRoutes.blocked();
+
+    const router = createRouter(appRoutes, {
+      initialPath: "/",
+      stores: { session: Session },
+    });
+
+    const app = trackApp(mount(() => <Router router={router} />, { stores: [Session] }));
+
+    (app.container.querySelector('[data-testid="go-blocked"]') as HTMLAnchorElement).click();
+    await app.flush();
+
+    (app.container.querySelector('[data-testid="go-secret"]') as HTMLAnchorElement).click();
+    await app.flush();
+
+    const logs = app.log();
+    expect(logs.some((e) => e.type === "nav:blocked" && e.reason === "guard")).toBe(true);
+    expect(logs.some((e) => e.type === "nav:redirect" && e.to === "/login")).toBe(true);
+    expect(logs.some((e) => e.type === "nav:navigate" && e.to === "/login")).toBe(true);
+  });
+
+  it("reproduces identical final snapshot() via app.replay(log) across components, stores, router, and queries", async () => {
+    savedQueryCache = getDefaultQueryCache();
+
+    const getProfile = defineApi.read({
+      args: t.object({ id: t.string() }),
+      returns: t.object({ name: t.string() }),
+      run: async ({ id }) => ({ name: `User:${id}` }),
+    });
+
+    const makeSetup = () => {
+      const CounterStore = trackStore(
+        store("ReplayCounter", {
+          initial: "idle",
+          ctx: { total: 0 },
+          states: {
+            idle: {
+              on: {
+                add: {
+                  to: "active",
+                  assign: (ctx, env) => ({ total: ctx.total + Number(env.event) }),
+                },
+              },
+            },
+            active: {
+              on: {
+                add: {
+                  assign: (ctx, env) => ({ total: ctx.total + Number(env.event) }),
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const ChildBadge = component("ChildBadge", {
+        initial: "collapsed",
+        ctx: { clicks: 0 },
+        states: {
+          collapsed: {
+            on: { toggle: { to: "expanded", assign: (ctx) => ({ clicks: ctx.clicks + 1 }) } },
+          },
+          expanded: {
+            on: { toggle: { to: "collapsed", assign: (ctx) => ({ clicks: ctx.clicks + 1 }) } },
+          },
+        },
+        view: ({ state, ctx, on }) => (
+          <button data-testid="toggle" aria-expanded={state === "expanded"} onClick={on("toggle")}>
+            Badge:{state}:{ctx.clicks}
+          </button>
+        ),
+      });
+
+      const HomePage = component("HomePage", {
+        uses: { counter: CounterStore },
+        initial: "ready",
+        ctx: { note: "" },
+        states: {
+          ready: {
+            on: {
+              setNote: { assign: (_, env) => ({ note: String(env.event) }) },
+            },
+          },
+        },
+        view: ({ ctx, stores, send }) => {
+          const profile = query(getProfile, { id: "42" });
+          return (
+            <main>
+              <h1>Home</h1>
+              <span data-testid="note">{ctx.note}</span>
+              <span data-testid="total">{stores.counter.ctx.total}</span>
+              <ChildBadge />
+              <Link data-testid="to-about" to={appRoutes.about()}>
+                About
+              </Link>
+              <button data-testid="add-note" onClick={() => send("setNote", "replayed")}>
+                Note
+              </button>
+              <button data-testid="inc-store" onClick={() => stores.counter.send("add", 5)}>
+                IncStore
+              </button>
+              {profile.match({
+                loading: () => <p>Loading</p>,
+                error: () => <p>Error</p>,
+                ready: (p) => <p>{p.name}</p>,
+              })}
+            </main>
+          );
+        },
+      });
+
+      const AboutPage = component("AboutPage", {
+        uses: { counter: CounterStore },
+        view: ({ stores }) => (
+          <main>
+            <h1>About</h1>
+            <span>Total:{stores.counter.ctx.total}</span>
+          </main>
+        ),
+      });
+
+      const NotFoundPage = component("NotFoundPage", {
+        view: () => <div>404</div>,
+      });
+
+      const appRoutes = routes({
+        home: route("/", { component: HomePage }),
+        about: route("/about", { component: AboutPage }),
+        notFound: route("*", { component: NotFoundPage }),
+      });
+
+      const router = createRouter(appRoutes, { initialPath: "/" });
+      return { router, CounterStore };
+    };
+
+    // 1. Run original app and record log + final snapshot
+    const cache1 = createQueryCache();
+    setDefaultQueryCache(cache1);
+    const setup1 = makeSetup();
+    const app1 = trackApp(
+      mount(() => <Router router={setup1.router} />, {
+        stores: [setup1.CounterStore],
+        queryCache: cache1,
+      }),
+    );
+
+    await flushMicrotasks();
+    await app1.flush();
+
+    (app1.container.querySelector('[data-testid="add-note"]') as HTMLButtonElement).click();
+    (app1.container.querySelector('[data-testid="inc-store"]') as HTMLButtonElement).click();
+    (app1.container.querySelector('[data-testid="toggle"]') as HTMLButtonElement).click();
+    await app1.flush();
+
+    (app1.container.querySelector('[data-testid="to-about"]') as HTMLAnchorElement).click();
+    await app1.flush();
+
+    const recordedLog = app1.log();
+    const expectedSnapshot = app1.snapshot();
+
+    // 2. Mount a fresh app and replay the recorded log
+    const cache2 = createQueryCache();
+    setDefaultQueryCache(cache2);
+    const setup2 = makeSetup();
+    const app2 = trackApp(
+      mount(() => <Router router={setup2.router} />, {
+        stores: [setup2.CounterStore],
+        queryCache: cache2,
+      }),
+    );
+
+    app2.replay(recordedLog);
+    await app2.flush();
+
+    const replayedSnapshot = app2.snapshot();
+    expect(replayedSnapshot).toEqual(expectedSnapshot);
+  });
+
+  function trackApp(app: MountedApp): MountedApp {
+    mountedApps.push(app);
+    return app;
+  }
+
+  function trackStore<S extends StoreInstance<any, any, any>>(s: S): S {
+    activeStores.push(s);
+    return s;
+  }
+
+  async function flushMicrotasks(ticks = 5): Promise<void> {
+    for (let i = 0; i < ticks; i += 1) {
+      await Promise.resolve();
+    }
+  }
+});

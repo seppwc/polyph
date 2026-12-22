@@ -89,6 +89,38 @@ export interface WriteEndpoint<
   run(args: TArgsInput, options?: WriteRunOptions): Promise<TData>;
 }
 
+export interface QueryCacheSnapshotEntry {
+  readonly key: string;
+  readonly endpoint: string;
+  readonly args: unknown;
+  readonly status: "loading" | "error" | "ready";
+  readonly data?: unknown;
+  readonly error?: string;
+}
+
+export type QueryCacheEventType =
+  | "query:fetch"
+  | "query:ready"
+  | "query:error"
+  | "query:invalidate"
+  | "query:set"
+  | "query:optimistic:apply"
+  | "query:optimistic:rollback";
+
+export interface QueryCacheEvent {
+  readonly type: QueryCacheEventType;
+  readonly endpoint: string;
+  readonly key?: string;
+  readonly args?: unknown;
+  readonly data?: unknown;
+  readonly error?: string;
+  readonly timestamp: number;
+}
+
+export type QueryCacheRestoreState =
+  | { readonly status: "ready"; readonly data: unknown }
+  | { readonly status: "error"; readonly error: string };
+
 export interface QueryCachePort {
   query<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
@@ -124,5 +156,13 @@ export interface QueryCachePort {
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
     args: TArgsInput,
   ): string;
+  getSnapshot?(): Record<string, QueryCacheSnapshotEntry>;
+  subscribeEvents?(listener: (event: QueryCacheEvent) => void): () => void;
+  emitEvent?(event: QueryCacheEvent): void;
+  restoreEntry?(
+    endpointId: string,
+    args: unknown,
+    state: QueryCacheRestoreState,
+  ): void;
   clear(): void;
 }

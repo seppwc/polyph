@@ -9,7 +9,7 @@ import type {
 export const MAX_GUARD_REDIRECTS = 10;
 
 export type NavigationResolution =
-  | { readonly status: "ok"; readonly match: RouteMatch }
+  | { readonly status: "ok"; readonly match: RouteMatch; readonly redirected?: boolean }
   | { readonly status: "blocked" };
 
 export function resolveNavigation(
@@ -19,6 +19,7 @@ export function resolveNavigation(
   isInitial: boolean,
 ): NavigationResolution {
   let targetUrl = rawUrl;
+  let redirected = false;
   const visited = new Set<string>();
 
   for (let step = 0; step <= MAX_GUARD_REDIRECTS; step += 1) {
@@ -71,11 +72,12 @@ export function resolveNavigation(
     }
 
     if (redirectedTo) {
+      redirected = true;
       targetUrl = redirectedTo.path;
       continue;
     }
 
-    return { status: "ok", match: candidate };
+    return { status: "ok", match: candidate, ...(redirected ? { redirected: true } : {}) };
   }
 
   throw new Error(

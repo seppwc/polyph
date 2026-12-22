@@ -30,6 +30,29 @@ export interface NavigateOptions {
   readonly replace?: boolean;
 }
 
+export type NavTraceEvent =
+  | {
+      readonly type: "nav:navigate";
+      readonly from: string;
+      readonly to: string;
+      readonly name: string;
+      readonly timestamp: number;
+    }
+  | {
+      readonly type: "nav:redirect";
+      readonly from: string;
+      readonly to: string;
+      readonly name: string;
+      readonly timestamp: number;
+    }
+  | {
+      readonly type: "nav:blocked";
+      readonly from: string;
+      readonly to: string;
+      readonly reason: "guard";
+      readonly timestamp: number;
+    };
+
 export interface RouterInstance {
   readonly current: RouteMatch;
   readonly store: RouterStoreInstance;
@@ -39,6 +62,8 @@ export interface RouterInstance {
   replace(to: RouteRef<any, any, any>): RouteMatch;
   back(): void;
   subscribe(listener: (match: RouteMatch) => void): () => void;
+  navTrace?(): ReadonlyArray<NavTraceEvent>;
+  replayPath?(path: string): RouteMatch;
   destroy(): void;
 }
 
@@ -58,6 +83,17 @@ export function createRouter<T extends RouteTable<any>>(
       ? options.stores()
       : options.stores ?? {};
 
+  const clock = options.clock ?? Date.now;
+  const maxNavLogLength = options.maxTraceLength ?? 500;
+  const navLog: NavTraceEvent[] = [];
+
+  function recordNav(event: NavTraceEvent): void {
+    navLog.push(event);
+    if (navLog.length > maxNavLogLength) {
+      navLog.shift();
+    }
+  }
+
   const initialResolution = resolveNavigation(
     meta,
     history.location,
@@ -68,6 +104,16 @@ export function createRouter<T extends RouteTable<any>>(
     initialResolution.status === "ok"
       ? initialResolution.match
       : createNotFoundMatch(meta, history.location);
+
+  if (initialResolution.status === "ok" && initialResolution.redirected) {
+    recordNav({
+      type: "nav:redirect",
+      from: history.location,
+      to: initialMatch.path,
+      name: initialMatch.name,
+      timestamp: clock(),
+    });
+  }
 
   if (initialMatch.path !== history.location && !initialMatch.isNotFound) {
     history.replace(initialMatch.path);
@@ -109,6 +155,7 @@ export function createRouter<T extends RouteTable<any>>(
     historyMode: "push" | "replace" | "none",
   ): RouteMatch {
     if (routerStore.stopped) return routerStore.current;
+    const fromPath = routerStore.current.path;
     const resolution = resolveNavigation(
       meta,
       rawUrl,
@@ -116,8 +163,31 @@ export function createRouter<T extends RouteTable<any>>(
       false,
     );
     if (resolution.status === "blocked") {
+      recordNav({
+        type: "nav:blocked",
+        from: fromPath,
+        to: rawUrl,
+        reason: "guard",
+        timestamp: clock(),
+      });
       return routerStore.current;
     }
+    if (resolution.redirected) {
+      recordNav({
+        type: "nav:redirect",
+        from: rawUrl,
+        to: resolution.match.path,
+        name: resolution.match.name,
+        timestamp: clock(),
+      });
+    }
+    recordNav({
+      type: "nav:navigate",
+      from: fromPath,
+      to: resolution.match.path,
+      name: resolution.match.name,
+      timestamp: clock(),
+    });
     return commitMatch(resolution.match, historyMode);
   }
 
@@ -158,6 +228,8 @@ export function createRouter<T extends RouteTable<any>>(
     replace,
     back: () => history.back(),
     subscribe: (listener) => routerStore.subscribeMatch(listener),
+    navTrace: () => navLog.slice(),
+    replayPath: (path: string) => navigateInternal(path, "push"),
     destroy() {
       routerStore.instance.stop();
     },

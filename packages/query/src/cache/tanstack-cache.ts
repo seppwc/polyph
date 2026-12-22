@@ -7,7 +7,12 @@ import {
 } from "@tanstack/query-core";
 import { adaptStandardSchema } from "@polyph/schema";
 import { assertReadEndpoint } from "../domain/guards";
-import type { QueryCachePort, ReadEndpoint } from "../domain/ports";
+import type {
+  QueryCacheEvent,
+  QueryCachePort,
+  QueryCacheSnapshotEntry,
+  ReadEndpoint,
+} from "../domain/ports";
 import {
   createQueryResult,
   normalizeError,
@@ -80,6 +85,70 @@ export function createTanStackQueryCache(
         },
       },
     });
+
+  const eventListeners = new Set<(event: QueryCacheEvent) => void>();
+  let suppressNextSetEvent = false;
+
+  function notifyEvent(event: QueryCacheEvent): void {
+    for (const listener of eventListeners) {
+      listener(event);
+    }
+  }
+
+  client.getQueryCache().subscribe((cacheEvent) => {
+    if (cacheEvent.type !== "updated") return;
+    const { query: q, action } = cacheEvent;
+    const queryKey = q.queryKey;
+    const endpoint = typeof queryKey[0] === "string" ? queryKey[0] : String(queryKey[0]);
+    const args = queryKey.length > 1 ? queryKey[1] : undefined;
+    const key = q.queryHash;
+    const timestamp = Date.now();
+
+    switch (action.type) {
+      case "fetch":
+        notifyEvent({ type: "query:fetch", endpoint, key, args, timestamp });
+        break;
+      case "success":
+        notifyEvent({
+          type: "query:ready",
+          endpoint,
+          key,
+          args,
+          data: action.data,
+          timestamp,
+        });
+        break;
+      case "error":
+        notifyEvent({
+          type: "query:error",
+          endpoint,
+          key,
+          args,
+          error: normalizeError(action.error).message,
+          timestamp,
+        });
+        break;
+      case "invalidate":
+        notifyEvent({ type: "query:invalidate", endpoint, key, args, timestamp });
+        break;
+      case "setState":
+        if (suppressNextSetEvent) {
+          suppressNextSetEvent = false;
+          break;
+        }
+        if (q.state.status === "success") {
+          notifyEvent({
+            type: "query:set",
+            endpoint,
+            key,
+            args,
+            data: q.state.data,
+            timestamp,
+          });
+        }
+        break;
+    }
+  });
 
   function makeRetry(
     queryKey: QueryKey,
@@ -215,6 +284,71 @@ export function createTanStackQueryCache(
       assertReadEndpoint(endpoint);
       const { queryKey } = buildQueryKey(endpoint, args);
       return hashKey(queryKey);
+    },
+
+    getSnapshot() {
+      const snapshot: Record<string, QueryCacheSnapshotEntry> = {};
+      for (const q of client.getQueryCache().getAll()) {
+        const queryKey = q.queryKey;
+        const endpoint =
+          typeof queryKey[0] === "string" ? queryKey[0] : String(queryKey[0]);
+        const args = queryKey.length > 1 ? queryKey[1] : undefined;
+        const status =
+          q.state.status === "pending" ||
+          (q.state.status === "error" && q.state.fetchStatus === "fetching")
+            ? "loading"
+            : q.state.status === "error"
+              ? "error"
+              : "ready";
+        snapshot[q.queryHash] = {
+          key: q.queryHash,
+          endpoint,
+          args,
+          status,
+          ...(status === "ready" ? { data: q.state.data } : {}),
+          ...(status === "error"
+            ? { error: normalizeError(q.state.error).message }
+            : {}),
+        };
+      }
+      return snapshot;
+    },
+
+    subscribeEvents(listener) {
+      eventListeners.add(listener);
+      return () => {
+        eventListeners.delete(listener);
+      };
+    },
+
+    emitEvent(event) {
+      if (
+        event.type === "query:optimistic:apply" ||
+        event.type === "query:optimistic:rollback"
+      ) {
+        suppressNextSetEvent = true;
+      }
+      notifyEvent(event);
+    },
+
+    restoreEntry(endpointId, args, state) {
+      const queryKey: QueryKey =
+        args !== undefined ? [endpointId, args] : [endpointId];
+      suppressNextSetEvent = true;
+      try {
+        if (state.status === "ready") {
+          client.setQueryData(queryKey, state.data);
+        } else {
+          const query = client.getQueryCache().build(client, { queryKey });
+          query.setState({
+            status: "error",
+            error: new Error(state.error),
+            fetchStatus: "idle",
+          });
+        }
+      } finally {
+        suppressNextSetEvent = false;
+      }
     },
 
     clear() {

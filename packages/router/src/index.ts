@@ -37,6 +37,7 @@ export {
 export {
   createRouter,
   type NavigateOptions,
+  type NavTraceEvent,
   type RouterInstance,
   type RouterOptions,
 } from "./router";
