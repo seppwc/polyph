@@ -1,16 +1,17 @@
+export type {
+  InvokeConfig,
+  MachineDefinition,
+  MachineEnv,
+  MachineInstance,
+  MachineNav,
+  MachineOptions,
+  MachineSnapshot,
+  StateConfig,
+  TransitionConfig,
+} from "./contracts/types";
+export { machine, StateMachineRuntime } from "./runtime/machine";
 export {
-  machine,
-  StateMachineRuntime,
   TraceLog,
-  type InvokeConfig,
-  type MachineDefinition,
-  type MachineEnv,
-  type MachineInstance,
-  type MachineNav,
-  type MachineOptions,
-  type MachineSnapshot,
-  type StateConfig,
   type TraceEvent,
   type TraceLogOptions,
-  type TransitionConfig,
-} from "./machine";
+} from "./trace/trace-log";

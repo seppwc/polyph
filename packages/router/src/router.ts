@@ -1,27 +1,46 @@
-import type { MachineNav } from "@polyph/machine";
+import type { MachineNav, MachineSnapshot, TraceEvent } from "@polyph/machine";
+import { createNotFoundMatch } from "./domain/route-matcher";
+import { assertRouteRef } from "./domain/route-ref";
+import { getRouteTableMetadata } from "./domain/route-table";
+import type { RouteMatch, RouteRef, RouteTable } from "./domain/types";
 import {
   createBrowserHistory,
-  createMemoryHistory,
   getBrowserWindow,
-} from "./history";
-import { resolveNavigation } from "./navigation";
+} from "./history/browser-history";
+import type { RouterHistory } from "./history/history";
+import { createMemoryHistory } from "./history/memory-history";
+import { resolveNavigation } from "./navigation/resolve-navigation";
 import {
-  assertRouteRef,
-  createNotFoundMatch,
-  getRouteTableMetadata,
-} from "./route";
-import { createRouterStore } from "./store";
-import type {
-  NavigateOptions,
-  RouteMatch,
-  RouteRef,
-  RouterHistory,
-  RouterInstance,
-  RouterOptions,
-  RouteTable,
-} from "./types";
+  createRouterStore,
+  type RouterStoreCtx,
+  type RouterStoreInstance,
+  type RouterStoreState,
+} from "./store/router-store";
 
-export { createBrowserHistory, createMemoryHistory } from "./history";
+export interface RouterOptions {
+  readonly initialPath?: string;
+  readonly history?: RouterHistory;
+  readonly stores?: Record<string, any> | (() => Readonly<Record<string, any>>);
+  readonly maxTraceLength?: number;
+  readonly clock?: () => number;
+  readonly onTrace?: (event: TraceEvent<RouterStoreCtx, RouterStoreState>) => void;
+}
+
+export interface NavigateOptions {
+  readonly replace?: boolean;
+}
+
+export interface RouterInstance {
+  readonly current: RouteMatch;
+  readonly store: RouterStoreInstance;
+  readonly nav: MachineNav;
+  readonly snapshot: () => MachineSnapshot<RouterStoreCtx, RouterStoreState>;
+  navigate(to: RouteRef<any, any, any>, options?: NavigateOptions): RouteMatch;
+  replace(to: RouteRef<any, any, any>): RouteMatch;
+  back(): void;
+  subscribe(listener: (match: RouteMatch) => void): () => void;
+  destroy(): void;
+}
 
 export function createRouter<T extends RouteTable<any>>(
   routeTable: T,

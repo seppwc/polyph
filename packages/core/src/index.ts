@@ -50,42 +50,50 @@ export {
   type TSchema,
 } from "@polyph/schema";
 
+export type {
+  ComponentRuntimeRecord,
+  EmittedRecord,
+} from "./runtime/registry/registry";
+
 export {
-  component,
-  type ComponentRuntimeRecord,
-  type EmittedRecord,
   type InferInputProps,
   type InferOutputProps,
+  type PropsSchemaMap,
+} from "./runtime/component/component-props";
+
+export {
+  component,
   type InferStores,
   type PolyphComponent,
-  type PropsSchemaMap,
   type StatefulComponentDef,
   type StatelessComponentDef,
   type ViewContext,
-} from "./runtime/component";
+} from "./runtime/component/component";
 
 export {
-  Scope,
   store,
-  type ScopeProps,
   type StoreDefinition,
   type StoreInstance,
   type StoreOptions,
-  type StoreStorageAdapter,
   type UsesMap,
-} from "./runtime/store";
+} from "./runtime/store/store";
 
-export { Each, type EachKey, type EachProps } from "./primitives/each";
-export { Boundary, type BoundaryProps } from "./primitives/boundary";
-export { Link, type LinkProps } from "./primitives/link";
-export { Outlet, type OutletProps } from "./primitives/outlet";
+export { type StoreStorageAdapter } from "./runtime/store/store-persistence";
+
+export { Scope, type ScopeProps } from "./primitives/control/scope";
+export { Each, type EachKey, type EachProps } from "./primitives/control/each";
 export {
-  Router,
+  Boundary,
+  type BoundaryProps,
+} from "./primitives/control/boundary";
+export { Link, type LinkProps } from "./primitives/router/link";
+export { Outlet, type OutletProps } from "./primitives/router/outlet";
+export { Router, type RouterProps } from "./primitives/router/router";
+export {
   useRoute,
   useRouter,
   type RouterContextValue,
-  type RouterProps,
-} from "./primitives/router";
+} from "./primitives/router/router-context";
 export {
   createBrowserHistory,
   createMemoryHistory,
@@ -125,7 +133,7 @@ export {
   type MountOptions,
   type StoreSnapshot,
   type VerifyResult,
-} from "./runtime/mount";
-export { query } from "./runtime/query";
-export { flush, flushSync } from "./runtime/scheduler";
+} from "./runtime/mount/mount";
+export { query } from "./runtime/mount/query";
+export { flush, flushSync } from "./runtime/mount/scheduler";
 export type { JSX } from "solid-js";

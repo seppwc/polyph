@@ -5,9 +5,12 @@ import {
   type CollectedRouteTable,
 } from "./route-ast";
 import { apiQueryRules } from "./rules/api-query-rules";
-import { habitRules } from "./rules/habit-rules";
+import { reactHabitsRule } from "./rules/habits/react-habit-rules";
+import { xstateHabitsRule } from "./rules/habits/xstate-habit-rules";
 import { machineRules } from "./rules/machine-rules";
-import { routeRules } from "./rules/route-rules";
+import { queryStateBoundaryRules } from "./rules/query-state-boundary-rules";
+import { routeTableRules } from "./rules/routes/route-table-rules";
+import { typedNavigationRules } from "./rules/routes/typed-navigation-rule";
 import {
   createDiagnostic,
   createSpanFromOffsets,
@@ -19,11 +22,14 @@ import { viewRules } from "./rules/view-rules";
 import type { PolyphDiagnostic } from "../core/types";
 
 export const defaultDiagnosticRules: ReadonlyArray<DiagnosticRule> = [
-  ...habitRules,
+  reactHabitsRule,
+  xstateHabitsRule,
   ...machineRules,
+  ...queryStateBoundaryRules,
   ...apiQueryRules,
   ...viewRules,
-  ...routeRules,
+  ...routeTableRules,
+  ...typedNavigationRules,
 ];
 
 interface AnalysisIndex {

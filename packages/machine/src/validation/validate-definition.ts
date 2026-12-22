@@ -1,0 +1,112 @@
+import type { MachineDefinition, StateConfig } from "../contracts/types";
+
+export function isPlainObject(
+  value: unknown,
+): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+export function validateTransition(
+  transition: unknown,
+  states: Record<string, unknown>,
+  location: string,
+): void {
+  if (!isPlainObject(transition)) {
+    throw new Error(
+      `Invalid transition at ${location}: transitions must be plain objects { to?, guard?, assign? }`,
+    );
+  }
+  if (
+    transition.to !== undefined &&
+    (typeof transition.to !== "string" || !(transition.to in states))
+  ) {
+    throw new Error(
+      `Invalid transition target "${String(transition.to)}" at ${location}: state does not exist`,
+    );
+  }
+}
+
+export function validateDefinition<
+  Ctx extends Record<string, unknown>,
+  States extends Record<string, StateConfig<Ctx, string, Props, Stores>>,
+  Props,
+  Stores,
+>(def: MachineDefinition<Ctx, States, Props, Stores>): void {
+  if (!isPlainObject(def.states)) {
+    throw new Error("Machine definition requires a states object");
+  }
+  if (typeof def.initial !== "string" || !(def.initial in def.states)) {
+    throw new Error(
+      `Invalid initial state "${String(def.initial)}": state does not exist in states`,
+    );
+  }
+
+  for (const [stateName, stateDef] of Object.entries(def.states)) {
+    if (!isPlainObject(stateDef)) {
+      throw new Error(`State "${stateName}" must be a plain object`);
+    }
+
+    if (stateDef.on !== undefined) {
+      if (!isPlainObject(stateDef.on)) {
+        throw new Error(`State "${stateName}.on" must be a plain object`);
+      }
+      for (const [eventName, transition] of Object.entries(stateDef.on)) {
+        validateTransition(
+          transition,
+          def.states,
+          `states.${stateName}.on.${eventName}`,
+        );
+      }
+    }
+
+    if (stateDef.invoke !== undefined) {
+      if (!isPlainObject(stateDef.invoke)) {
+        throw new Error(`State "${stateName}.invoke" must be a plain object`);
+      }
+      if (typeof stateDef.invoke.src !== "function") {
+        throw new Error(
+          `State "${stateName}.invoke.src" must be a function`,
+        );
+      }
+      if (!stateDef.invoke.onError) {
+        throw new Error(
+          `State "${stateName}.invoke" is missing required "onError" transition (POLYPH410)`,
+        );
+      }
+      if (!stateDef.invoke.onDone) {
+        throw new Error(
+          `State "${stateName}.invoke" is missing required "onDone" transition`,
+        );
+      }
+      validateTransition(
+        stateDef.invoke.onDone,
+        def.states,
+        `states.${stateName}.invoke.onDone`,
+      );
+      validateTransition(
+        stateDef.invoke.onError,
+        def.states,
+        `states.${stateName}.invoke.onError`,
+      );
+    }
+
+    if (stateDef.after !== undefined) {
+      if (!isPlainObject(stateDef.after)) {
+        throw new Error(`State "${stateName}.after" must be a plain object`);
+      }
+      for (const [delayKey, transition] of Object.entries(stateDef.after)) {
+        const delay = Number(delayKey);
+        if (!Number.isFinite(delay) || delay < 0) {
+          throw new Error(
+            `Invalid after delay "${delayKey}" in state "${stateName}": expected non-negative number`,
+          );
+        }
+        validateTransition(
+          transition,
+          def.states,
+          `states.${stateName}.after.${delayKey}`,
+        );
+      }
+    }
+  }
+}

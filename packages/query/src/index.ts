@@ -1,24 +1,31 @@
-export {
-  defineApi,
-  type InvalidationTarget,
-  type OptimisticConfig,
-  type QueryCachePort,
-  type QueryMatchHandlers,
-  type QueryResult,
-  type QueryStatus,
-  type ReadEndpoint,
-  type ReadEndpointConfig,
-  type WriteEndpoint,
-  type WriteEndpointConfig,
-  type WriteRunOptions,
-} from "./api";
+export { defineApi } from "./api/index";
+
+export type {
+  InvalidationTarget,
+  OptimisticConfig,
+  QueryCachePort,
+  ReadEndpoint,
+  ReadEndpointConfig,
+  WriteEndpoint,
+  WriteEndpointConfig,
+  WriteRunOptions,
+} from "./domain/ports";
+
+export type {
+  QueryMatchHandlers,
+  QueryResult,
+  QueryStatus,
+} from "./domain/query-result";
 
 export {
   createQueryCache,
   createTanStackQueryCache,
+  type TanStackQueryCache,
+  type TanStackQueryCacheOptions,
+} from "./cache/tanstack-cache";
+
+export {
   getDefaultQueryCache,
   query,
   setDefaultQueryCache,
-  type TanStackQueryCache,
-  type TanStackQueryCacheOptions,
-} from "./query-cache";
+} from "./cache/default-cache";

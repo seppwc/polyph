@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@polyph/eslint-config": "workspace:*",
+    "@polyph/machine": "workspace:*",
     "@polyph/typescript-config": "workspace:*",
     "eslint": "^8.57.1",
     "typescript": "^5.9.3",

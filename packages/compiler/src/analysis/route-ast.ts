@@ -1,5 +1,9 @@
 import * as ts from "typescript";
-import { getPropertyNameText } from "./ast-predicates";
+import {
+  getPropertyNameText,
+  getPropertyNode,
+  getPropertyValue,
+} from "./ast/ts-ast";
 
 export interface CollectedRouteInfo {
   readonly name: string;
@@ -11,36 +15,6 @@ export interface CollectedRouteInfo {
 export interface CollectedRouteTable {
   readonly tableVarName?: string;
   readonly routes: ReadonlyMap<string, CollectedRouteInfo>;
-}
-
-function getPropertyValue(
-  obj: ts.ObjectLiteralExpression,
-  propName: string,
-): ts.Expression | undefined {
-  for (const prop of obj.properties) {
-    if (ts.isPropertyAssignment(prop) && getPropertyNameText(prop.name) === propName) {
-      return prop.initializer;
-    }
-    if (ts.isMethodDeclaration(prop) && getPropertyNameText(prop.name) === propName) {
-      return undefined;
-    }
-  }
-  return undefined;
-}
-
-function getPropertyNode(
-  obj: ts.ObjectLiteralExpression,
-  propName: string,
-): ts.ObjectLiteralElementLike | undefined {
-  return obj.properties.find((prop) => {
-    if (ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop)) {
-      return getPropertyNameText(prop.name) === propName;
-    }
-    if (ts.isShorthandPropertyAssignment(prop)) {
-      return prop.name.text === propName;
-    }
-    return false;
-  });
 }
 
 function isOptionalOrDefaultSchema(expr: ts.Expression): boolean {

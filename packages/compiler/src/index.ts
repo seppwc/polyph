@@ -23,12 +23,12 @@ export {
 } from "./codegen/transform";
 export {
   checkCode,
-  checkFile,
   compileCode,
   compileFile,
   type InternalCheckOptions,
   type InternalCompileOptions,
 } from "./core/compile";
+export { checkFile } from "./core/node-fs";
 export {
   formatDiagnostic,
   formatDiagnostics,

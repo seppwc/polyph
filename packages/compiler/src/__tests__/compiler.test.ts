@@ -3,7 +3,8 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { runCli, type CliRuntime } from "../cli";
-import { checkCode, checkFile, compileCode, compileFile } from "../core/compile";
+import { checkCode, compileCode, compileFile } from "../core/compile";
+import { checkFile } from "../core/node-fs";
 import {
   formatDiagnostic,
   formatDiagnostics,

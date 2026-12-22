@@ -1,0 +1,130 @@
+import { createContext } from "solid-js";
+import type { MachineNav, TraceEvent } from "@polyph/machine";
+import type { RouterInstance } from "@polyph/router";
+import type { StoreInstance } from "../store/store";
+
+export interface EmittedRecord {
+  readonly event: string;
+  readonly payload?: unknown;
+  readonly timestamp: number;
+}
+
+export interface ComponentRuntimeRecord {
+  readonly name: string;
+  readonly snapshot: () => {
+    readonly component: string;
+    readonly state: string | null;
+    readonly ctx: Record<string, unknown>;
+    readonly emitted: ReadonlyArray<EmittedRecord>;
+  };
+  readonly trace: () => ReadonlyArray<TraceEvent<any, any>>;
+  readonly isDisposed: () => boolean;
+  readonly send: (event: string, payload?: unknown) => boolean;
+}
+
+export type EachKey = string | number;
+
+export interface EachVerifyRecord {
+  readonly getExpectedNodes: () => Node[];
+  readonly getKeys: () => EachKey[];
+}
+
+export interface MountRegistry {
+  registerComponent(record: ComponentRuntimeRecord): () => void;
+  registerEach?(record: EachVerifyRecord): () => void;
+  registerStore?(store: StoreInstance<any, any, any>): () => void;
+  registerRouter?(router: RouterInstance): () => void;
+  nav?: MachineNav;
+}
+
+export const MountRegistryContext = createContext<MountRegistry | undefined>(
+  undefined,
+);
+
+export interface CreateMountRegistryOptions {
+  readonly nav?: MachineNav;
+  readonly router?: RouterInstance;
+  readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
+}
+
+export interface MountRegistryState {
+  readonly registry: MountRegistry;
+  readonly components: Set<ComponentRuntimeRecord>;
+  readonly eachRecords: Set<EachVerifyRecord>;
+  readonly storeRefCounts: Map<StoreInstance<any, any, any>, number>;
+  readonly getActiveRouter: () => RouterInstance | undefined;
+  clear(): void;
+}
+
+export function createMountRegistry(
+  options: CreateMountRegistryOptions = {},
+): MountRegistryState {
+  const components = new Set<ComponentRuntimeRecord>();
+  const eachRecords = new Set<EachVerifyRecord>();
+  const storeRefCounts = new Map<StoreInstance<any, any, any>, number>();
+  const routerStack: RouterInstance[] = options.router ? [options.router] : [];
+
+  if (options.router) {
+    storeRefCounts.set(options.router.store, 1);
+  }
+
+  const getActiveRouter = (): RouterInstance | undefined =>
+    routerStack.length > 0 ? routerStack[routerStack.length - 1] : undefined;
+
+  for (const s of options.stores ?? []) {
+    storeRefCounts.set(s, (storeRefCounts.get(s) ?? 0) + 1);
+  }
+
+  const registry: MountRegistry = {
+    get nav() {
+      return options.nav ?? getActiveRouter()?.nav;
+    },
+    registerComponent(record) {
+      components.add(record);
+      return () => {
+        components.delete(record);
+      };
+    },
+    registerEach(record) {
+      eachRecords.add(record);
+      return () => {
+        eachRecords.delete(record);
+      };
+    },
+    registerStore(storeInst) {
+      storeRefCounts.set(storeInst, (storeRefCounts.get(storeInst) ?? 0) + 1);
+      return () => {
+        const count = storeRefCounts.get(storeInst) ?? 0;
+        if (count <= 1) {
+          storeRefCounts.delete(storeInst);
+        } else {
+          storeRefCounts.set(storeInst, count - 1);
+        }
+      };
+    },
+    registerRouter(routerInst) {
+      routerStack.push(routerInst);
+      const unsubStore = registry.registerStore!(routerInst.store);
+      return () => {
+        unsubStore();
+        const idx = routerStack.lastIndexOf(routerInst);
+        if (idx !== -1) {
+          routerStack.splice(idx, 1);
+        }
+      };
+    },
+  };
+
+  return {
+    registry,
+    components,
+    eachRecords,
+    storeRefCounts,
+    getActiveRouter,
+    clear() {
+      components.clear();
+      eachRecords.clear();
+      storeRefCounts.clear();
+    },
+  };
+}

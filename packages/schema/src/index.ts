@@ -1,18 +1,19 @@
 export {
-  coerceStringRecord,
   t,
   type AnyTSchema,
   type SchemaAst,
   type SyncStandardSchemaProps,
   type TSchema,
-} from "./schema";
+} from "./builders";
+export { coerceStringRecord } from "./coercion/string-coercion";
 export {
   adaptStandardSchema,
-  formatIssues,
   isStandardSchema,
-  SchemaError,
   type AdaptedStandardSchema,
-  type AnyStandardSchema,
+} from "./standard-schema/adapter";
+export { type AnyStandardSchema, type StandardSchemaV1 } from "./standard-schema/spec";
+export {
+  formatIssues,
+  SchemaError,
   type SafeParseResult,
-  type StandardSchemaV1,
-} from "./standard-schema";
+} from "./validation/result";

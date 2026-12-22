@@ -1,10 +1,10 @@
 import * as ts from "typescript";
 import {
-  hasObjectProperty,
-  isInsideDefineApiRun,
   isQueryResultExpression,
   isWriteEndpointNode,
-} from "../ast-predicates";
+} from "../ast/api-query-types";
+import { isInsideDefineApiRun } from "../ast/polyph-scopes";
+import { hasObjectProperty } from "../ast/ts-ast";
 import type { DiagnosticRule } from "./types";
 
 export const rawFetchRule: DiagnosticRule = {

@@ -1,8 +1,7 @@
-import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { collectDiagnostics } from "../analysis/diagnostics";
 import { createSingleFileAnalysis, type PolyphAnalyzer } from "../analysis/program";
-import { DOC_BASE } from "../analysis/rules/types";
+import { toTransformDiagnostic } from "../codegen/errors";
 import { transformTsxToDom } from "../codegen/transform";
 import { formatDiagnostics } from "./format";
 import {
@@ -43,52 +42,6 @@ export function checkCode(
   return {
     file: resolved,
     diagnostics,
-  };
-}
-
-export async function checkFile(
-  fileName: string,
-  options?: InternalCheckOptions,
-): Promise<CheckResult> {
-  const resolved = path.resolve(fileName);
-  const code = await fs.readFile(resolved, "utf8");
-  return checkCode(code, resolved, options);
-}
-
-function toTransformDiagnostic(
-  err: unknown,
-  fileName: string,
-): PolyphDiagnostic {
-  const errObj = err as {
-    message?: string;
-    pos?: number;
-    loc?: { line?: number; column?: number };
-  };
-  const start = typeof errObj?.pos === "number" ? errObj.pos : 0;
-  const line =
-    typeof errObj?.loc?.line === "number" && errObj.loc.line >= 1
-      ? errObj.loc.line
-      : 1;
-  const column =
-    typeof errObj?.loc?.column === "number" && errObj.loc.column >= 0
-      ? errObj.loc.column + 1
-      : 1;
-  const message =
-    err instanceof Error ? err.message : `Failed to transform ${fileName}`;
-
-  return {
-    code: "POLYPH101",
-    severity: "error",
-    file: fileName,
-    span: {
-      start,
-      end: start,
-      line,
-      column,
-    },
-    message,
-    why: "Babel JSX-to-DOM codegen failed while transforming this Polyph file.",
-    docRef: `${DOC_BASE}#9-compiler-diagnostics-polyphxxx`,
   };
 }
 

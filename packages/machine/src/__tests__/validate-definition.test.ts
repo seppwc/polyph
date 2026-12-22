@@ -1,0 +1,139 @@
+import { describe, expect, it } from "vitest";
+import { validateDefinition } from "../validation/validate-definition";
+
+describe("validateDefinition", () => {
+  it("requires onError on invoke at runtime (POLYPH410)", () => {
+    expect(() =>
+      validateDefinition({
+        initial: "loading",
+        ctx: {},
+        states: {
+          loading: {
+            invoke: {
+              src: async () => "ok",
+              onDone: { to: "loading" },
+            } as never,
+          },
+        },
+      }),
+    ).toThrow(/onError.*POLYPH410/);
+  });
+
+  it.each([
+    {
+      label: "missing states object",
+      def: { initial: "idle", ctx: {}, states: null } as never,
+      pattern: /requires a states object/,
+    },
+    {
+      label: "non-existent initial state",
+      def: { initial: "missing", ctx: {}, states: { idle: {} } } as never,
+      pattern: /Invalid initial state "missing"/,
+    },
+    {
+      label: "unknown target in on transition",
+      def: {
+        initial: "idle",
+        ctx: {},
+        states: { idle: { on: { go: { to: "ghost" } } } },
+      } as never,
+      pattern: /Invalid transition target "ghost".*states\.idle\.on\.go/,
+    },
+    {
+      label: "unknown target in invoke.onDone",
+      def: {
+        initial: "loading",
+        ctx: {},
+        states: {
+          loading: {
+            invoke: {
+              src: async () => "ok",
+              onDone: { to: "ghost" },
+              onError: { to: "loading" },
+            },
+          },
+        },
+      } as never,
+      pattern: /Invalid transition target "ghost".*invoke\.onDone/,
+    },
+    {
+      label: "unknown target in invoke.onError",
+      def: {
+        initial: "loading",
+        ctx: {},
+        states: {
+          loading: {
+            invoke: {
+              src: async () => "ok",
+              onDone: { to: "loading" },
+              onError: { to: "ghost" },
+            },
+          },
+        },
+      } as never,
+      pattern: /Invalid transition target "ghost".*invoke\.onError/,
+    },
+    {
+      label: "unknown target in after transition",
+      def: {
+        initial: "idle",
+        ctx: {},
+        states: { idle: { after: { 100: { to: "ghost" } } } },
+      } as never,
+      pattern: /Invalid transition target "ghost".*after\.100/,
+    },
+    {
+      label: "negative after delay",
+      def: {
+        initial: "idle",
+        ctx: {},
+        states: { idle: { after: { [-1]: { to: "idle" } } } },
+      } as never,
+      pattern: /Invalid after delay "-1"/,
+    },
+    {
+      label: "non-numeric after delay",
+      def: {
+        initial: "idle",
+        ctx: {},
+        states: { idle: { after: { abc: { to: "idle" } } } },
+      } as never,
+      pattern: /Invalid after delay "abc"/,
+    },
+    {
+      label: "non-function invoke.src",
+      def: {
+        initial: "loading",
+        ctx: {},
+        states: {
+          loading: {
+            invoke: {
+              src: "not-a-fn",
+              onDone: { to: "loading" },
+              onError: { to: "loading" },
+            },
+          },
+        },
+      } as never,
+      pattern: /invoke\.src" must be a function/,
+    },
+    {
+      label: "missing invoke.onDone",
+      def: {
+        initial: "loading",
+        ctx: {},
+        states: {
+          loading: {
+            invoke: {
+              src: async () => "ok",
+              onError: { to: "loading" },
+            },
+          },
+        },
+      } as never,
+      pattern: /missing required "onDone" transition/,
+    },
+  ])("throws on invalid definition: $label", ({ def, pattern }) => {
+    expect(() => validateDefinition(def)).toThrow(pattern);
+  });
+});
