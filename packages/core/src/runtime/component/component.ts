@@ -12,6 +12,8 @@ import {
 import { ScopeContext } from "../../primitives/control/scope";
 import {
   MountRegistryContext,
+  ParentComponentContext,
+  type ComponentBindingsInfo,
   type EmittedRecord,
 } from "../registry/registry";
 import { createSignalMachineBridge } from "../store/signal-machine-bridge";
@@ -127,6 +129,8 @@ export function component<
   def: StatelessComponentDef<P, U>,
 ): PolyphComponent<P>;
 
+let componentInstanceCounter = 0;
+
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
   U extends UsesMap = Record<string, never>,
@@ -141,7 +145,10 @@ export function component<
 ): PolyphComponent<P> {
   const ComponentFn = (rawProps: InferInputProps<P>): JSX.Element => {
     const registry = useContext(MountRegistryContext);
+    const parentId = useContext(ParentComponentContext);
     const scopeOverrides = useContext(ScopeContext);
+    componentInstanceCounter += 1;
+    const componentId = `${name}#${componentInstanceCounter}`;
     const propsObj = (rawProps ?? {}) as Record<string, unknown>;
     const initialParsedProps = parseProps(def.props, propsObj);
     const reactiveProps = createReactivePropsProxy(def.props, propsObj);
@@ -154,6 +161,23 @@ export function component<
       registry,
       () => disposed,
     );
+
+    const getBindings = (): ComponentBindingsInfo => {
+      const storeBindings: Record<string, { store: string; state: string }> = {};
+      if (def.uses) {
+        for (const alias of Object.keys(def.uses)) {
+          const bound = (viewStores as Record<string, { name: string; state: string }>)[alias];
+          if (bound) {
+            storeBindings[alias] = { store: bound.name, state: bound.state };
+          }
+        }
+      }
+      return {
+        stores: storeBindings,
+        props: def.props ? Object.keys(def.props) : [],
+        states: def.states ? Object.keys(def.states) : [],
+      };
+    };
 
     let machineInstance: MachineInstance<
       Ctx,
@@ -195,6 +219,8 @@ export function component<
       >(m, () => disposed);
 
       const unregister = registry?.registerComponent({
+        id: componentId,
+        parentId,
         name,
         snapshot: () => ({
           component: name,
@@ -202,6 +228,7 @@ export function component<
           ctx: m.ctx,
           emitted: emittedLog.slice(),
         }),
+        bindings: getBindings,
         trace: () => m.trace(),
         isDisposed: () => disposed,
         send: (event, payload) => m.send(event, payload),
@@ -234,12 +261,19 @@ export function component<
         emit,
       };
 
-      return untrack(() =>
-        (def as StatefulComponentDef<P, Ctx, States, U>).view(viewCtx),
-      );
+      return ParentComponentContext.Provider({
+        value: componentId,
+        get children() {
+          return untrack(() =>
+            (def as StatefulComponentDef<P, Ctx, States, U>).view(viewCtx),
+          );
+        },
+      });
     }
 
     const unregister = registry?.registerComponent({
+      id: componentId,
+      parentId,
       name,
       snapshot: () => ({
         component: name,
@@ -247,6 +281,7 @@ export function component<
         ctx: {},
         emitted: emittedLog.slice(),
       }),
+      bindings: getBindings,
       trace: () => [],
       isDisposed: () => disposed,
       send: () => false,
@@ -277,9 +312,14 @@ export function component<
       emit,
     };
 
-    return untrack(() =>
-      (def as StatelessComponentDef<P, U>).view(statelessViewCtx),
-    );
+    return ParentComponentContext.Provider({
+      value: componentId,
+      get children() {
+        return untrack(() =>
+          (def as StatelessComponentDef<P, U>).view(statelessViewCtx),
+        );
+      },
+    });
   };
 
   ComponentFn.displayName = name;

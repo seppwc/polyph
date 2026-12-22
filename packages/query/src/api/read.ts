@@ -6,6 +6,7 @@ import {
 } from "@polyph/schema";
 import type { ReadEndpoint, ReadEndpointConfig } from "../domain/ports";
 import { nextEndpointId } from "./endpoint-id";
+import { registerApiEndpoint } from "./registry";
 
 export function read<
   ArgsSchema extends AnyStandardSchema,
@@ -20,7 +21,11 @@ export function read<
   const returnsAdapter = adaptStandardSchema(config.returns);
   const id = nextEndpointId("read");
 
-  return {
+  const endpoint: ReadEndpoint<
+    StandardSchemaV1.InferInput<ArgsSchema>,
+    StandardSchemaV1.InferOutput<ArgsSchema>,
+    StandardSchemaV1.InferOutput<ReturnsSchema>
+  > = {
     kind: "read",
     id,
     args: config.args,
@@ -51,4 +56,7 @@ export function read<
       );
     },
   };
+
+  registerApiEndpoint(endpoint);
+  return endpoint;
 }

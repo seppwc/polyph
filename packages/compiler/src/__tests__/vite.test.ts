@@ -1,4 +1,5 @@
 import * as fs from "node:fs/promises";
+import * as http from "node:http";
 import * as os from "node:os";
 import * as path from "node:path";
 import type * as CoreModule from "polyph";
@@ -159,6 +160,181 @@ export const Ok = component("Ok", { view: () => <div>ok</div> });`,
     expect(result).toBeNull();
   });
 
+  it("serves static routes, defineApi schemas, components, and stores at GET /__polyph before client connects", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-introspect-static-");
+    await fs.writeFile(
+      path.join(tmpDir, "App.polyph.tsx"),
+      `import { component, defineApi, route, routes, store, t } from "polyph";
+
+export const SessionStore = store("Session", {
+  initial: "guest",
+  ctx: {},
+  states: { guest: {}, authed: {} },
+});
+
+export const fetchTodos = defineApi.read({
+  args: t.object({ limit: t.int() }),
+  returns: t.array(t.string()),
+  run: async () => ["a"],
+});
+
+export const Home = component("Home", {
+  uses: { session: SessionStore },
+  initial: "idle",
+  ctx: { count: 0 },
+  states: { idle: {} },
+  view: () => <div>Home</div>,
+});
+
+export const NotFound = component("NotFound", {
+  view: () => <div>404</div>,
+});
+
+export const appRoutes = routes({
+  home: route("/", { component: Home }),
+  detail: route("/items/:id", {
+    params: t.object({ id: t.string() }),
+    guard: () => true,
+    component: Home,
+  }),
+  notFound: route("*", { component: NotFound }),
+});
+`,
+      "utf8",
+    );
+
+    const server = await createViteHttpServer(tmpDir, servers);
+    const res = await httpRequest(server, "GET", "/__polyph");
+
+    expect(res.statusCode).toBe(200);
+    expect(res.headers["content-type"]).toContain("application/json");
+    const json = JSON.parse(res.body);
+
+    expect(json.connected).toBe(false);
+    expect(json.app).toBeNull();
+    expect(json.routes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "home", pattern: "/", hasGuard: false }),
+        expect.objectContaining({
+          name: "detail",
+          pattern: "/items/:id",
+          hasGuard: true,
+        }),
+        expect.objectContaining({ name: "notFound", pattern: "*", hasGuard: false }),
+      ]),
+    );
+    expect(json.api).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "fetchTodos", kind: "read" }),
+      ]),
+    );
+    expect(json.static.components).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Home",
+          initial: "idle",
+          states: ["idle"],
+          uses: ["session"],
+        }),
+      ]),
+    );
+    expect(json.static.stores).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          name: "Session",
+          initial: "guest",
+          states: ["guest", "authed"],
+        }),
+      ]),
+    );
+  });
+
+  it("serves live app state, component tree, bindings, stores, routes, and api schemas at /__polyph", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-introspect-live-");
+    await fs.writeFile(
+      path.join(tmpDir, "Counter.polyph.tsx"),
+      VALID_COUNTER_SOURCE,
+      "utf8",
+    );
+
+    const server = await createViteHttpServer(tmpDir, servers);
+    const coreMod = (await server.ssrLoadModule("polyph")) as typeof CoreModule;
+    const mod = (await server.ssrLoadModule("/Counter.polyph.tsx")) as {
+      Counter: (props: { initialCount?: number }) => unknown;
+    };
+
+    const app = coreMod.mount(() => mod.Counter({ initialCount: 5 }) as never);
+    await app.flush();
+
+    // Post initial introspection snapshot (as browser __POLYPH_DEV_HOOK__ does)
+    const post1 = await httpRequest(
+      server,
+      "POST",
+      "/__polyph",
+      JSON.stringify(app.introspect()),
+    );
+    expect(post1.statusCode).toBe(200);
+
+    const get1 = await httpRequest(server, "GET", "/__polyph");
+    expect(get1.statusCode).toBe(200);
+    const body1 = JSON.parse(get1.body);
+    expect(body1.connected).toBe(true);
+    expect(body1.app.component).toBe("Counter");
+    expect(body1.app.state).toBe("ready");
+    expect(body1.app.ctx).toEqual({ count: 5 });
+    expect(body1.componentTree).toHaveLength(1);
+    expect(body1.componentTree[0].component).toBe("Counter");
+    expect(body1.bindings.components).toHaveLength(1);
+
+    // Mutate state via UI click and re-report
+    const btn = app.container.querySelector(
+      '[data-testid="inc"]',
+    ) as HTMLButtonElement;
+    btn.click();
+    await app.flush();
+
+    await httpRequest(
+      server,
+      "POST",
+      "/__polyph",
+      JSON.stringify(app.introspect()),
+    );
+
+    const get2 = await httpRequest(server, "GET", "/__polyph");
+    const body2 = JSON.parse(get2.body);
+    expect(body2.app.ctx).toEqual({ count: 6 });
+
+    // Disconnect on unmount
+    app.unmount();
+    await httpRequest(
+      server,
+      "POST",
+      "/__polyph",
+      JSON.stringify({ disconnected: true }),
+    );
+    const get3 = await httpRequest(server, "GET", "/__polyph");
+    expect(JSON.parse(get3.body).connected).toBe(false);
+  });
+
+  it("injects __POLYPH_DEV_HOOK__ into HTML only during Vite dev serve mode", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-html-");
+    const server = await createViteTestServer(tmpDir, servers);
+
+    const devHtml = await server.transformIndexHtml(
+      "/index.html",
+      "<html><head></head><body></body></html>",
+    );
+    expect(devHtml).toContain("__POLYPH_DEV_HOOK__");
+    expect(devHtml).toContain("/__polyph");
+
+    const plugin = polyph();
+    const hook = plugin.transformIndexHtml as (
+      html: string,
+      ctx: { server?: ViteDevServer },
+    ) => unknown;
+    expect(hook("<html></html>", {})).toBeUndefined();
+  });
+
   async function createTempDir(
     registry: string[],
     prefix: string,
@@ -199,6 +375,84 @@ export const Ok = component("Ok", { view: () => <div>ok</div> });`,
     });
     registry.push(server);
     return server;
+  }
+
+  async function createViteHttpServer(
+    root: string,
+    registry: ViteDevServer[],
+  ): Promise<ViteDevServer> {
+    const corePkgDir = path.resolve(__dirname, "../../../core");
+    const server = await createServer({
+      root,
+      plugins: [polyph()],
+      resolve: {
+        conditions: ["browser", "development"],
+        alias: {
+          "polyph/dom": path.join(corePkgDir, "dist/dom.mjs"),
+          polyph: path.join(corePkgDir, "dist/index.mjs"),
+        },
+      },
+      ssr: {
+        noExternal: ["solid-js", "polyph"],
+        resolve: {
+          conditions: ["browser", "development"],
+          externalConditions: ["browser", "development"],
+        },
+      },
+      server: { port: 0, host: "127.0.0.1" },
+      appType: "custom",
+      optimizeDeps: { noDiscovery: true },
+      logLevel: "silent",
+    });
+    await server.listen();
+    registry.push(server);
+    return server;
+  }
+
+  function httpRequest(
+    server: ViteDevServer,
+    method: "GET" | "POST",
+    urlPath: string,
+    body?: string,
+  ): Promise<{
+    statusCode: number;
+    headers: http.IncomingHttpHeaders;
+    body: string;
+  }> {
+    const addr = server.httpServer!.address();
+    if (!addr || typeof addr === "string") {
+      throw new Error("Expected TCP address");
+    }
+    return new Promise((resolve, reject) => {
+      const req = http.request(
+        {
+          hostname: "127.0.0.1",
+          port: addr.port,
+          path: urlPath,
+          method,
+          headers: body
+            ? {
+                "content-type": "application/json",
+                "content-length": Buffer.byteLength(body),
+              }
+            : undefined,
+        },
+        (res) => {
+          const chunks: Buffer[] = [];
+          res.on("data", (c: Buffer) => chunks.push(c));
+          res.on("end", () => {
+            resolve({
+              statusCode: res.statusCode ?? 0,
+              headers: res.headers,
+              body: Buffer.concat(chunks).toString("utf8"),
+            });
+          });
+        },
+      );
+      req.on("error", reject);
+      if (body) req.write(body);
+      req.end();
+    });
   }
 
   function getTransformHook(plugin: ReturnType<typeof polyph>) {

@@ -9,7 +9,15 @@ export interface EmittedRecord {
   readonly timestamp: number;
 }
 
+export interface ComponentBindingsInfo {
+  readonly stores: Readonly<Record<string, { readonly store: string; readonly state: string }>>;
+  readonly props: ReadonlyArray<string>;
+  readonly states: ReadonlyArray<string>;
+}
+
 export interface ComponentRuntimeRecord {
+  readonly id?: string;
+  readonly parentId?: string | null;
   readonly name: string;
   readonly snapshot: () => {
     readonly component: string;
@@ -17,10 +25,13 @@ export interface ComponentRuntimeRecord {
     readonly ctx: Record<string, unknown>;
     readonly emitted: ReadonlyArray<EmittedRecord>;
   };
+  readonly bindings?: () => ComponentBindingsInfo;
   readonly trace: () => ReadonlyArray<TraceEvent<any, any>>;
   readonly isDisposed: () => boolean;
   readonly send: (event: string, payload?: unknown) => boolean;
 }
+
+export const ParentComponentContext = createContext<string | null>(null);
 
 export type EachKey = string | number;
 

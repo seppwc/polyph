@@ -53,6 +53,15 @@ export type NavTraceEvent =
       readonly timestamp: number;
     };
 
+export interface RouteIntrospectionEntry {
+  readonly name: string;
+  readonly pattern: string;
+  readonly hasGuard: boolean;
+  readonly params?: ReadonlyArray<unknown>;
+  readonly search?: unknown;
+  readonly children?: ReadonlyArray<string>;
+}
+
 export interface RouterInstance {
   readonly current: RouteMatch;
   readonly store: RouterStoreInstance;
@@ -64,6 +73,7 @@ export interface RouterInstance {
   subscribe(listener: (match: RouteMatch) => void): () => void;
   navTrace?(): ReadonlyArray<NavTraceEvent>;
   replayPath?(path: string): RouteMatch;
+  getRouteTable?(): ReadonlyArray<RouteIntrospectionEntry>;
   destroy(): void;
 }
 
@@ -230,6 +240,29 @@ export function createRouter<T extends RouteTable<any>>(
     subscribe: (listener) => routerStore.subscribeMatch(listener),
     navTrace: () => navLog.slice(),
     replayPath: (path: string) => navigateInternal(path, "push"),
+    getRouteTable: () =>
+      meta.nodes.map((node) => {
+        const serializeSchema = (schema: any): unknown => {
+          if (schema && typeof schema === "object" && "ast" in schema) {
+            return schema.ast;
+          }
+          return { vendor: schema?.["~standard"]?.vendor ?? "unknown" };
+        };
+        return {
+          name: node.name,
+          pattern: node.fullPattern,
+          hasGuard: Boolean(node.definition.config.guard),
+          ...(node.paramSchemas.length > 0
+            ? { params: node.paramSchemas.map(serializeSchema) }
+            : {}),
+          ...(node.searchSchema
+            ? { search: serializeSchema(node.searchSchema) }
+            : {}),
+          ...(node.children.length > 0
+            ? { children: node.children.map((c) => c.name) }
+            : {}),
+        };
+      }),
     destroy() {
       routerStore.instance.stop();
     },

@@ -468,6 +468,173 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     expect(replayedSnapshot).toEqual(expectedSnapshot);
   });
 
+  it("returns componentTree, bindings, route table, and defineApi schemas from app.introspect()", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    const cache = createQueryCache();
+    setDefaultQueryCache(cache);
+
+    const getUser = defineApi.read({
+      args: t.object({ id: t.string() }),
+      returns: t.object({ name: t.string() }),
+      run: async ({ id }) => ({ name: `User-${id}` }),
+    });
+
+    const AuthStore = trackStore(
+      store("IntrospectAuth", {
+        initial: "signedIn",
+        ctx: { user: "alice" },
+        states: { signedIn: {}, signedOut: {} },
+      }),
+    );
+
+    const ChildTag = component("ChildTag", {
+      props: { label: t.string() },
+      uses: { auth: AuthStore },
+      initial: "active",
+      ctx: { count: 1 },
+      states: { active: { on: { bump: { assign: (c) => ({ count: c.count + 1 }) } } } },
+      view: ({ props, ctx, stores }) => (
+        <span>
+          {props.label}:{ctx.count}:{stores.auth.ctx.user}
+        </span>
+      ),
+    });
+
+    const HomeView = component("HomeView", {
+      uses: { auth: AuthStore },
+      initial: "ready",
+      ctx: { title: "Hi" },
+      states: { ready: {} },
+      view: ({ ctx }) => {
+        const u = query(getUser, { id: "1" });
+        return (
+          <main>
+            <h1>{ctx.title}</h1>
+            <ChildTag label="badge" />
+            {u.match({
+              loading: () => <p>loading</p>,
+              error: () => <p>err</p>,
+              ready: (d) => <p>{d.name}</p>,
+            })}
+          </main>
+        );
+      },
+    });
+
+    const NotFoundView = component("NotFoundView", {
+      view: () => <div>404</div>,
+    });
+
+    const appRoutes = routes({
+      home: route("/", {
+        search: t.object({ q: t.default(t.string(), "") }),
+        component: HomeView,
+      }),
+      detail: route("/users/:id", {
+        params: t.object({ id: t.string() }),
+        guard: ({ stores }) => stores.auth.state === "signedIn",
+        component: HomeView,
+      }),
+      notFound: route("*", { component: NotFoundView }),
+    });
+
+    const router = createRouter(appRoutes, {
+      initialPath: "/",
+      stores: { auth: AuthStore },
+    });
+
+    const app = trackApp(
+      mount(() => <Router router={router} />, {
+        stores: [AuthStore],
+        queryCache: cache,
+      }),
+    );
+    await flushMicrotasks();
+    await app.flush();
+
+    const info = app.introspect();
+    expect(info.component).toBe("HomeView");
+    expect(info.state).toBe("ready");
+    expect(info.stores).toMatchObject({
+      IntrospectAuth: { store: "IntrospectAuth", state: "signedIn", ctx: { user: "alice" } },
+    });
+
+    // Hierarchical component tree
+    expect(info.componentTree).toHaveLength(1);
+    const rootNode = info.componentTree[0]!;
+    expect(rootNode.component).toBe("HomeView");
+    expect(rootNode.bindings.stores).toEqual({
+      auth: { store: "IntrospectAuth", state: "signedIn" },
+    });
+    expect(rootNode.children).toHaveLength(1);
+    expect(rootNode.children[0]!.component).toBe("ChildTag");
+    expect(rootNode.children[0]!.bindings.props).toEqual(["label"]);
+    expect(rootNode.children[0]!.bindings.states).toEqual(["active"]);
+
+    // Bindings summary
+    expect(info.bindings.components).toHaveLength(2);
+    expect(info.bindings.queries.some((q) => q.endpoint === getUser.id)).toBe(true);
+
+    // Route table
+    expect(info.routes).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ name: "home", pattern: "/", hasGuard: false }),
+        expect.objectContaining({ name: "detail", pattern: "/users/:id", hasGuard: true }),
+        expect.objectContaining({ name: "notFound", pattern: "*", hasGuard: false }),
+      ]),
+    );
+
+    // defineApi schemas
+    const apiEntry = info.api.find((ep) => ep.id === getUser.id);
+    expect(apiEntry).toBeDefined();
+    expect(apiEntry!.kind).toBe("read");
+    expect(apiEntry!.args).toMatchObject({ kind: "object" });
+    expect(apiEntry!.returns).toMatchObject({ kind: "object" });
+  });
+
+  it("invokes __POLYPH_DEV_HOOK__ on mount, update, and unmount when present", async () => {
+    const events: string[] = [];
+    let lastComponent: string | null = null;
+    (globalThis as Record<string, unknown>).__POLYPH_DEV_HOOK__ = (ev: {
+      type: string;
+      introspect?: () => { component: string | null; state: string | null };
+    }) => {
+      events.push(ev.type);
+      if (ev.introspect) {
+        lastComponent = ev.introspect().component;
+      }
+    };
+
+    try {
+      const Simple = component("Hooked", {
+        initial: "idle",
+        ctx: { n: 0 },
+        states: {
+          idle: { on: { go: { to: "done", assign: () => ({ n: 1 }) } } },
+          done: {},
+        },
+        view: ({ state, on }) => (
+          <button data-testid="go" onClick={on("go")}>
+            {state}
+          </button>
+        ),
+      });
+
+      const app = trackApp(mount(() => <Simple />));
+      expect(events).toEqual(["mount"]);
+      expect(lastComponent).toBe("Hooked");
+
+      (app.container.querySelector('[data-testid="go"]') as HTMLButtonElement).click();
+      await app.flush();
+      expect(events).toContain("update");
+
+      app.unmount();
+      expect(events[events.length - 1]).toBe("unmount");
+    } finally {
+      delete (globalThis as Record<string, unknown>).__POLYPH_DEV_HOOK__;
+    }
+  });
+
   function trackApp(app: MountedApp): MountedApp {
     mountedApps.push(app);
     return app;

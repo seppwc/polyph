@@ -1,4 +1,8 @@
 export { defineApi } from "./api/index";
+export {
+  getRegisteredApiSchemas,
+  type ApiSchemaSummary,
+} from "./api/registry";
 
 export type {
   InvalidationTarget,

@@ -3,18 +3,22 @@ import { render } from "solid-js/web";
 import type { MachineNav, TraceEvent } from "@polyph/machine";
 import {
   getDefaultQueryCache,
+  getRegisteredApiSchemas,
+  type ApiSchemaSummary,
   type QueryCacheEvent,
   type QueryCachePort,
   type QueryCacheSnapshotEntry,
 } from "@polyph/query";
 import type {
   NavTraceEvent,
+  RouteIntrospectionEntry,
   RouterInstance,
   RouterStoreCtx,
 } from "@polyph/router";
 import {
   createMountRegistry,
   MountRegistryContext,
+  type ComponentBindingsInfo,
   type EmittedRecord,
 } from "../registry/registry";
 import type { StoreInstance } from "../store/store";
@@ -71,12 +75,56 @@ export interface AppSnapshot {
   readonly route: RouterStoreCtx | null;
 }
 
+export interface ComponentTreeNode {
+  readonly id: string;
+  readonly component: string;
+  readonly state: string | null;
+  readonly ctx: Record<string, unknown>;
+  readonly emitted: ReadonlyArray<EmittedRecord>;
+  readonly bindings: ComponentBindingsInfo;
+  readonly children: ReadonlyArray<ComponentTreeNode>;
+}
+
+export interface BindingsIntrospection {
+  readonly components: ReadonlyArray<{
+    readonly id: string;
+    readonly component: string;
+    readonly parentId: string | null;
+    readonly state: string | null;
+    readonly stores: Readonly<
+      Record<string, { readonly store: string; readonly state: string }>
+    >;
+    readonly props: ReadonlyArray<string>;
+    readonly states: ReadonlyArray<string>;
+  }>;
+  readonly queries: ReadonlyArray<{
+    readonly key: string;
+    readonly endpoint: string;
+    readonly status: "loading" | "error" | "ready";
+  }>;
+}
+
+export interface AppIntrospection {
+  readonly component: string | null;
+  readonly state: string | null;
+  readonly ctx: Record<string, unknown>;
+  readonly a11y: ReadonlyArray<A11yNode>;
+  readonly query: Record<string, QueryCacheSnapshotEntry>;
+  readonly componentTree: ReadonlyArray<ComponentTreeNode>;
+  readonly bindings: BindingsIntrospection;
+  readonly stores: Record<string, StoreSnapshot>;
+  readonly route: RouterStoreCtx | null;
+  readonly routes: ReadonlyArray<RouteIntrospectionEntry>;
+  readonly api: ReadonlyArray<ApiSchemaSummary>;
+}
+
 export interface MountedApp {
   readonly container: Element;
   unmount(): void;
   flush(): Promise<void>;
   verify(): VerifyResult;
   snapshot(): AppSnapshot;
+  introspect(): AppIntrospection;
   log(): ReadonlyArray<AppTraceEvent>;
   replay(events: ReadonlyArray<AppTraceEvent>): void;
 }
@@ -169,12 +217,139 @@ export function mount(
     });
   }
 
+  const buildSnapshot = (): AppSnapshot => {
+    const list = Array.from(registryState.components).map((c) =>
+      toSerializable(c.snapshot()),
+    );
+    const root = list[0];
+    const stores: Record<string, StoreSnapshot> = {};
+    for (const storeInst of registryState.storeRefCounts.keys()) {
+      stores[storeInst.name] = toSerializable({
+        store: storeInst.name,
+        state: storeInst.state,
+        ctx: storeInst.ctx,
+      });
+    }
+    const activeRouter = registryState.getActiveRouter();
+    const activeCache = options.queryCache ?? getDefaultQueryCache();
+    const querySnap = toSerializable(activeCache.getSnapshot?.() ?? {});
+    return {
+      component: root?.component ?? null,
+      state: root?.state ?? null,
+      ctx: root?.ctx ?? {},
+      a11y: extractA11yTree(container),
+      query: querySnap,
+      components: list,
+      stores,
+      route: activeRouter ? toSerializable(activeRouter.store.ctx) : null,
+    };
+  };
+
+  const buildIntrospection = (): AppIntrospection => {
+    const snap = buildSnapshot();
+    const activeRouter = registryState.getActiveRouter();
+    const nodeById = new Map<
+      string,
+      ComponentTreeNode & { readonly children: ComponentTreeNode[] }
+    >();
+    const roots: ComponentTreeNode[] = [];
+    const componentBindings: Array<BindingsIntrospection["components"][number]> =
+      [];
+
+    let fallbackIdx = 0;
+    for (const comp of registryState.components) {
+      fallbackIdx += 1;
+      const id = comp.id ?? `${comp.name}#${fallbackIdx}`;
+      const parentId = comp.parentId ?? null;
+      const compSnap = toSerializable(comp.snapshot());
+      const bindings: ComponentBindingsInfo = toSerializable(
+        comp.bindings?.() ?? { stores: {}, props: [], states: [] },
+      );
+
+      componentBindings.push({
+        id,
+        component: compSnap.component,
+        parentId,
+        state: compSnap.state,
+        stores: bindings.stores,
+        props: bindings.props,
+        states: bindings.states,
+      });
+
+      const node: ComponentTreeNode & { readonly children: ComponentTreeNode[] } =
+        {
+          id,
+          component: compSnap.component,
+          state: compSnap.state,
+          ctx: compSnap.ctx,
+          emitted: compSnap.emitted,
+          bindings,
+          children: [],
+        };
+      nodeById.set(id, node);
+    }
+
+    fallbackIdx = 0;
+    for (const comp of registryState.components) {
+      fallbackIdx += 1;
+      const id = comp.id ?? `${comp.name}#${fallbackIdx}`;
+      const parentId = comp.parentId ?? null;
+      const node = nodeById.get(id)!;
+      if (parentId && nodeById.has(parentId)) {
+        nodeById.get(parentId)!.children.push(node);
+      } else {
+        roots.push(node);
+      }
+    }
+
+    const queryBindings = Object.values(snap.query).map((q) => ({
+      key: q.key,
+      endpoint: q.endpoint,
+      status: q.status,
+    }));
+
+    return {
+      component: snap.component,
+      state: snap.state,
+      ctx: snap.ctx,
+      a11y: snap.a11y,
+      query: snap.query,
+      componentTree: roots,
+      bindings: {
+        components: componentBindings,
+        queries: queryBindings,
+      },
+      stores: snap.stores,
+      route: snap.route,
+      routes: toSerializable(activeRouter?.getRouteTable?.() ?? []),
+      api: toSerializable(getRegisteredApiSchemas()),
+    };
+  };
+
+  type DevHook = (event: {
+    readonly type: "mount" | "update" | "unmount";
+    readonly introspect?: () => AppIntrospection;
+  }) => void;
+  const devHook = (globalThis as Record<string, unknown>).__POLYPH_DEV_HOOK__ as
+    | DevHook
+    | undefined;
+  let unregisterDevHook: (() => void) | undefined;
+  if (typeof devHook === "function") {
+    devHook({ type: "mount", introspect: buildIntrospection });
+    unregisterDevHook = registerPostFlush(() => {
+      if (!unmounted) {
+        devHook({ type: "update", introspect: buildIntrospection });
+      }
+    });
+  }
+
   return {
     container,
     unmount() {
       if (unmounted) return;
       unmounted = true;
       unregisterVerifyHook?.();
+      unregisterDevHook?.();
       unsubQueryEvents?.();
       domTracker.disconnect();
       disposeRender();
@@ -182,39 +357,17 @@ export function mount(
         container.parentNode.removeChild(container);
       }
       registryState.clear();
+      if (typeof devHook === "function") {
+        devHook({ type: "unmount" });
+      }
     },
     async flush() {
       await flush();
       flushSync();
     },
     verify,
-    snapshot() {
-      const list = Array.from(registryState.components).map((c) =>
-        toSerializable(c.snapshot()),
-      );
-      const root = list[0];
-      const stores: Record<string, StoreSnapshot> = {};
-      for (const storeInst of registryState.storeRefCounts.keys()) {
-        stores[storeInst.name] = toSerializable({
-          store: storeInst.name,
-          state: storeInst.state,
-          ctx: storeInst.ctx,
-        });
-      }
-      const activeRouter = registryState.getActiveRouter();
-      const activeCache = options.queryCache ?? getDefaultQueryCache();
-      const querySnap = toSerializable(activeCache.getSnapshot?.() ?? {});
-      return {
-        component: root?.component ?? null,
-        state: root?.state ?? null,
-        ctx: root?.ctx ?? {},
-        a11y: extractA11yTree(container),
-        query: querySnap,
-        components: list,
-        stores,
-        route: activeRouter ? toSerializable(activeRouter.store.ctx) : null,
-      };
-    },
+    snapshot: buildSnapshot,
+    introspect: buildIntrospection,
     log() {
       const events: AppTraceEvent[] = [];
       const nameCounts = new Map<string, number>();

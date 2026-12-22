@@ -19,7 +19,9 @@ export {
   createTanStackQueryCache,
   defineApi,
   getDefaultQueryCache,
+  getRegisteredApiSchemas,
   setDefaultQueryCache,
+  type ApiSchemaSummary,
   type InvalidationTarget,
   type OptimisticConfig,
   type QueryCacheEvent,
@@ -55,6 +57,7 @@ export {
 } from "@polyph/schema";
 
 export type {
+  ComponentBindingsInfo,
   ComponentRuntimeRecord,
   EmittedRecord,
 } from "./runtime/registry/registry";
@@ -117,6 +120,7 @@ export {
   type RouteGuardContext,
   type RouteGuardResult,
   type RouteHelperFn,
+  type RouteIntrospectionEntry,
   type RouteMatch,
   type RouteRef,
   type RouterHistory,
@@ -132,9 +136,12 @@ export {
 export {
   mount,
   type A11yNode,
+  type AppIntrospection,
   type AppSnapshot,
   type AppTraceEvent,
+  type BindingsIntrospection,
   type ComponentSnapshot,
+  type ComponentTreeNode,
   type DomWriteTraceEvent,
   type MountedApp,
   type MountOptions,

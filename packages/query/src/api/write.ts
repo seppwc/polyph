@@ -12,6 +12,7 @@ import type {
 } from "../domain/ports";
 import { nextEndpointId } from "./endpoint-id";
 import { OptimisticTransaction, invalidateTargets } from "./optimistic";
+import { registerApiEndpoint } from "./registry";
 
 function resolveCache(options?: WriteRunOptions): QueryCachePort {
   return options?.cache ?? getDefaultQueryCache();
@@ -41,7 +42,11 @@ export function write<
   const returnsAdapter = adaptStandardSchema(config.returns);
   const id = nextEndpointId("write");
 
-  return {
+  const endpoint: WriteEndpoint<
+    StandardSchemaV1.InferInput<ArgsSchema>,
+    StandardSchemaV1.InferOutput<ArgsSchema>,
+    StandardSchemaV1.InferOutput<ReturnsSchema>
+  > = {
     kind: "write",
     id,
     args: config.args,
@@ -73,4 +78,7 @@ export function write<
       return result;
     },
   };
+
+  registerApiEndpoint(endpoint);
+  return endpoint;
 }
