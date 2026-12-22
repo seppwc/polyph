@@ -79,7 +79,7 @@ export const TodoList = component("TodoList", {
 
   it("reports POLYPH404 for direct ctx or stores mutation", () => {
     const code = `
-import { component } from "@polyph/core";
+import { component } from "polyph";
 export const Bad = component("Bad", {
   initial: "idle",
   ctx: { count: 0 },
@@ -106,7 +106,7 @@ export const Bad = component("Bad", {
 
   it("reports POLYPH405 for raw fetch outside defineApi run", () => {
     const code = `
-import { component } from "@polyph/core";
+import { component } from "polyph";
 export const Bad = component("Bad", {
   view: () => {
     fetch("/api/todos");
@@ -120,7 +120,7 @@ export const Bad = component("Bad", {
 
   it("reports POLYPH406 for send() evaluated directly in JSX expression", () => {
     const code = `
-import { component } from "@polyph/core";
+import { component } from "polyph";
 export const Bad = component("Bad", {
   initial: "idle",
   states: { idle: { on: { inc: {} } } },
@@ -133,7 +133,7 @@ export const Bad = component("Bad", {
 
   it("reports POLYPH410 for invoke block missing onError", () => {
     const code = `
-import { component } from "@polyph/core";
+import { component } from "polyph";
 export const Bad = component("Bad", {
   initial: "loading",
   states: {
@@ -154,7 +154,7 @@ export const Bad = component("Bad", {
 
   it("reports POLYPH510 for incomplete query .match() and POLYPH511 for write endpoint in query()", () => {
     const code = `
-import { component, defineApi, query, t } from "@polyph/core";
+import { component, defineApi, query, t } from "polyph";
 
 const saveItem = defineApi.write({
   args: t.object({}),
@@ -179,7 +179,7 @@ export const Bad = component("Bad", {
   it("reports POLYPH560 for React hooks, .map() JSX, and XState habits", () => {
     const code = `
 import { useState } from "react";
-import { component } from "@polyph/core";
+import { component } from "polyph";
 
 export const Bad = component("Bad", {
   initial: "idle",
@@ -213,7 +213,7 @@ export const Bad = component("Bad", {
 
   it("reports POLYPH610 for <Each> missing key prop and POLYPH730 for routes() missing notFound", () => {
     const code = `
-import { Each } from "@polyph/core";
+import { Each } from "polyph";
 export const list = <Each items={[1, 2]}>{(n) => <span>{n}</span>}</Each>;
 export const appRoutes = routes({ home: { path: "/" } });
 `;
@@ -223,7 +223,7 @@ export const appRoutes = routes({ home: { path: "/" } });
 
   it("throws PolyphCompileError when compileFile encounters error diagnostics", async () => {
     const code = `
-import { component } from "@polyph/core";
+import { component } from "polyph";
 export const Bad = component("Bad", {
   view: ({ send }) => <button onClick={send("x")}>X</button>,
 });
@@ -249,7 +249,7 @@ describe("polyph check CLI", () => {
     const goodFile = path.join(tmpDir, "Good.polyph.tsx");
     await fs.writeFile(
       goodFile,
-      `import { component } from "@polyph/core";
+      `import { component } from "polyph";
 export const Good = component("Good", { view: () => <p>ok</p> });
 `,
       "utf8",
@@ -270,7 +270,7 @@ export const Good = component("Good", { view: () => <p>ok</p> });
     const badFile = path.join(tmpDir, "Bad.polyph.tsx");
     await fs.writeFile(
       badFile,
-      `import { Each } from "@polyph/core";
+      `import { Each } from "polyph";
 export const Bad = () => <Each items={[1]}>{(x) => <span>{x}</span>}</Each>;
 `,
       "utf8",
@@ -286,7 +286,7 @@ export const Bad = () => <Each items={[1]}>{(x) => <span>{x}</span>}</Each>;
   });
 
   it("emits POLYPH100 for syntax errors and formats terminal + JSON output", async () => {
-    const brokenCode = `import { component } from "@polyph/core";
+    const brokenCode = `import { component } from "polyph";
 export const Broken = component("Broken", {
   view: () => <div><span></div>,
 });
@@ -316,7 +316,7 @@ export const Broken = component("Broken", {
   });
 
   it("provides actionable fix payloads that can be auto-applied", () => {
-    const code = `import { component } from "@polyph/core";
+    const code = `import { component } from "polyph";
 export const Bad = component("Bad", {
   initial: "idle",
   states: {

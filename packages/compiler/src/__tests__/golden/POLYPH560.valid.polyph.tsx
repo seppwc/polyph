@@ -1,4 +1,4 @@
-import { component, Each } from "@polyph/core";
+import { component, Each } from "polyph";
 
 export const ValidPolyphHabits = component("ValidPolyphHabits", {
   initial: "idle",

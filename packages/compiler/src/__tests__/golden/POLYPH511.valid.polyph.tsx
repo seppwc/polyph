@@ -1,4 +1,4 @@
-import { component, defineApi, query, t } from "@polyph/core";
+import { component, defineApi, query, t } from "polyph";
 
 const readItem = defineApi.read({
   args: t.object({}),

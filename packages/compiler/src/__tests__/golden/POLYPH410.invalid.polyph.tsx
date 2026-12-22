@@ -1,4 +1,4 @@
-import { component } from "@polyph/core";
+import { component } from "polyph";
 
 export const InvalidInvoke = component("InvalidInvoke", {
   initial: "loading",

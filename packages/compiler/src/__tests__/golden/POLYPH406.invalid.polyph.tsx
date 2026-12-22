@@ -1,4 +1,4 @@
-import { component } from "@polyph/core";
+import { component } from "polyph";
 
 export const InvalidSend = component("InvalidSend", {
   initial: "idle",

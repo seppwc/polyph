@@ -1,4 +1,4 @@
-import { component, defineApi, query, t } from "@polyph/core";
+import { component, defineApi, query, t } from "polyph";
 
 const writeItem = defineApi.write({
   args: t.object({}),

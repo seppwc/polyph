@@ -1,4 +1,4 @@
-import { Each } from "@polyph/core";
+import { Each } from "polyph";
 
 export const ValidEach = (
   <Each items={[{ id: "1", name: "Alpha" }]} key={(item) => item.id}>

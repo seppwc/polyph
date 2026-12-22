@@ -1,4 +1,4 @@
-import { component, defineApi, t } from "@polyph/core";
+import { component, defineApi, t } from "polyph";
 
 const saveTodo = defineApi.write({
   args: t.object({ title: t.string() }),

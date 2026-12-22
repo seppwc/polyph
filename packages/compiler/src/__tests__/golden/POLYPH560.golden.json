@@ -10,9 +10,9 @@
       "column": 1
     },
     "message": "React import detected in Polyph file.",
-    "why": "Polyph uses its own signal-based component runtime from @polyph/core, not React.",
+    "why": "Polyph uses its own signal-based component runtime from polyph, not React.",
     "fix": {
-      "description": "Remove React import and use @polyph/core primitives.",
+      "description": "Remove React import and use polyph primitives.",
       "replacement": "import { component, t } from \"polyph\";",
       "target": "import { createContext, useEffect } from \"react\";"
     },
@@ -23,8 +23,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 114,
-      "end": 136,
+      "start": 108,
+      "end": 130,
       "line": 4,
       "column": 22
     },
@@ -42,8 +42,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 218,
-      "end": 225,
+      "start": 212,
+      "end": 219,
       "line": 8,
       "column": 3
     },
@@ -53,8 +53,8 @@
       "description": "Rename \"context\" to \"ctx\".",
       "replacement": "ctx",
       "span": {
-        "start": 218,
-        "end": 225,
+        "start": 212,
+        "end": 219,
         "line": 8,
         "column": 3
       },
@@ -67,8 +67,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 275,
-      "end": 283,
+      "start": 269,
+      "end": 277,
       "line": 11,
       "column": 7
     },
@@ -78,8 +78,8 @@
       "description": "Rename \"services\" to \"invoke\".",
       "replacement": "invoke",
       "span": {
-        "start": 275,
-        "end": 283,
+        "start": 269,
+        "end": 277,
         "line": 11,
         "column": 7
       },
@@ -92,8 +92,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 362,
-      "end": 366,
+      "start": 356,
+      "end": 360,
       "line": 16,
       "column": 11
     },
@@ -103,8 +103,8 @@
       "description": "Rename \"cond\" to \"guard\".",
       "replacement": "guard",
       "span": {
-        "start": 362,
-        "end": 366,
+        "start": 356,
+        "end": 360,
         "line": 16,
         "column": 11
       },
@@ -117,8 +117,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 390,
-      "end": 396,
+      "start": 384,
+      "end": 390,
       "line": 17,
       "column": 11
     },
@@ -128,8 +128,8 @@
       "description": "Rename \"target\" to \"to\".",
       "replacement": "to",
       "span": {
-        "start": 390,
-        "end": 396,
+        "start": 384,
+        "end": 390,
         "line": 17,
         "column": 11
       },
@@ -142,8 +142,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 465,
-      "end": 488,
+      "start": 459,
+      "end": 482,
       "line": 23,
       "column": 5
     },
@@ -161,8 +161,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 494,
-      "end": 516,
+      "start": 488,
+      "end": 510,
       "line": 24,
       "column": 5
     },
@@ -180,8 +180,8 @@
     "severity": "error",
     "file": "POLYPH560.invalid.polyph.tsx",
     "span": {
-      "start": 551,
-      "end": 613,
+      "start": 545,
+      "end": 607,
       "line": 27,
       "column": 10
     },

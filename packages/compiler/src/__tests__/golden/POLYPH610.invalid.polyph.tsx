@@ -1,4 +1,4 @@
-import { Each } from "@polyph/core";
+import { Each } from "polyph";
 
 export const InvalidEach = (
   <Each items={[{ id: "1", name: "Alpha" }]}>

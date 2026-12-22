@@ -4,8 +4,8 @@
     "severity": "error",
     "file": "POLYPH404.invalid.polyph.tsx",
     "span": {
-      "start": 258,
-      "end": 271,
+      "start": 252,
+      "end": 265,
       "line": 11,
       "column": 13
     },
@@ -23,8 +23,8 @@
     "severity": "error",
     "file": "POLYPH404.invalid.polyph.tsx",
     "span": {
-      "start": 285,
-      "end": 296,
+      "start": 279,
+      "end": 290,
       "line": 12,
       "column": 13
     },
@@ -42,8 +42,8 @@
     "severity": "error",
     "file": "POLYPH404.invalid.polyph.tsx",
     "span": {
-      "start": 310,
-      "end": 329,
+      "start": 304,
+      "end": 323,
       "line": 13,
       "column": 13
     },

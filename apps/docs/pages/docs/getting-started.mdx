@@ -1,13 +1,13 @@
 # Getting Started
 
-This guide sets up a Polyph project with `@polyph/core`, `@polyph/compiler`, and Vite.
+This guide sets up a Polyph project with `polyph`, `@polyph/compiler`, and Vite.
 
 ## Install Packages
 
 Install the runtime and compiler packages in your project.
 
 ```bash
-pnpm add @polyph/core
+pnpm add polyph
 pnpm add -D @polyph/compiler vite
 ```
 
@@ -32,7 +32,7 @@ export default defineConfig({
 Create a `Counter.polyph.tsx` file.
 
 ```tsx
-import { component, t } from "@polyph/core";
+import { component, t } from "polyph";
 
 export const Counter = component("Counter", {
   props: {

@@ -1,4 +1,4 @@
-import { defineApi, t } from "@polyph/core";
+import { defineApi, t } from "polyph";
 
 export const listItems = defineApi.read({
   args: t.object({}),

@@ -1,13 +1,13 @@
 # Data & Queries (`@polyph/query`)
 
-`@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `@polyph/core` also exports `defineApi`, `query`, `createQueryCache`, and all query types.
+`@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `polyph` also exports `defineApi`, `query`, `createQueryCache`, and all query types.
 
 ## Define Read and Write Endpoints
 
-Import `defineApi` and `t` from `@polyph/core`, or import `defineApi` from `@polyph/query`.
+Import `defineApi` and `t` from `polyph`, or import `defineApi` from `@polyph/query`.
 
 ```ts
-import { defineApi, t } from "@polyph/core";
+import { defineApi, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -52,7 +52,7 @@ Call `query(endpoint, args)` in `view` with a `read` endpoint. Passing a `write`
 Never assign `query()` results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
 
 ```tsx
-import { query } from "@polyph/core";
+import { query } from "polyph";
 
 const todos = query(listTodos, {});
 

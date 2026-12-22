@@ -47,9 +47,9 @@ export const reactAndXStateHabitsRule: DiagnosticRule = {
         code: "POLYPH560",
         severity: "error",
         message: "React import detected in Polyph file.",
-        why: "Polyph uses its own signal-based component runtime from @polyph/core, not React.",
+        why: "Polyph uses its own signal-based component runtime from polyph, not React.",
         fix: {
-          description: "Remove React import and use @polyph/core primitives.",
+          description: "Remove React import and use polyph primitives.",
           replacement: 'import { component, t } from "polyph";',
           target: node.getText(ctx.sourceFile),
         },
@@ -83,7 +83,7 @@ export const reactAndXStateHabitsRule: DiagnosticRule = {
           code: "POLYPH560",
           severity: "error",
           message: 'XState "createMachine()" is not supported in Polyph.',
-          why: "Use component(), machine(), or store() from @polyph/core.",
+          why: "Use component(), machine(), or store() from polyph.",
           fix: {
             description:
               "Replace createMachine(...) with machine(...) or component(...).",

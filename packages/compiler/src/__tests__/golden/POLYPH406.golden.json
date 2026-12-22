@@ -4,8 +4,8 @@
     "severity": "error",
     "file": "POLYPH406.invalid.polyph.tsx",
     "span": {
-      "start": 229,
-      "end": 240,
+      "start": 223,
+      "end": 234,
       "line": 12,
       "column": 40
     },

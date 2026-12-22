@@ -30,7 +30,7 @@ const CODE_LINES: Token[][] = [
     t(" } "),
     t("from", "kw"),
     t(" "),
-    t('"@polyph/core"', "str"),
+    t('"polyph"', "str"),
     t(";"),
   ],
   [],

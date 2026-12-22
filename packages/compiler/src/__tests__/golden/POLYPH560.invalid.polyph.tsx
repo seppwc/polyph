@@ -1,5 +1,5 @@
 import { createContext, useEffect } from "react";
-import { component } from "@polyph/core";
+import { component } from "polyph";
 
 const ThemeContext = createContext("light");
 

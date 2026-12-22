@@ -1,13 +1,13 @@
-# Components & Renderer (`@polyph/core`)
+# Components & Renderer (`polyph`)
 
-`@polyph/core` provides `component`, `<Each>`, `<Boundary>`, and `mount` over a fine-grained signal renderer (`solid-js` and `dom-expressions`).
+`polyph` provides `component`, `<Each>`, `<Boundary>`, and `mount` over a fine-grained signal renderer (`solid-js` and `dom-expressions`).
 
 ## Define a Component
 
 Use `component(name, def)` to define a stateful or stateless UI component.
 
 ```tsx
-import { component, t } from "@polyph/core";
+import { component, t } from "polyph";
 
 export const Counter = component("Counter", {
   props: {
@@ -43,7 +43,7 @@ export const Counter = component("Counter", {
 You can also define a stateless component without `initial`, `ctx`, or `states`.
 
 ```tsx
-import { component, Each, query } from "@polyph/core";
+import { component, Each, query } from "polyph";
 
 export const TodoList = component("TodoList", {
   view: () => {
@@ -103,7 +103,7 @@ Use `<Boundary>` to catch thrown render errors and show optional loading UI.
 Use `mount(view, options?)` to attach a component tree to a DOM element and inspect it.
 
 ```tsx
-import { mount } from "@polyph/core";
+import { mount } from "polyph";
 
 const app = mount(() => <Counter initialCount={5} />, { verify: true });
 await app.flush();
