@@ -105,6 +105,8 @@ export class ExampleRunner {
       if (!contractFail && example.steps) {
         for (const step of example.steps) {
           await this.stepper.execute(app, step);
+          await flushMicrotasks(10);
+          await app.flush();
           snap = app.snapshot();
           coverage.record(snap);
           contractFail = this.fuzzer.findViolation(comp, snap);

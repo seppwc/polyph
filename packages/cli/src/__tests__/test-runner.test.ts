@@ -380,4 +380,63 @@ export const MissingErrorCoverage = component("MissingErrorCoverage", {
     expect(cov.status).toBe("fail");
     expect(cov.failingExpectation?.code).toBe("POLYPH540");
   });
+
+  it("flushes async invoke transitions triggered by example steps", async () => {
+    const dir = await createTempFixture({
+      "AsyncInvoke.polyph.tsx": `
+import { component, defineApi, t } from "polyph";
+
+export const saveItem = defineApi.write({
+  args: t.object({ title: t.string() }),
+  returns: t.object({ ok: t.boolean() }),
+  run: async () => ({ ok: true }),
+});
+
+export const AsyncInvoke = component("AsyncInvoke", {
+  initial: "idle",
+  ctx: { saved: false },
+  states: {
+    idle: {
+      on: {
+        save: { to: "saving" },
+      },
+    },
+    saving: {
+      invoke: {
+        src: () => saveItem.run({ title: "test" }),
+        onDone: {
+          to: "done",
+          assign: () => ({ saved: true }),
+        },
+        onError: {
+          to: "idle",
+        },
+      },
+    },
+    done: {},
+  },
+  view: ({ on }) => <button onClick={on("save")}>Save</button>,
+  examples: [
+    {
+      name: "completes async invoke after click step",
+      mocks: new Map([[saveItem, { ok: true }]]),
+      steps: [{ click: { role: "button", name: "Save" } }],
+      expect: {
+        state: "done",
+        ctx: { saved: true },
+      },
+    },
+  ],
+});
+`,
+    });
+
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+    const code = await runCli(["test", dir, "--json"], runtime);
+    expect(code).toBe(0);
+
+    const report = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    expect(report.status).toBe("pass");
+    expect(report.summary.passed).toBe(1);
+  });
 });

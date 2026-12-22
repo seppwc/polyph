@@ -67,6 +67,40 @@ importers:
         specifier: ^4.9.5
         version: 4.9.5
 
+  apps/examples/todo-app:
+    dependencies:
+      polyph:
+        specifier: workspace:*
+        version: link:../../../packages/core
+      vaporcss:
+        specifier: ^0.3.1
+        version: 0.3.1(typescript@5.9.3)
+    devDependencies:
+      '@polyph/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@polyph/compiler':
+        specifier: workspace:*
+        version: link:../../../packages/compiler
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/eslint-config
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/typescript-config
+      '@vaporcss/plugin':
+        specifier: ^0.3.1
+        version: 0.3.1(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.21
+        version: 5.4.21(@types/node@20.19.43)
+
   packages/cli:
     dependencies:
       '@polyph/compiler':
@@ -78,6 +112,9 @@ importers:
       polyph:
         specifier: workspace:*
         version: link:../core
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
       vite:
         specifier: ^5.4.21
         version: 5.4.21(@types/node@20.19.43)
@@ -91,9 +128,6 @@ importers:
       eslint:
         specifier: ^8.57.1
         version: 8.57.1
-      typescript:
-        specifier: ^5.9.3
-        version: 5.9.3
       unbuild:
         specifier: ^2.0.0
         version: 2.0.0(typescript@5.9.3)
@@ -1222,6 +1256,9 @@ packages:
   '@popperjs/core@2.11.8':
     resolution: {integrity: sha512-P1st0aksCrn9sGZhp8GMYwBnQsbvAWsZAX44oXNNvLHGqAOcoVxmjZiohstwQ7SqKnbR47akdNi+uleWD8+g6A==}
 
+  '@rolldown/pluginutils@1.1.2':
+    resolution: {integrity: sha512-9r1cDtD0TxNBF9lVoW3Xj29xy+K+6581w4SN++wpqCDp+PG7i6hL1iU6H3pxy0ULkApALahn4s8uvN/AsKAIWA==}
+
   '@rollup/plugin-alias@5.1.1':
     resolution: {integrity: sha512-PR9zDb+rOzkRb2VD+EuKB7UC41vU5DIwZ5qqCpk0KJudcWAyi8rvYOhS7+L5aZCspw1stTViLgN5v6FF1p5cgQ==}
     engines: {node: '>=14.0.0'}
@@ -1780,6 +1817,24 @@ packages:
     resolution: {integrity: sha512-DpLMlAqlrk4zBVK3DiDjwKD0oq7pZNy+8BiIBRuByqb6dm5jsdoLMhIiyh/xR7+WejaW/1Ui+XgbgMNa4+zWJg==}
     cpu: [x64]
     os: [win32]
+
+  '@vaporcss/plugin@0.3.1':
+    resolution: {integrity: sha512-nck5oo5dfA4C99ZpnNCbo0RtQkFCuXnynZgQhcREA+aaTz2bDfHlQAS/dobYnvFqkinDU9RY6VLFkgRs9vUCNQ==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      lightningcss: ^1.33.0
+      rollup: ^4.0.0
+      typescript: '>=4.4'
+      vite: ^5.0.0
+    peerDependenciesMeta:
+      lightningcss:
+        optional: true
+      rollup:
+        optional: true
+      typescript:
+        optional: true
+      vite:
+        optional: true
 
   '@vercel/style-guide@5.2.0':
     resolution: {integrity: sha512-fNSKEaZvSkiBoF6XEefs8CcgAV9K9e+MbcsDZjUsktHycKdA0jvjAzQi1W/FzLS+Nr5zZ6oejCwq/97dHUKe0g==}
@@ -4845,6 +4900,42 @@ packages:
   unist-util-visit@5.2.0:
     resolution: {integrity: sha512-fpsYs/VVoZxfGY9/j3FQpZmN8wdLJaV1Pt38AaJNZu9uKIHcFU3halCdBveEq1HGKO1OEfJY65w1zvoFV1b3qQ==}
 
+  unplugin@3.8.0:
+    resolution: {integrity: sha512-41GuRch/ihay31XndI1aSC1hvZm8a2JcqlWrC+YJjwIDSbnjALsSlii0uKJ9p0SIUjrlz1yZkZMaZ3dyiId3tg==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@farmfe/core': '*'
+      '@rsbuild/core': '*'
+      '@rspack/core': '*'
+      bun-types-no-globals: '*'
+      esbuild: '*'
+      rolldown: '*'
+      rollup: '*'
+      unloader: '*'
+      vite: '*'
+      webpack: '*'
+    peerDependenciesMeta:
+      '@farmfe/core':
+        optional: true
+      '@rsbuild/core':
+        optional: true
+      '@rspack/core':
+        optional: true
+      bun-types-no-globals:
+        optional: true
+      esbuild:
+        optional: true
+      rolldown:
+        optional: true
+      rollup:
+        optional: true
+      unloader:
+        optional: true
+      vite:
+        optional: true
+      webpack:
+        optional: true
+
   unrs-resolver@1.13.0:
     resolution: {integrity: sha512-mcPQo9Vm6kXd84d/WqMiYBi2CcA57QHBX/ev5PoUEb8b2oQzUvJ6xYsfseQblnCncgnVmCZGWiFwK7KkS5JZJA==}
 
@@ -4875,6 +4966,15 @@ packages:
 
   validate-npm-package-license@3.0.4:
     resolution: {integrity: sha512-DpKm2Ui/xN7/HQKCtpZxoRWBhZ9Z0kqtygG8XCgNQ8ZlDnxuQmWhj566j8fN4Cu3/JmbhsDo7fcAJq4s9h27Ew==}
+
+  vaporcss@0.3.1:
+    resolution: {integrity: sha512-JLUOPbosJAf+HcXCtRd/xZCxr8+OcK/Oct39HBN6/gzcl//QE8Il/B5iqCrviOAN7bC4fFvfBBLbqAKMDnpv5g==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      typescript: '>=4.4'
+    peerDependenciesMeta:
+      typescript:
+        optional: true
 
   vfile-location@5.0.4:
     resolution: {integrity: sha512-vEvxatYZCIpNvzGk2UD+u4I/sZkSKoOsdRCbkOIsN73QpJbriJ1qvvBAL1PeI0y55Leoqf7pORbaSPpG/smmOg==}
@@ -4970,6 +5070,9 @@ packages:
 
   web-worker@1.5.0:
     resolution: {integrity: sha512-RiMReJrTAiA+mBjGONMnjVDP2u3p9R1vkcGz6gDIrOMT3oGuYwX2WRMYI9ipkphSuE5XKEhydbhNEJh4NY9mlw==}
+
+  webpack-virtual-modules@0.6.2:
+    resolution: {integrity: sha512-66/V2i5hQanC51vBQKPH4aI8NMAcBW59FVBs+rC7eGHupMyfn34q7rZIE+ETlJ+XTevqfUhVVBgSUNSW2flEUQ==}
 
   whatwg-mimetype@3.0.0:
     resolution: {integrity: sha512-nt+N2dzIutVRxARx1nghPKGv1xHikU7HKdfafKkLNLindmPU/ch3U31NOCGGA/dmPcmb1VlofO0vnKAcsm0o/Q==}
@@ -5829,6 +5932,8 @@ snapshots:
 
   '@popperjs/core@2.11.8': {}
 
+  '@rolldown/pluginutils@1.1.2': {}
+
   '@rollup/plugin-alias@5.1.1(rollup@3.30.0)':
     optionalDependencies:
       rollup: 3.30.0
@@ -6344,6 +6449,28 @@ snapshots:
 
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
+
+  '@vaporcss/plugin@0.3.1(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))':
+    dependencies:
+      '@babel/core': 7.29.21
+      '@babel/helper-plugin-utils': 7.29.17
+      '@babel/plugin-syntax-jsx': 7.29.17(@babel/core@7.29.21)
+      '@babel/plugin-syntax-typescript': 7.29.17(@babel/core@7.29.21)
+      unplugin: 3.8.0(esbuild@0.24.2)(rollup@4.71.1)(vite@5.4.21(@types/node@20.19.43))
+    optionalDependencies:
+      rollup: 4.71.1
+      typescript: 5.9.3
+      vite: 5.4.21(@types/node@20.19.43)
+    transitivePeerDependencies:
+      - '@farmfe/core'
+      - '@rsbuild/core'
+      - '@rspack/core'
+      - bun-types-no-globals
+      - esbuild
+      - rolldown
+      - supports-color
+      - unloader
+      - webpack
 
   '@vercel/style-guide@5.2.0(eslint@8.57.1)(prettier@3.10.3)(typescript@5.9.3)':
     dependencies:
@@ -10225,6 +10352,17 @@ snapshots:
       unist-util-is: 6.0.1
       unist-util-visit-parents: 6.1.0
 
+  unplugin@3.8.0(esbuild@0.24.2)(rollup@4.71.1)(vite@5.4.21(@types/node@20.19.43)):
+    dependencies:
+      '@jridgewell/remapping': 2.3.5
+      '@rolldown/pluginutils': 1.1.2
+      picomatch: 4.0.7
+      webpack-virtual-modules: 0.6.2
+    optionalDependencies:
+      esbuild: 0.24.2
+      rollup: 4.71.1
+      vite: 5.4.21(@types/node@20.19.43)
+
   unrs-resolver@1.13.0:
     dependencies:
       napi-postinstall: 0.3.8
@@ -10289,6 +10427,12 @@ snapshots:
     dependencies:
       spdx-correct: 3.2.0
       spdx-expression-parse: 3.0.1
+
+  vaporcss@0.3.1(typescript@5.9.3):
+    dependencies:
+      csstype: 3.2.4
+    optionalDependencies:
+      typescript: 5.9.3
 
   vfile-location@5.0.4:
     dependencies:
@@ -10397,6 +10541,8 @@ snapshots:
   web-namespaces@2.0.1: {}
 
   web-worker@1.5.0: {}
+
+  webpack-virtual-modules@0.6.2: {}
 
   whatwg-mimetype@3.0.0: {}
 
