@@ -11,7 +11,7 @@ import {
   type Setter,
 } from "solid-js";
 import { createStore, reconcile, type SetStoreFunction } from "solid-js/store";
-import { MountRegistryContext } from "./component";
+import { MountRegistryContext } from "../runtime/component";
 
 export type EachKey = string | number;
 

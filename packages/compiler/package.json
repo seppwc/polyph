@@ -3,7 +3,9 @@
   "description": "TypeScript Compiler API diagnostics and Vite plugin for *.polyph.tsx",
   "author": "Sepp Wikramaratna-Clarke <phl3bas87@gmail.com>",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },
@@ -71,7 +73,7 @@
     }
   },
   "devDependencies": {
-    "@polyph/core": "workspace:*",
+    "polyph": "workspace:*",
     "@polyph/eslint-config": "workspace:*",
     "@polyph/typescript-config": "workspace:*",
     "eslint": "^8.57.1",

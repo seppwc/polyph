@@ -61,10 +61,10 @@ export {
   type StatefulComponentDef,
   type StatelessComponentDef,
   type ViewContext,
-} from "./component";
+} from "./runtime/component";
 
-export { Each, type EachKey, type EachProps } from "./each";
-export { Boundary, type BoundaryProps } from "./boundary";
+export { Each, type EachKey, type EachProps } from "./primitives/each";
+export { Boundary, type BoundaryProps } from "./primitives/boundary";
 export {
   mount,
   type AppSnapshot,
@@ -72,7 +72,7 @@ export {
   type MountedApp,
   type MountOptions,
   type VerifyResult,
-} from "./mount";
-export { query } from "./query";
-export { flush, flushSync } from "./scheduler";
+} from "./runtime/mount";
+export { query } from "./runtime/query";
+export { flush, flushSync } from "./runtime/scheduler";
 export type { JSX } from "solid-js";

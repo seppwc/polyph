@@ -10,7 +10,7 @@ import {
   query,
   setDefaultQueryCache,
   t,
-} from "./index";
+} from "../index";
 
 describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
   afterEach(() => {

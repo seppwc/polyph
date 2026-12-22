@@ -3,7 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createServer, type ViteDevServer } from "vite";
-import type * as CoreModule from "@polyph/core";
+import type * as CoreModule from "polyph";
 import { polyph } from "../vite";
 
 const BASE64_CHARS =
@@ -80,7 +80,7 @@ describe("Vite plugin for *.polyph.tsx", () => {
     );
     const componentPath = path.join(tmpDir, "Counter.polyph.tsx");
     const source = [
-      'import { component, t } from "@polyph/core";',
+      'import { component, t } from "polyph";',
       "",
       'export const Counter = component("Counter", {',
       "  props: {",
@@ -114,12 +114,12 @@ describe("Vite plugin for *.polyph.tsx", () => {
       resolve: {
         conditions: ["browser", "development"],
         alias: {
-          "@polyph/core/dom": path.join(corePkgDir, "dist/dom.mjs"),
-          "@polyph/core": path.join(corePkgDir, "dist/index.mjs"),
+          "polyph/dom": path.join(corePkgDir, "dist/dom.mjs"),
+          polyph: path.join(corePkgDir, "dist/index.mjs"),
         },
       },
       ssr: {
-        noExternal: ["solid-js", "@polyph/core"],
+        noExternal: ["solid-js", "polyph"],
         resolve: {
           conditions: ["browser", "development"],
           externalConditions: ["browser", "development"],
@@ -159,7 +159,7 @@ describe("Vite plugin for *.polyph.tsx", () => {
 
     // Verify the compiled module actually runs and updates DOM via Vite ssrLoadModule
     const coreMod = (await server.ssrLoadModule(
-      "@polyph/core",
+      "polyph",
     )) as typeof CoreModule;
     const mod = (await server.ssrLoadModule("/Counter.polyph.tsx")) as {
       Counter: (props: { initialCount?: number }) => unknown;
@@ -191,7 +191,7 @@ describe("Vite plugin for *.polyph.tsx", () => {
     const badPath = path.join(tmpDir, "Broken.polyph.tsx");
     await fs.writeFile(
       badPath,
-      `import { component } from "@polyph/core";
+      `import { component } from "polyph";
 export const Broken = component("Broken", {
   initial: "idle",
   states: { idle: { on: { go: {} } } },

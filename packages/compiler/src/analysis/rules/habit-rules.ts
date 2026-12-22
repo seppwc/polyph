@@ -49,7 +49,7 @@ export const reactAndXStateHabitsRule: DiagnosticRule = {
         why: "Polyph uses its own signal-based component runtime from @polyph/core, not React.",
         fix: {
           description: "Remove React import and use @polyph/core primitives.",
-          replacement: 'import { component, t } from "@polyph/core";',
+          replacement: 'import { component, t } from "polyph";',
         },
       });
       return;

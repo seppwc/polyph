@@ -19,7 +19,7 @@ export async function transformTsxToDom(
   options?: CodegenOptions,
 ): Promise<CodegenResult> {
   const enableSourceMap = options?.sourceMap !== false;
-  const domModuleName = options?.domModuleName ?? "@polyph/core/dom";
+  const domModuleName = options?.domModuleName ?? "polyph/dom";
 
   const transformed = await transformAsync(code, {
     filename: fileName,

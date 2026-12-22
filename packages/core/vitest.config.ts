@@ -43,7 +43,7 @@ export default defineConfig({
     conditions: ["browser", "development"],
   },
   test: {
-    name: "@polyph/core",
+    name: "polyph",
     environment: "happy-dom",
   },
 });

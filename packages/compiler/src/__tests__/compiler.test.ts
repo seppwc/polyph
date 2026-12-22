@@ -9,7 +9,7 @@ import { PolyphCompileError } from "../core/types";
 describe("@polyph/compiler single-file diagnostics and compilation", () => {
   it("produces 0 diagnostics and compiles a valid *.polyph.tsx component with source map", async () => {
     const code = `
-import { component, defineApi, Each, query, t } from "@polyph/core";
+import { component, defineApi, Each, query, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -61,7 +61,7 @@ export const TodoList = component("TodoList", {
 
     const result = await compileFile(code, "/virtual/TodoList.polyph.tsx");
     expect(result.diagnostics).toEqual([]);
-    expect(result.code).toContain("@polyph/core/dom");
+    expect(result.code).toContain("polyph/dom");
     expect(result.code).toContain("_$template(");
     expect(result.code).not.toContain("<Each");
     expect(result.map).not.toBeNull();

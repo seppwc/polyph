@@ -9,7 +9,7 @@
     "start": "next start"
   },
   "dependencies": {
-    "@polyph/core": "workspace:^",
+    "polyph": "workspace:^",
     "next": "^13.5.11",
     "nextra": "^2.13.4",
     "nextra-theme-docs": "^2.13.4",

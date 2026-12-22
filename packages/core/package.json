@@ -1,9 +1,11 @@
 {
-  "name": "@polyph/core",
+  "name": "polyph",
   "description": "Core TypeScript frontend framework built for AI to write",
   "author": "Sepp Wikramaratna-Clarke <phl3bas87@gmail.com>",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },

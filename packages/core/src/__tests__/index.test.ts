@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { createQueryCache, defineApi, machine, t, version } from "./index";
+import { createQueryCache, defineApi, machine, t, version } from "../index";
 
-describe("@polyph/core", () => {
+describe("polyph", () => {
   it("exports version", () => {
     expect(version).toBe("0.1.0");
   });

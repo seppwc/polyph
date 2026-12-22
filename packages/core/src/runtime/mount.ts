@@ -7,7 +7,7 @@ import {
   type EmittedRecord,
   type MountRegistry,
 } from "./component";
-import { type EachVerifyRecord } from "./each";
+import { type EachVerifyRecord } from "../primitives/each";
 import { flush, flushSync, registerPostFlush } from "./scheduler";
 
 export interface MountOptions {
