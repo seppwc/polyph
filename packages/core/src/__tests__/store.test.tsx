@@ -1,69 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Scope, component, mount, store } from "../index";
+import { Scope, component, mount, store, type MountedApp, type StoreInstance } from "../index";
 
 describe("App stores: store(), uses, <Scope>, persist, cross-store events", () => {
+  const mountedApps: MountedApp[] = [];
+  const activeStores: Array<StoreInstance<any, any, any>> = [];
+
   beforeEach(() => {
     localStorage.clear();
   });
 
   afterEach(() => {
+    while (mountedApps.length > 0) {
+      mountedApps.pop()!.unmount();
+    }
+    while (activeStores.length > 0) {
+      activeStores.pop()!.stop();
+    }
     document.body.innerHTML = "";
     localStorage.clear();
   });
 
-  it("binds stores via uses in view and env, and updates DOM reactively", async () => {
-    const SessionStore = store("Session", {
-      initial: "guest",
-      ctx: { userId: null as string | null, token: null as string | null },
-      states: {
-        guest: {
-          on: {
-            login: {
-              to: "authenticated",
-              assign: (_, env) => ({
-                userId: env.event.userId,
-                token: env.event.token,
-              }),
+  it("binds stores via uses in view and updates DOM reactively", async () => {
+    const SessionStore = trackStore(
+      store("SessionView", {
+        initial: "guest",
+        ctx: { userId: null as string | null },
+        states: {
+          guest: {
+            on: {
+              login: {
+                to: "authenticated",
+                assign: (_, env) => ({ userId: String(env.event) }),
+              },
+            },
+          },
+          authenticated: {
+            on: {
+              logout: { to: "guest", assign: () => ({ userId: null }) },
             },
           },
         },
-        authenticated: {
-          on: {
-            logout: {
-              to: "guest",
-              assign: () => ({ userId: null, token: null }),
-            },
-          },
-        },
-      },
-    });
-
+      }),
+    );
     const AccountMenu = component("AccountMenu", {
       uses: { session: SessionStore },
-      initial: "idle",
-      ctx: { lastSeenUser: null as string | null },
-      states: {
-        idle: {
-          on: {
-            capture: {
-              assign: (_, env) => ({
-                lastSeenUser: env.stores.session.ctx.userId,
-              }),
-            },
-          },
-        },
-      },
-      view: ({ ctx, send, stores }) => (
+      view: ({ stores }) => (
         <div>
           <span data-testid="status">{stores.session.state}</span>
           <span data-testid="user">{stores.session.ctx.userId ?? "none"}</span>
-          <span data-testid="captured">{ctx.lastSeenUser ?? "none"}</span>
-          <button
-            data-testid="login"
-            onClick={() =>
-              stores.session.send("login", { userId: "u1", token: "tok-1" })
-            }
-          >
+          <button data-testid="login" onClick={() => stores.session.send("login", "u1")}>
             Log in
           </button>
           <button
@@ -73,255 +58,302 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
           >
             Log out
           </button>
+        </div>
+      ),
+    });
+    const app = trackApp(mount(() => <AccountMenu />, { verify: true }));
+    const logoutBtn = button(app, "logout");
+
+    expect(textOf(app, "status")).toBe("guest");
+    expect(logoutBtn.disabled).toBe(true);
+
+    button(app, "login").click();
+    await app.flush();
+    expect(textOf(app, "status")).toBe("authenticated");
+    expect(textOf(app, "user")).toBe("u1");
+    expect(logoutBtn.disabled).toBe(false);
+
+    logoutBtn.click();
+    await app.flush();
+    expect(textOf(app, "status")).toBe("guest");
+    expect(textOf(app, "user")).toBe("none");
+  });
+
+  it("exposes uses stores in component machine env.stores", async () => {
+    const SessionStore = trackStore(
+      store("SessionEnv", {
+        initial: "authenticated",
+        ctx: { userId: "ada" },
+        states: { authenticated: {} },
+      }),
+    );
+    const Capture = component("Capture", {
+      uses: { session: SessionStore },
+      initial: "idle",
+      ctx: { captured: null as string | null },
+      states: {
+        idle: {
+          on: {
+            capture: {
+              assign: (_, env) => ({ captured: env.stores.session.ctx.userId }),
+            },
+          },
+        },
+      },
+      view: ({ ctx, send }) => (
+        <div>
+          <span data-testid="captured">{ctx.captured ?? "none"}</span>
           <button data-testid="capture" onClick={() => send("capture")}>
             Capture
           </button>
         </div>
       ),
     });
+    const app = trackApp(mount(() => <Capture />, { verify: true }));
 
-    const app = mount(() => <AccountMenu />, { verify: true });
-
-    const status = app.container.querySelector('[data-testid="status"]')!;
-    const user = app.container.querySelector('[data-testid="user"]')!;
-    const logoutBtn = app.container.querySelector(
-      '[data-testid="logout"]',
-    ) as HTMLButtonElement;
-
-    expect(status.textContent).toBe("guest");
-    expect(user.textContent).toBe("none");
-    expect(logoutBtn.disabled).toBe(true);
-
-    (
-      app.container.querySelector('[data-testid="login"]') as HTMLButtonElement
-    ).click();
+    button(app, "capture").click();
     await app.flush();
 
-    expect(status.textContent).toBe("authenticated");
-    expect(user.textContent).toBe("u1");
-    expect(logoutBtn.disabled).toBe(false);
-
-    (
-      app.container.querySelector(
-        '[data-testid="capture"]',
-      ) as HTMLButtonElement
-    ).click();
-    await app.flush();
-    expect(
-      app.container.querySelector('[data-testid="captured"]')?.textContent,
-    ).toBe("u1");
-
-    logoutBtn.click();
-    await app.flush();
-
-    expect(status.textContent).toBe("guest");
-    expect(user.textContent).toBe("none");
-    expect(logoutBtn.disabled).toBe(true);
-
-    app.unmount();
-    SessionStore.stop();
+    expect(textOf(app, "captured")).toBe("ada");
   });
 
   it("persists listed ctx keys to localStorage and hydrates on creation", () => {
-    const first = store("SessionPersist", {
-      initial: "guest",
-      ctx: { userId: null as string | null, token: null as string | null },
-      persist: ["token"],
-      states: {
-        guest: {
-          on: {
-            login: {
-              to: "authenticated",
-              assign: (_, env) => ({
-                userId: env.event.userId,
-                token: env.event.token,
-              }),
+    const first = trackStore(
+      store("SessionPersist", {
+        initial: "guest",
+        ctx: { userId: null as string | null, token: null as string | null },
+        persist: ["token"],
+        states: {
+          guest: {
+            on: {
+              login: {
+                to: "authenticated",
+                assign: (_, env) => ({
+                  userId: env.event.userId,
+                  token: env.event.token,
+                }),
+              },
             },
           },
+          authenticated: {},
         },
-        authenticated: {},
-      },
-    });
+      }),
+    );
 
     first.send("login", { userId: "ada", token: "secret-123" });
-    expect(localStorage.getItem("polyph:store:SessionPersist")).toBe(
-      JSON.stringify({ token: "secret-123" }),
-    );
     first.stop();
 
-    const second = store("SessionPersist", {
-      initial: "guest",
-      ctx: { userId: null as string | null, token: null as string | null },
-      persist: ["token"],
-      states: {
-        guest: {},
-        authenticated: {},
-      },
-    });
+    const second = trackStore(
+      store("SessionPersist", {
+        initial: "guest",
+        ctx: { userId: null as string | null, token: null as string | null },
+        persist: ["token"],
+        states: { guest: {}, authenticated: {} },
+      }),
+    );
 
     expect(second.ctx.token).toBe("secret-123");
-    // Unlisted keys are not persisted
     expect(second.ctx.userId).toBeNull();
-    second.stop();
   });
 
-  it("supports cross-store event subscriptions (on: { 'Session.logout': ... })", () => {
-    const Session = store("Session", {
-      initial: "authenticated",
-      ctx: { userId: "u1" as string | null },
-      states: {
-        authenticated: {
-          on: {
-            logout: {
-              to: "guest",
-              assign: () => ({ userId: null }),
+  it("falls back to initial ctx when persisted localStorage JSON is invalid", () => {
+    localStorage.setItem("polyph:store:CorruptStore", "{not-valid-json");
+
+    const s = trackStore(
+      store("CorruptStore", {
+        initial: "idle",
+        ctx: { theme: "light" },
+        persist: ["theme"],
+        states: { idle: {} },
+      }),
+    );
+
+    expect(s.ctx.theme).toBe("light");
+  });
+
+  it("supports cross-store event subscriptions", () => {
+    const Session = trackStore(
+      store("Session", {
+        initial: "authenticated",
+        ctx: { userId: "u1" as string | null },
+        states: {
+          authenticated: {
+            on: { logout: { to: "guest", assign: () => ({ userId: null }) } },
+          },
+          guest: {},
+        },
+      }),
+    );
+    const Cart = trackStore(
+      store("Cart", {
+        initial: "active",
+        ctx: { items: ["book", "pen"] },
+        states: {
+          active: {
+            on: {
+              "Session.logout": { to: "empty", assign: () => ({ items: [] }) },
             },
           },
+          empty: {},
         },
-        guest: {},
-      },
-    });
-
-    const Cart = store("Cart", {
-      initial: "active",
-      ctx: { items: ["book", "pen"] },
-      states: {
-        active: {
-          on: {
-            "Session.logout": {
-              to: "empty",
-              assign: () => ({ items: [] }),
-            },
-          },
-        },
-        empty: {},
-      },
-    });
-
-    expect(Cart.state).toBe("active");
-    expect(Cart.ctx.items).toEqual(["book", "pen"]);
+      }),
+    );
 
     Session.send("logout");
 
     expect(Session.state).toBe("guest");
     expect(Cart.state).toBe("empty");
     expect(Cart.ctx.items).toEqual([]);
-
-    Cart.stop();
-    Session.stop();
   });
 
   it("overrides stores in a subtree with <Scope>", async () => {
-    const GlobalSession = store("Session", {
-      initial: "guest",
-      ctx: { label: "GlobalGuest" },
-      states: {
-        guest: {},
-      },
-    });
-
-    const MockSession = store("Session", {
-      initial: "authenticated",
-      ctx: { label: "ScopedAdmin" },
-      states: {
-        authenticated: {
-          on: {
-            logout: {
-              to: "guest",
-              assign: () => ({ label: "ScopedLoggedOut" }),
-            },
+    const GlobalSession = trackStore(
+      store("SessionGlobal", {
+        initial: "guest",
+        ctx: { label: "GlobalGuest" },
+        states: { guest: {} },
+      }),
+    );
+    const MockSession = trackStore(
+      store("SessionMock", {
+        initial: "authenticated",
+        ctx: { label: "ScopedAdmin" },
+        states: {
+          authenticated: {
+            on: { logout: { to: "guest", assign: () => ({ label: "ScopedLoggedOut" }) } },
           },
+          guest: {},
         },
-        guest: {},
-      },
-    });
-
+      }),
+    );
     const Badge = component("Badge", {
       uses: { session: GlobalSession },
       view: ({ stores }) => (
-        <span data-testid="badge">
+        <span>
           {stores.session.state}:{stores.session.ctx.label}
         </span>
       ),
     });
-
-    const app = mount(
-      () => (
-        <div>
-          <div data-testid="outer">
-            <Badge />
-          </div>
-          <Scope stores={{ session: MockSession }}>
-            <div data-testid="inner">
+    const app = trackApp(
+      mount(
+        () => (
+          <div>
+            <div data-testid="outer">
               <Badge />
             </div>
-          </Scope>
-        </div>
+            <Scope stores={{ session: MockSession }}>
+              <div data-testid="inner">
+                <Badge />
+              </div>
+            </Scope>
+          </div>
+        ),
+        { verify: true },
       ),
-      { verify: true },
     );
 
-    expect(
-      app.container.querySelector('[data-testid="outer"]')?.textContent,
-    ).toBe("guest:GlobalGuest");
-    expect(
-      app.container.querySelector('[data-testid="inner"]')?.textContent,
-    ).toBe("authenticated:ScopedAdmin");
+    expect(textOf(app, "outer")).toBe("guest:GlobalGuest");
+    expect(textOf(app, "inner")).toBe("authenticated:ScopedAdmin");
 
     MockSession.send("logout");
     await app.flush();
 
-    expect(
-      app.container.querySelector('[data-testid="outer"]')?.textContent,
-    ).toBe("guest:GlobalGuest");
-    expect(
-      app.container.querySelector('[data-testid="inner"]')?.textContent,
-    ).toBe("guest:ScopedLoggedOut");
-
-    app.unmount();
-    GlobalSession.stop();
-    MockSession.stop();
+    expect(textOf(app, "outer")).toBe("guest:GlobalGuest");
+    expect(textOf(app, "inner")).toBe("guest:ScopedLoggedOut");
   });
 
-  it("includes store state in snapshot() and tagged store events in log()", () => {
-    const AuthStore = store("Auth", {
-      initial: "guest",
-      ctx: { user: null as string | null },
-      states: {
-        guest: {
-          on: {
-            login: {
-              to: "signedIn",
-              assign: (_, env) => ({ user: String(env.event) }),
-            },
-          },
-        },
-        signedIn: {},
-      },
+  it("merges nested <Scope> overrides with parent scope", () => {
+    const StoreA = trackStore(
+      store("StoreA", { initial: "ready", ctx: { v: "a1" }, states: { ready: {} } }),
+    );
+    const StoreAOverride = trackStore(
+      store("StoreAOverride", { initial: "ready", ctx: { v: "a2" }, states: { ready: {} } }),
+    );
+    const StoreB = trackStore(
+      store("StoreB", { initial: "ready", ctx: { v: "b1" }, states: { ready: {} } }),
+    );
+    const StoreBOverride = trackStore(
+      store("StoreBOverride", { initial: "ready", ctx: { v: "b2" }, states: { ready: {} } }),
+    );
+    const Reader = component("Reader", {
+      uses: { a: StoreA, b: StoreB },
+      view: ({ stores }) => (
+        <span data-testid="vals">
+          {stores.a.ctx.v}:{stores.b.ctx.v}
+        </span>
+      ),
     });
 
+    const app = trackApp(
+      mount(
+        () => (
+          <Scope stores={{ a: StoreAOverride }}>
+            <Scope stores={{ b: StoreBOverride }}>
+              <Reader />
+            </Scope>
+          </Scope>
+        ),
+        { verify: true },
+      ),
+    );
+
+    expect(textOf(app, "vals")).toBe("a2:b2");
+  });
+
+  it("includes store state in app.snapshot().stores", () => {
+    const AuthStore = trackStore(
+      store("AuthSnap", {
+        initial: "guest",
+        ctx: { user: null as string | null },
+        states: {
+          guest: {
+            on: { login: { to: "signedIn", assign: (_, env) => ({ user: String(env.event) }) } },
+          },
+          signedIn: {},
+        },
+      }),
+    );
     const Header = component("Header", {
       uses: { auth: AuthStore },
       view: ({ stores }) => <div>{stores.auth.state}</div>,
     });
+    const app = trackApp(mount(() => <Header />, { verify: true }));
 
-    const app = mount(() => <Header />, { verify: true });
     AuthStore.send("login", "ada");
 
-    const snap = app.snapshot();
-    expect(snap.stores.Auth).toEqual({
-      store: "Auth",
+    expect(app.snapshot().stores.AuthSnap).toEqual({
+      store: "AuthSnap",
       state: "signedIn",
       ctx: { user: "ada" },
     });
+  });
 
-    const events = app.log();
-    const authEvents = events.filter((e) => e.store === "Auth");
-    expect(authEvents.length).toBeGreaterThanOrEqual(2);
+  it("includes tagged store events in app.log()", () => {
+    const AuthStore = trackStore(
+      store("AuthLog", {
+        initial: "guest",
+        ctx: { user: null as string | null },
+        states: {
+          guest: {
+            on: { login: { to: "signedIn", assign: (_, env) => ({ user: String(env.event) }) } },
+          },
+          signedIn: {},
+        },
+      }),
+    );
+    const Header = component("Header", {
+      uses: { auth: AuthStore },
+      view: ({ stores }) => <div>{stores.auth.state}</div>,
+    });
+    const app = trackApp(mount(() => <Header />, { verify: true }));
+
+    AuthStore.send("login", "ada");
+
+    const authEvents = app.log().filter((e) => e.store === "AuthLog");
     expect(authEvents[0]).toMatchObject({
       type: "init",
       state: "guest",
-      store: "Auth",
+      store: "AuthLog",
     });
     expect(authEvents[1]).toMatchObject({
       type: "transition",
@@ -329,10 +361,57 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       to: "signedIn",
       event: "login",
       payload: "ada",
-      store: "Auth",
+      store: "AuthLog",
     });
-
-    app.unmount();
-    AuthStore.stop();
   });
+
+  it("stops receiving cross-store events after store.stop()", () => {
+    const Source = trackStore(
+      store("Source", {
+        initial: "idle",
+        ctx: {},
+        states: { idle: { on: { ping: { to: "done" } } }, done: {} },
+      }),
+    );
+    const Listener = trackStore(
+      store("Listener", {
+        initial: "waiting",
+        ctx: {},
+        states: { waiting: { on: { "Source.ping": { to: "received" } } }, received: {} },
+      }),
+    );
+
+    Listener.stop();
+    Source.send("ping");
+
+    expect(Listener.state).toBe("waiting");
+  });
+
+  it("throws when store() is called with an empty name", () => {
+    expect(() =>
+      store("", {
+        initial: "idle",
+        ctx: {},
+        states: { idle: {} },
+      }),
+    ).toThrow(/requires a non-empty store name/);
+  });
+
+  function trackApp(app: MountedApp): MountedApp {
+    mountedApps.push(app);
+    return app;
+  }
+
+  function trackStore<S extends StoreInstance<any, any, any>>(s: S): S {
+    activeStores.push(s);
+    return s;
+  }
+
+  function button(app: MountedApp, testId: string): HTMLButtonElement {
+    return app.container.querySelector(`[data-testid="${testId}"]`) as HTMLButtonElement;
+  }
+
+  function textOf(app: MountedApp, testId: string): string | null | undefined {
+    return app.container.querySelector(`[data-testid="${testId}"]`)?.textContent;
+  }
 });

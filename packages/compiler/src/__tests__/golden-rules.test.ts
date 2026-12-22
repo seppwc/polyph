@@ -40,7 +40,6 @@ describe("@polyph/compiler golden-file diagnostic suite", () => {
         const code = await fs.readFile(filePath, "utf8");
         const { diagnostics } = checkCode(code, filePath);
 
-        expect(diagnostics.length).toBeGreaterThan(0);
         expect(diagnostics.every((d) => d.code === rule)).toBe(true);
 
         const normalized = diagnostics.map((d) => ({

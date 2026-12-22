@@ -1,42 +1,46 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createSignal } from "solid-js";
+import { createResource, createSignal } from "solid-js";
 import {
   Boundary,
   Each,
   component,
   createQueryCache,
   defineApi,
+  getDefaultQueryCache,
   mount,
   query,
   setDefaultQueryCache,
   t,
+  type MountedApp,
+  type QueryCachePort,
 } from "../index";
 
 describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
+  const mountedApps: MountedApp[] = [];
+  let savedQueryCache: QueryCachePort | undefined;
+
   afterEach(() => {
+    while (mountedApps.length > 0) {
+      mountedApps.pop()!.unmount();
+    }
+    if (savedQueryCache !== undefined) {
+      setDefaultQueryCache(savedQueryCache);
+      savedQueryCache = undefined;
+    }
     document.body.innerHTML = "";
   });
 
-  it("executes view once per component instance and updates only bound DOM nodes", async () => {
+  it("executes view once per component instance and updates bound DOM nodes in-place", async () => {
     let viewCalls = 0;
-
     const Counter = component("Counter", {
-      props: {
-        initialCount: t.default(t.int(), 0),
-        onChanged: t.event(t.int()),
-      },
       initial: "ready",
-      ctx: (props) => ({ count: props.initialCount, label: "Clicks" }),
+      ctx: { count: 5, label: "Clicks" },
       states: {
         ready: {
-          on: {
-            inc: {
-              assign: (ctx) => ({ count: ctx.count + 1 }),
-            },
-          },
+          on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
         },
       },
-      view: ({ ctx, on, emit }) => {
+      view: ({ ctx, on }) => {
         viewCalls += 1;
         return (
           <div>
@@ -45,105 +49,113 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
             <button data-testid="inc" onClick={on("inc")}>
               Add
             </button>
-            <button
-              data-testid="notify"
-              onClick={() => emit("onChanged", ctx.count)}
-            >
-              Notify
-            </button>
           </div>
         );
       },
     });
-
-    const onChanged = vi.fn();
-    const app = mount(() => <Counter initialCount={5} onChanged={onChanged} />, {
-      verify: true,
-    });
-
-    expect(viewCalls).toBe(1);
+    const app = trackApp(mount(() => <Counter />, { verify: true }));
     const spanBefore = app.container.querySelector('[data-testid="count"]')!;
     const labelBefore = app.container.querySelector('[data-testid="label"]')!;
-    expect(spanBefore.textContent).toBe("5");
-    expect(labelBefore.textContent).toBe("Clicks");
 
-    const incBtn = app.container.querySelector(
-      '[data-testid="inc"]',
-    ) as HTMLButtonElement;
-    incBtn.click();
+    button(app, "inc").click();
     await app.flush();
 
     expect(viewCalls).toBe(1);
-    const spanAfter = app.container.querySelector('[data-testid="count"]')!;
-    const labelAfter = app.container.querySelector('[data-testid="label"]')!;
-    expect(spanAfter).toBe(spanBefore);
-    expect(labelAfter).toBe(labelBefore);
-    expect(spanAfter.textContent).toBe("6");
+    expect(app.container.querySelector('[data-testid="count"]')).toBe(spanBefore);
+    expect(app.container.querySelector('[data-testid="label"]')).toBe(labelBefore);
+    expect(spanBefore.textContent).toBe("6");
+  });
 
-    const notifyBtn = app.container.querySelector(
-      '[data-testid="notify"]',
-    ) as HTMLButtonElement;
-    notifyBtn.click();
-    expect(onChanged).toHaveBeenCalledWith(6);
+  it("initializes omitted props using t.default", () => {
+    const Greeter = component("Greeter", {
+      props: { count: t.default(t.int(), 42) },
+      view: ({ props }) => <span data-testid="val">{props.count}</span>,
+    });
+
+    const app = trackApp(mount(() => <Greeter />, { verify: true }));
+
+    expect(textOf(app, "val")).toBe("42");
+  });
+
+  it("invokes event prop callback and records emitted event in snapshot()", () => {
+    const onChanged = vi.fn();
+    const Emitter = component("Emitter", {
+      props: { onChanged: t.event(t.int()) },
+      initial: "ready",
+      ctx: { count: 7 },
+      states: { ready: {} },
+      view: ({ ctx, emit }) => (
+        <button data-testid="notify" onClick={() => emit("onChanged", ctx.count)}>
+          Notify
+        </button>
+      ),
+    });
+    const app = trackApp(mount(() => <Emitter onChanged={onChanged} />, { verify: true }));
+
+    button(app, "notify").click();
+
+    expect(onChanged).toHaveBeenCalledWith(7);
     expect(app.snapshot().components[0]?.emitted).toHaveLength(1);
+    expect(app.snapshot().components[0]?.emitted[0]).toMatchObject({
+      event: "onChanged",
+      payload: 7,
+    });
+  });
 
-    app.unmount();
+  it("throws when component receives invalid schema prop or non-function event prop", () => {
+    const Strict = component("Strict", {
+      props: {
+        count: t.int(),
+        onDone: t.event(t.string()),
+      },
+      view: () => <div />,
+    });
+
+    // @ts-expect-error testing invalid runtime prop type
+    expect(() => mount(() => <Strict count="bad" />)).toThrow();
+    // @ts-expect-error testing invalid event prop type
+    expect(() => mount(() => <Strict count={1} onDone="not-fn" />)).toThrow(
+      /Invalid event prop "onDone"/,
+    );
   });
 
   it("batches multiple synchronous updates into a single microtask flush", async () => {
-    let viewCalls = 0;
-
     const BatchCounter = component("BatchCounter", {
       initial: "idle",
       ctx: { count: 0 },
       states: {
         idle: {
-          on: {
-            inc: {
-              assign: (ctx) => ({ count: ctx.count + 1 }),
-            },
-          },
+          on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
         },
       },
-      view: ({ ctx, send }) => {
-        viewCalls += 1;
-        return (
-          <div>
-            <span data-testid="val">{ctx.count}</span>
-            <button
-              data-testid="multi"
-              onClick={() => {
-                send("inc");
-                send("inc");
-                send("inc");
-              }}
-            >
-              +3
-            </button>
-          </div>
-        );
-      },
+      view: ({ ctx, send }) => (
+        <div>
+          <span data-testid="val">{ctx.count}</span>
+          <button
+            data-testid="multi"
+            onClick={() => {
+              send("inc");
+              send("inc");
+              send("inc");
+            }}
+          >
+            +3
+          </button>
+        </div>
+      ),
     });
+    const app = trackApp(mount(() => <BatchCounter />, { verify: true }));
 
-    const app = mount(() => <BatchCounter />, { verify: true });
-    const span = app.container.querySelector('[data-testid="val"]')!;
-    const btn = app.container.querySelector(
-      '[data-testid="multi"]',
-    ) as HTMLButtonElement;
+    button(app, "multi").click();
 
-    btn.click();
-    // Synchronous DOM has not flushed yet before microtask
-    expect(span.textContent).toBe("0");
-    expect(app.snapshot().ctx.count).toBe(3);
+    expect(textOf(app, "val")).toBe("0");
 
     await app.flush();
-    expect(span.textContent).toBe("3");
-    expect(viewCalls).toBe(1);
 
-    app.unmount();
+    expect(textOf(app, "val")).toBe("3");
   });
 
-  it("updates can() reactively on disabled props", async () => {
+  it("updates can() reactively on disabled props when guard and state change", async () => {
     const Guarded = component("Guarded", {
       initial: "editing",
       ctx: { text: "" },
@@ -158,35 +170,21 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       },
       view: (v) => (
         <div>
-          <button
-            data-testid="fill"
-            onClick={() => v.send("type", "hello")}
-          >
+          <button data-testid="fill" onClick={() => v.send("type", "hello")}>
             Fill
           </button>
-          <button
-            data-testid="submit"
-            disabled={!v.can("submit")}
-            onClick={v.on("submit")}
-          >
+          <button data-testid="submit" disabled={!v.can("submit")} onClick={v.on("submit")}>
             {v.state === "done" ? "Done" : "Submit"}
           </button>
         </div>
       ),
     });
-
-    const app = mount(() => <Guarded />, { verify: true });
-    const submitBtn = app.container.querySelector(
-      '[data-testid="submit"]',
-    ) as HTMLButtonElement;
-    const fillBtn = app.container.querySelector(
-      '[data-testid="fill"]',
-    ) as HTMLButtonElement;
+    const app = trackApp(mount(() => <Guarded />, { verify: true }));
+    const submitBtn = button(app, "submit");
 
     expect(submitBtn.disabled).toBe(true);
-    expect(submitBtn.textContent).toBe("Submit");
 
-    fillBtn.click();
+    button(app, "fill").click();
     await app.flush();
     expect(submitBtn.disabled).toBe(false);
 
@@ -194,16 +192,13 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     await app.flush();
     expect(submitBtn.disabled).toBe(true);
     expect(submitBtn.textContent).toBe("Done");
-
-    app.unmount();
   });
 
-  it("reconciles keyed <Each> lists in-place when updating, reordering, adding, and removing", async () => {
+  it("reconciles keyed <Each> lists in-place when updating, reordering, and adding", async () => {
     interface Item {
       id: string;
       title: string;
     }
-
     const ListApp = component("ListApp", {
       initial: "ready",
       ctx: {
@@ -214,11 +209,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       },
       states: {
         ready: {
-          on: {
-            setItems: {
-              assign: (_, env) => ({ items: env.event as Item[] }),
-            },
-          },
+          on: { setItems: { assign: (_, env) => ({ items: env.event as Item[] }) } },
         },
       },
       view: ({ ctx, send }) => (
@@ -229,7 +220,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
             </Each>
           </ul>
           <button
-            data-testid="update-reorder"
+            data-testid="reorder"
             onClick={() =>
               send("setItems", [
                 { id: "b", title: "Beta Updated" },
@@ -243,16 +234,11 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         </div>
       ),
     });
-
-    const app = mount(() => <ListApp />, { verify: true });
+    const app = trackApp(mount(() => <ListApp />, { verify: true }));
     const liA1 = app.container.querySelector('li[data-id="a"]')!;
     const liB1 = app.container.querySelector('li[data-id="b"]')!;
-    expect(liA1.textContent).toBe("Alpha");
-    expect(liB1.textContent).toBe("Beta");
 
-    (
-      app.container.querySelector('[data-testid="update-reorder"]') as HTMLButtonElement
-    ).click();
+    button(app, "reorder").click();
     await app.flush();
 
     const lis = Array.from(app.container.querySelectorAll("li"));
@@ -261,8 +247,102 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     expect(lis[0]!.textContent).toBe("Beta Updated");
     expect(lis[1]!.textContent).toBe("Gamma");
     expect(lis[2]).toBe(liA1);
+  });
 
-    app.unmount();
+  it("removes stale <Each> items from the DOM when omitted from items", async () => {
+    interface Item {
+      id: string;
+      title: string;
+    }
+    const RemovableList = component("RemovableList", {
+      initial: "ready",
+      ctx: {
+        items: [
+          { id: "a", title: "Alpha" },
+          { id: "b", title: "Beta" },
+          { id: "c", title: "Gamma" },
+        ] as Item[],
+      },
+      states: {
+        ready: {
+          on: { setItems: { assign: (_, env) => ({ items: env.event as Item[] }) } },
+        },
+      },
+      view: ({ ctx, send }) => (
+        <div>
+          <ul>
+            <Each items={ctx.items} key={(item) => item.id}>
+              {(item) => <li data-id={item.id}>{item.title}</li>}
+            </Each>
+          </ul>
+          <button
+            data-testid="remove"
+            onClick={() =>
+              send("setItems", [
+                { id: "a", title: "Alpha" },
+                { id: "c", title: "Gamma" },
+              ])
+            }
+          >
+            Remove
+          </button>
+        </div>
+      ),
+    });
+    const app = trackApp(mount(() => <RemovableList />, { verify: true }));
+    const liB = app.container.querySelector('li[data-id="b"]')!;
+
+    button(app, "remove").click();
+    await app.flush();
+
+    const ids = Array.from(app.container.querySelectorAll("li")).map((el) =>
+      el.getAttribute("data-id"),
+    );
+    expect(ids).toEqual(["a", "c"]);
+    expect(app.container.contains(liB)).toBe(false);
+  });
+
+  it("renders primitive items and transitions to and from an empty <Each> list", async () => {
+    const TagList = component("TagList", {
+      initial: "ready",
+      ctx: { tags: ["one", "two"] as string[] },
+      states: {
+        ready: {
+          on: { setTags: { assign: (_, env) => ({ tags: env.event as string[] }) } },
+        },
+      },
+      view: ({ ctx, send }) => (
+        <div>
+          <ul>
+            <Each items={ctx.tags} key={(tag) => tag}>
+              {(tag) => <li>{tag}</li>}
+            </Each>
+          </ul>
+          <button data-testid="clear" onClick={() => send("setTags", [])}>
+            Clear
+          </button>
+          <button data-testid="restore" onClick={() => send("setTags", ["three"])}>
+            Restore
+          </button>
+        </div>
+      ),
+    });
+    const app = trackApp(mount(() => <TagList />, { verify: true }));
+
+    expect(Array.from(app.container.querySelectorAll("li")).map((el) => el.textContent)).toEqual([
+      "one",
+      "two",
+    ]);
+
+    button(app, "clear").click();
+    await app.flush();
+    expect(app.container.querySelectorAll("li")).toHaveLength(0);
+
+    button(app, "restore").click();
+    await app.flush();
+    expect(Array.from(app.container.querySelectorAll("li")).map((el) => el.textContent)).toEqual([
+      "three",
+    ]);
   });
 
   it("throws POLYPH610 if <Each> is missing key prop", () => {
@@ -278,9 +358,22 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     expect(() => mount(() => <BadList />)).toThrow(/POLYPH610/);
   });
 
+  it("throws POLYPH610 if <Each> has duplicate keys", () => {
+    const DupList = component("DupList", {
+      view: () => (
+        <ul>
+          <Each items={[{ id: "dup" }, { id: "dup" }]} key={(item) => item.id}>
+            {(item) => <li>{item.id}</li>}
+          </Each>
+        </ul>
+      ),
+    });
+
+    expect(() => mount(() => <DupList />)).toThrow(/POLYPH610.*Duplicate key "dup"/);
+  });
+
   it("catches thrown render errors in <Boundary> and recovers on reset", async () => {
     const [shouldThrow, setShouldThrow] = createSignal(true);
-
     const Buggy = component("Buggy", {
       view: () => {
         if (shouldThrow()) {
@@ -289,56 +382,103 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         return <p data-testid="ok">Recovered</p>;
       },
     });
-
-    const app = mount(
-      () => (
-        <Boundary
-          fallback={(err, reset) => (
-            <div>
-              <span data-testid="err">{err.message}</span>
-              <button
-                data-testid="reset"
-                onClick={() => {
-                  setShouldThrow(false);
-                  reset();
-                }}
-              >
-                Retry
-              </button>
-            </div>
-          )}
-        >
-          <Buggy />
-        </Boundary>
+    const app = trackApp(
+      mount(
+        () => (
+          <Boundary
+            fallback={(err, reset) => (
+              <div>
+                <span data-testid="err">{err.message}</span>
+                <button
+                  data-testid="reset"
+                  onClick={() => {
+                    setShouldThrow(false);
+                    reset();
+                  }}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+          >
+            <Buggy />
+          </Boundary>
+        ),
+        { verify: true },
       ),
-      { verify: true },
     );
 
-    expect(app.container.querySelector('[data-testid="err"]')?.textContent).toBe(
-      "Boom in view",
-    );
+    expect(textOf(app, "err")).toBe("Boom in view");
 
-    (app.container.querySelector('[data-testid="reset"]') as HTMLButtonElement).click();
+    button(app, "reset").click();
     await app.flush();
 
-    expect(app.container.querySelector('[data-testid="ok"]')?.textContent).toBe(
-      "Recovered",
+    expect(textOf(app, "ok")).toBe("Recovered");
+  });
+
+  it("renders static JSX fallback when <Boundary> catches an error", () => {
+    const Broken = component("Broken", {
+      view: () => {
+        throw new Error("Crash");
+      },
+    });
+
+    const app = trackApp(
+      mount(
+        () => (
+          <Boundary fallback={<span data-testid="static-err">Something failed</span>}>
+            <Broken />
+          </Boundary>
+        ),
+        { verify: true },
+      ),
     );
 
-    app.unmount();
+    expect(textOf(app, "static-err")).toBe("Something failed");
+  });
+
+  it("renders loading fallback via <Boundary loading={...}> while a resource suspends", async () => {
+    const deferred = createDeferred<string>();
+    const AsyncPanel = component("AsyncPanel", {
+      view: () => {
+        const [data] = createResource(() => deferred.promise);
+        return <span data-testid="loaded">{data()}</span>;
+      },
+    });
+    const app = trackApp(
+      mount(
+        () => (
+          <Boundary
+            fallback={<span data-testid="err">Error</span>}
+            loading={<span data-testid="loading">Loading...</span>}
+          >
+            <AsyncPanel />
+          </Boundary>
+        ),
+        { verify: true },
+      ),
+    );
+
+    expect(textOf(app, "loading")).toBe("Loading...");
+
+    deferred.resolve("Ready!");
+    await Promise.resolve();
+    await app.flush();
+
+    expect(textOf(app, "loaded")).toBe("Ready!");
   });
 
   it("renders query(...).match(...) reactively without re-running view", async () => {
+    savedQueryCache = getDefaultQueryCache();
     setDefaultQueryCache(createQueryCache());
+    const deferred = createDeferred<Array<{ id: string; title: string }>>();
     let viewCalls = 0;
-
     const Todo = t.object({ id: t.string(), title: t.string() });
     const listTodos = defineApi.read({
       args: t.object({}),
       returns: t.array(Todo),
-      run: async () => [{ id: "1", title: "Ship Issue #10" }],
+      run: () => deferred.promise,
     });
-
     const TodoList = component("TodoList", {
       view: () => {
         viewCalls += 1;
@@ -360,21 +500,17 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         });
       },
     });
+    const app = trackApp(mount(() => <TodoList />, { verify: true }));
 
-    const app = mount(() => <TodoList />, { verify: true });
     expect(viewCalls).toBe(1);
-    expect(
-      app.container.querySelector('[data-testid="loading"]')?.textContent,
-    ).toBe("Loading...");
+    expect(textOf(app, "loading")).toBe("Loading...");
 
-    // Wait for async query fetch + microtask flush
-    await new Promise((r) => setTimeout(r, 20));
+    deferred.resolve([{ id: "1", title: "Ship Issue #10" }]);
+    await flushMicrotasks();
     await app.flush();
 
     expect(viewCalls).toBe(1);
     expect(app.container.querySelector("li")?.textContent).toBe("Ship Issue #10");
-
-    app.unmount();
   });
 
   it("detects detached <Each> DOM nodes in dev-mode verify pass", () => {
@@ -387,12 +523,63 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         </ul>
       ),
     });
-
-    const app = mount(() => <List />, { verify: true });
+    const app = trackApp(mount(() => <List />, { verify: true }));
     const li = app.container.querySelector("li")!;
+
     li.parentNode!.removeChild(li);
 
     expect(() => app.verify()).toThrow(/POLYPH_VERIFY/);
-    app.unmount();
   });
+
+  it("replays recorded transition events via app.replay()", async () => {
+    const Stepper = component("Stepper", {
+      initial: "idle",
+      ctx: { count: 0 },
+      states: {
+        idle: {
+          on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
+        },
+      },
+      view: ({ ctx }) => <span data-testid="count">{ctx.count}</span>,
+    });
+    const app = trackApp(mount(() => <Stepper />, { verify: true }));
+
+    app.replay([
+      { type: "init", state: "idle", ctx: { count: 0 }, timestamp: 1 },
+      { type: "transition", from: "idle", to: "idle", event: "inc", ctx: { count: 1 }, timestamp: 2 },
+      { type: "transition", from: "idle", to: "idle", event: "inc", ctx: { count: 2 }, timestamp: 3 },
+    ]);
+    await app.flush();
+
+    expect(textOf(app, "count")).toBe("2");
+  });
+
+  function trackApp(app: MountedApp): MountedApp {
+    mountedApps.push(app);
+    return app;
+  }
+
+  function button(app: MountedApp, testId: string): HTMLButtonElement {
+    return app.container.querySelector(`[data-testid="${testId}"]`) as HTMLButtonElement;
+  }
+
+  function textOf(app: MountedApp, testId: string): string | null | undefined {
+    return app.container.querySelector(`[data-testid="${testId}"]`)?.textContent;
+  }
+
+  function createDeferred<T>() {
+    let resolve!: (value: T) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  }
+
+  async function flushMicrotasks(ticks = 5): Promise<void> {
+    for (let i = 0; i < ticks; i += 1) {
+      await Promise.resolve();
+    }
+  }
 });

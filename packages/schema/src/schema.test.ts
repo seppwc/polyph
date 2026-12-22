@@ -2,6 +2,7 @@ import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   adaptStandardSchema,
   coerceStringRecord,
+  formatIssues,
   isStandardSchema,
   SchemaError,
   t,
@@ -10,94 +11,219 @@ import {
 
 describe("t schema builder", () => {
   describe("primitives", () => {
-    it("validates t.string()", () => {
+    it("parses strings and returns safeParse success for t.string()", () => {
       const schema = t.string();
-      expect(schema.parse("hello")).toBe("hello");
-      expect(schema.safeParse("hello")).toEqual({ success: true, data: "hello" });
-      expect(schema.safeParse(123)).toEqual({
-        success: false,
-        issues: [{ message: "Expected string" }],
-      });
+
+      const parsed = schema.parse("hello");
+      const safe = schema.safeParse("hello");
+
+      expect(parsed).toBe("hello");
+      expect(safe).toEqual({ success: true, data: "hello" });
+    });
+
+    it.each([123, null, undefined, true])(
+      "rejects non-string %p for t.string()",
+      (input) => {
+        const schema = t.string();
+
+        const res = schema.safeParse(input);
+
+        expect(res).toEqual({
+          success: false,
+          issues: [{ message: "Expected string" }],
+        });
+      },
+    );
+
+    it("throws SchemaError when t.string().parse() receives a non-string", () => {
+      const schema = t.string();
+
       expect(() => schema.parse(null)).toThrow(SchemaError);
     });
 
-    it("validates t.number()", () => {
+    it("parses finite numbers for t.number()", () => {
       const schema = t.number();
+
       expect(schema.parse(42.5)).toBe(42.5);
       expect(schema.parse(0)).toBe(0);
-      expect(schema.safeParse(Number.NaN).success).toBe(false);
-      expect(schema.safeParse(Number.POSITIVE_INFINITY).success).toBe(false);
-      expect(schema.safeParse("42").success).toBe(false);
     });
 
-    it("validates t.int()", () => {
+    it.each([
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      "42",
+    ])("rejects %p for t.number()", (input) => {
+      const schema = t.number();
+
+      const res = schema.safeParse(input);
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected finite number" }],
+      });
+    });
+
+    it("parses integers for t.int()", () => {
       const schema = t.int();
+
       expect(schema.parse(7)).toBe(7);
       expect(schema.parse(-3)).toBe(-3);
-      expect(schema.safeParse(3.14).success).toBe(false);
-      expect(schema.safeParse(Number.NaN).success).toBe(false);
-      expect(schema.safeParse("7").success).toBe(false);
     });
 
-    it("validates t.boolean()", () => {
+    it.each([3.14, Number.NaN, Number.POSITIVE_INFINITY, "7"])(
+      "rejects %p for t.int()",
+      (input) => {
+        const schema = t.int();
+
+        const res = schema.safeParse(input);
+
+        expect(res).toEqual({
+          success: false,
+          issues: [{ message: "Expected integer" }],
+        });
+      },
+    );
+
+    it("parses booleans for t.boolean()", () => {
       const schema = t.boolean();
+
       expect(schema.parse(true)).toBe(true);
       expect(schema.parse(false)).toBe(false);
-      expect(schema.safeParse(1).success).toBe(false);
-      expect(schema.safeParse("true").success).toBe(false);
     });
 
-    it("validates t.date()", () => {
+    it.each([1, 0, "true", null])("rejects %p for t.boolean()", (input) => {
+      const schema = t.boolean();
+
+      const res = schema.safeParse(input);
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected boolean" }],
+      });
+    });
+
+    it("parses valid Date instances for t.date()", () => {
       const schema = t.date();
       const now = new Date("2026-01-01T00:00:00.000Z");
-      expect(schema.parse(now)).toBe(now);
-      expect(schema.safeParse(new Date("invalid")).success).toBe(false);
-      expect(schema.safeParse("2026-01-01").success).toBe(false);
+
+      const parsed = schema.parse(now);
+
+      expect(parsed).toBe(now);
     });
+
+    it.each([new Date("invalid"), "2026-01-01", 0, null])(
+      "rejects %p for t.date()",
+      (input) => {
+        const schema = t.date();
+
+        const res = schema.safeParse(input);
+
+        expect(res).toEqual({
+          success: false,
+          issues: [{ message: "Expected valid Date" }],
+        });
+      },
+    );
   });
 
   describe("modifiers: optional and default", () => {
-    it("validates t.optional()", () => {
+    it("accepts undefined and inner values for t.optional()", () => {
       const schema = t.optional(t.int());
-      expect(schema.parse(undefined)).toBeUndefined();
-      expect(schema.parse(10)).toBe(10);
-      expect(schema.safeParse("bad").success).toBe(false);
 
       expectTypeOf<t.infer<typeof schema>>().toEqualTypeOf<
         number | undefined
       >();
+      expect(schema.parse(undefined)).toBeUndefined();
+      expect(schema.parse(10)).toBe(10);
     });
 
-    it("validates t.default()", () => {
+    it("rejects invalid non-undefined values for t.optional()", () => {
+      const schema = t.optional(t.int());
+
+      const res = schema.safeParse("bad");
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected integer" }],
+      });
+    });
+
+    it("returns the default value when t.default() receives undefined", () => {
       const schema = t.default(t.boolean(), false);
-      expect(schema.parse(undefined)).toBe(false);
-      expect(schema.parse(true)).toBe(true);
-      expect(schema.safeParse("nope").success).toBe(false);
+
+      const parsed = schema.parse(undefined);
+
+      expect(parsed).toBe(false);
+    });
+
+    it("parses provided values and infers input/output types for t.default()", () => {
+      const schema = t.default(t.boolean(), false);
 
       expectTypeOf<t.infer<typeof schema>>().toEqualTypeOf<boolean>();
       expectTypeOf<t.input<typeof schema>>().toEqualTypeOf<
         boolean | undefined
       >();
+      expect(schema.parse(true)).toBe(true);
+    });
+
+    it("rejects invalid non-undefined values for t.default()", () => {
+      const schema = t.default(t.boolean(), false);
+
+      const res = schema.safeParse("nope");
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected boolean" }],
+      });
     });
   });
 
   describe("composites: array, object, union", () => {
-    it("validates t.array() with element paths", () => {
+    it("parses valid arrays and empty arrays for t.array()", () => {
       const schema = t.array(t.int());
-      expect(schema.parse([1, 2, 3])).toEqual([1, 2, 3]);
-      expect(schema.safeParse("not-array").success).toBe(false);
 
-      const res = schema.safeParse([1, "two", 3.5]);
-      expect(res.success).toBe(false);
-      if (!res.success) {
-        expect(res.issues).toEqual([
-          { message: "Expected integer", path: [1] },
-          { message: "Expected integer", path: [2] },
-        ]);
-      }
+      expect(schema.parse([1, 2, 3])).toEqual([1, 2, 3]);
+      expect(schema.parse([])).toEqual([]);
     });
 
-    it("validates t.object() with defaults, optionals, nested paths, and type inference", () => {
+    it("rejects non-array inputs for t.array()", () => {
+      const schema = t.array(t.int());
+
+      const res = schema.safeParse("not-array");
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected array" }],
+      });
+    });
+
+    it("reports element index paths for invalid t.array() items", () => {
+      const schema = t.array(t.int());
+
+      const res = schema.safeParse([1, "two", 3.5]);
+
+      expect(res).toEqual({
+        success: false,
+        issues: [
+          { message: "Expected integer", path: [1] },
+          { message: "Expected integer", path: [2] },
+        ],
+      });
+    });
+
+    it("prepends nested array index paths for nested t.array() schemas", () => {
+      const matrix = t.array(t.array(t.int()));
+
+      const res = matrix.safeParse([[1], [2, "bad"]]);
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected integer", path: [1, 1] }],
+      });
+    });
+
+    it("infers input and output types for t.object() with optional and default fields", () => {
       const TodoSchema = t.object({
         id: t.string(),
         title: t.string(),
@@ -105,78 +231,155 @@ describe("t schema builder", () => {
         priority: t.optional(t.int()),
       });
 
-      type Todo = t.infer<typeof TodoSchema>;
-      expectTypeOf<Todo>().toEqualTypeOf<{
+      expectTypeOf<t.infer<typeof TodoSchema>>().toEqualTypeOf<{
         id: string;
         title: string;
         done: boolean;
         priority?: number | undefined;
       }>();
-
-      type TodoInput = t.input<typeof TodoSchema>;
-      expectTypeOf<TodoInput>().toEqualTypeOf<{
+      expectTypeOf<t.input<typeof TodoSchema>>().toEqualTypeOf<{
         id: string;
         title: string;
         done?: boolean | undefined;
         priority?: number | undefined;
       }>();
+    });
 
-      expect(TodoSchema.parse({ id: "1", title: "Write tests" })).toEqual({
+    it("applies default values for omitted fields in t.object()", () => {
+      const TodoSchema = t.object({
+        id: t.string(),
+        title: t.string(),
+        done: t.default(t.boolean(), false),
+      });
+
+      const parsed = TodoSchema.parse({ id: "1", title: "Write tests" });
+
+      expect(parsed).toEqual({
         id: "1",
         title: "Write tests",
         done: false,
       });
+    });
 
-      expect(
-        TodoSchema.parse({
-          id: "2",
-          title: "Ship",
-          done: true,
-          priority: 1,
-          extra: "stripped",
-        }),
-      ).toEqual({
+    it("strips unknown keys from t.object() output", () => {
+      const TodoSchema = t.object({
+        id: t.string(),
+        title: t.string(),
+      });
+
+      const parsed = TodoSchema.parse({
         id: "2",
         title: "Ship",
-        done: true,
-        priority: 1,
+        extra: "stripped",
       });
 
-      expect(TodoSchema.safeParse(null).success).toBe(false);
-      expect(TodoSchema.safeParse([]).success).toBe(false);
+      expect(parsed).toEqual({ id: "2", title: "Ship" });
+    });
 
+    it("omits optional keys with explicit undefined from t.object() output", () => {
+      const schema = t.object({
+        id: t.string(),
+        priority: t.optional(t.int()),
+      });
+
+      const parsed = schema.parse({ id: "1", priority: undefined });
+
+      expect(parsed).toEqual({ id: "1" });
+      expect("priority" in parsed).toBe(false);
+    });
+
+    it("accepts empty objects and strips extra keys for t.object({})", () => {
+      const empty = t.object({});
+
+      const parsed = empty.parse({ extra: 1 });
+
+      expect(parsed).toEqual({});
+    });
+
+    it.each([null, [], "str", 123])(
+      "rejects non-object %p for t.object()",
+      (input) => {
+        const schema = t.object({ id: t.string() });
+
+        const res = schema.safeParse(input);
+
+        expect(res).toEqual({
+          success: false,
+          issues: [{ message: "Expected object" }],
+        });
+      },
+    );
+
+    it("reports missing required keys with field path in t.object()", () => {
+      const schema = t.object({ id: t.string(), title: t.string() });
+
+      const res = schema.safeParse({ title: "Only title" });
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected string", path: ["id"] }],
+      });
+    });
+
+    it("collects all field issues in a single safeParse call for t.object()", () => {
+      const schema = t.object({ id: t.string(), count: t.int() });
+
+      const res = schema.safeParse({ id: 123, count: "bad" });
+
+      expect(res).toEqual({
+        success: false,
+        issues: [
+          { message: "Expected string", path: ["id"] },
+          { message: "Expected integer", path: ["count"] },
+        ],
+      });
+    });
+
+    it("prepends object and array paths for nested t.object() errors", () => {
       const nested = t.object({
-        items: t.array(TodoSchema),
+        items: t.array(t.object({ id: t.string(), title: t.string() })),
       });
-      const err = nested.safeParse({
+
+      const res = nested.safeParse({
         items: [{ id: 123, title: "ok" }],
       });
-      expect(err.success).toBe(false);
-      if (!err.success) {
-        expect(err.issues).toEqual([
-          { message: "Expected string", path: ["items", 0, "id"] },
-        ]);
-      }
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected string", path: ["items", 0, "id"] }],
+      });
     });
 
-    it("validates t.union()", () => {
+    it("parses values matching any member and infers union type for t.union()", () => {
       const schema = t.union(t.string(), t.int());
-      expectTypeOf<t.infer<typeof schema>>().toEqualTypeOf<string | number>();
 
+      expectTypeOf<t.infer<typeof schema>>().toEqualTypeOf<string | number>();
       expect(schema.parse("abc")).toBe("abc");
       expect(schema.parse(42)).toBe(42);
-      expect(schema.safeParse(true).success).toBe(false);
-      expect(schema.safeParse(1.5).success).toBe(false);
     });
 
-    it("throws if t.union() is called with no schemas", () => {
+    it.each([true, 1.5, null])(
+      "rejects %p when no t.union() member matches",
+      (input) => {
+        const schema = t.union(t.string(), t.int());
+
+        const res = schema.safeParse(input);
+
+        expect(res).toEqual({
+          success: false,
+          issues: [{ message: "Value did not match any union member" }],
+        });
+      },
+    );
+
+    it("throws when t.union() is called with no schemas", () => {
       // @ts-expect-error testing runtime guard against empty union
       expect(() => t.union()).toThrow("t.union requires at least one schema");
     });
   });
 
   describe("event builder", () => {
-    it("validates t.event() with and without payload", () => {
+    it("infers callback types for t.event() with and without payload", () => {
       const noPayload = t.event();
       const withPayload = t.event(t.int());
 
@@ -184,11 +387,26 @@ describe("t schema builder", () => {
       expectTypeOf<t.infer<typeof withPayload>>().toEqualTypeOf<
         (payload: number) => void
       >();
+    });
 
+    it("parses function values for t.event()", () => {
+      const noPayload = t.event();
+      const withPayload = t.event(t.int());
       const fn = () => {};
+
       expect(noPayload.parse(fn)).toBe(fn);
       expect(withPayload.parse(fn)).toBe(fn);
-      expect(noPayload.safeParse("not-fn").success).toBe(false);
+    });
+
+    it("rejects non-function values for t.event()", () => {
+      const schema = t.event();
+
+      const res = schema.safeParse("not-fn");
+
+      expect(res).toEqual({
+        success: false,
+        issues: [{ message: "Expected event handler function" }],
+      });
     });
   });
 
@@ -238,28 +456,87 @@ describe("t schema builder", () => {
     });
   });
 
+  describe("formatIssues and SchemaError", () => {
+    it("returns 'Validation failed' when formatIssues receives an empty list", () => {
+      const formatted = formatIssues([]);
+
+      expect(formatted).toBe("Validation failed");
+    });
+
+    it("joins multiple formatted issues with '; '", () => {
+      const formatted = formatIssues([
+        { message: "Required", path: ["name"] },
+        { message: "Too small" },
+      ]);
+
+      expect(formatted).toBe("name: Required; Too small");
+    });
+
+    it("formats PathSegment objects and numeric indices in issue paths", () => {
+      const formatted = formatIssues([
+        {
+          message: "Invalid email",
+          path: [{ key: "users" }, { key: 0 }, "email"],
+        },
+      ]);
+
+      expect(formatted).toBe("users.[0].email: Invalid email");
+    });
+
+    it("sets name, issues, and formatted message on SchemaError", () => {
+      const issues = [{ message: "Expected string", path: ["title"] }];
+
+      const error = new SchemaError(issues);
+
+      expect(error.name).toBe("SchemaError");
+      expect(error.issues).toEqual(issues);
+      expect(error.message).toBe("title: Expected string");
+    });
+
+    it("uses custom message when provided to SchemaError", () => {
+      const issues = [{ message: "Expected string" }];
+
+      const error = new SchemaError(issues, "Custom validation failure");
+
+      expect(error.message).toBe("Custom validation failure");
+      expect(error.issues).toEqual(issues);
+    });
+  });
+
   describe("Standard Schema v1 interop", () => {
     it("implements ~standard on all t schemas", () => {
       const User = t.object({ name: t.string(), age: t.int() });
+
       expect(isStandardSchema(User)).toBe(true);
       expect(User["~standard"].version).toBe(1);
       expect(User["~standard"].vendor).toBe("polyph");
-
       expect(User["~standard"].validate({ name: "Ada", age: 30 })).toEqual({
         value: { name: "Ada", age: 30 },
       });
-
-      const fail = User["~standard"].validate({ name: "Ada", age: "thirty" });
-      expect(fail.issues).toEqual([
-        { message: "Expected integer", path: ["age"] },
-      ]);
+      expect(
+        User["~standard"].validate({ name: "Ada", age: "thirty" }),
+      ).toEqual({
+        issues: [{ message: "Expected integer", path: ["age"] }],
+      });
     });
 
-    it("detects valid and invalid Standard Schema objects", () => {
-      expect(isStandardSchema(null)).toBe(false);
-      expect(isStandardSchema({})).toBe(false);
-      expect(isStandardSchema({ "~standard": { version: 2 } })).toBe(false);
+    it.each([
+      null,
+      undefined,
+      "str",
+      123,
+      {},
+      { "~standard": null },
+      { "~standard": { version: 2, validate: () => ({ value: 1 }) } },
+      { "~standard": { version: 1, validate: "not-a-fn" } },
+    ])(
+      "returns false from isStandardSchema for invalid candidate %p",
+      (candidate) => {
+        expect(isStandardSchema(candidate)).toBe(false);
+      },
+    );
 
+    it("returns true from isStandardSchema for function-based Standard Schema objects", () => {
       const fnValidator = Object.assign(() => {}, {
         "~standard": {
           version: 1 as const,
@@ -267,14 +544,91 @@ describe("t schema builder", () => {
           validate: (v: unknown) => ({ value: v }),
         },
       });
+
       expect(isStandardSchema(fnValidator)).toBe(true);
     });
 
-    it("adapts external sync Standard Schema v1 validators", () => {
-      const externalZodLike: StandardSchemaV1<
-        { email: string },
-        { email: string }
-      > = {
+    it("preserves external vendor ast and infers output type in adaptStandardSchema", () => {
+      const adapted = adaptStandardSchema(createSyncEmailValidator());
+
+      expectTypeOf<t.infer<typeof adapted>>().toEqualTypeOf<{
+        email: string;
+      }>();
+      expect(adapted.ast).toEqual({ kind: "external", vendor: "zod" });
+    });
+
+    it("parses and safeParses valid values via adapted sync Standard Schema", () => {
+      const adapted = adaptStandardSchema(createSyncEmailValidator());
+
+      expect(adapted.parse({ email: "a@b.com" })).toEqual({
+        email: "a@b.com",
+      });
+      expect(adapted.safeParse({ email: "a@b.com" })).toEqual({
+        success: true,
+        data: { email: "a@b.com" },
+      });
+    });
+
+    it("returns issues and throws formatted SchemaError for invalid sync values", () => {
+      const adapted = adaptStandardSchema(createSyncEmailValidator());
+
+      expect(adapted.safeParse({ email: "bad" })).toEqual({
+        success: false,
+        issues: [{ message: "Invalid email", path: ["email"] }],
+      });
+      expect(() => adapted.parse({ email: "bad" })).toThrow(
+        "email: Invalid email",
+      );
+    });
+
+    it("awaits sync validators when called via parseAsync and safeParseAsync", async () => {
+      const adapted = adaptStandardSchema(createSyncEmailValidator());
+
+      await expect(adapted.parseAsync({ email: "a@b.com" })).resolves.toEqual({
+        email: "a@b.com",
+      });
+      await expect(
+        adapted.safeParseAsync({ email: "a@b.com" }),
+      ).resolves.toEqual({
+        success: true,
+        data: { email: "a@b.com" },
+      });
+    });
+
+    it("throws SchemaError when calling safeParse or parse on an async validator", () => {
+      const adapted = adaptStandardSchema(createAsyncMinLengthValidator());
+
+      expect(() => adapted.safeParse("abc")).toThrow(SchemaError);
+      expect(() => adapted.parse("abc")).toThrow(
+        'Validator "async-custom" is asynchronous; use parseAsync or safeParseAsync',
+      );
+    });
+
+    it("resolves valid values via parseAsync and safeParseAsync on an async validator", async () => {
+      const adapted = adaptStandardSchema(createAsyncMinLengthValidator());
+
+      await expect(adapted.parseAsync("abc")).resolves.toBe("abc");
+      await expect(adapted.safeParseAsync("abc")).resolves.toEqual({
+        success: true,
+        data: "abc",
+      });
+    });
+
+    it("rejects and returns failure result for invalid values on an async validator", async () => {
+      const adapted = adaptStandardSchema(createAsyncMinLengthValidator());
+
+      await expect(adapted.safeParseAsync("ab")).resolves.toEqual({
+        success: false,
+        issues: [{ message: "Too short" }],
+      });
+      await expect(adapted.parseAsync("ab")).rejects.toThrow("Too short");
+    });
+
+    function createSyncEmailValidator(): StandardSchemaV1<
+      { email: string },
+      { email: string }
+    > {
+      return {
         "~standard": {
           version: 1,
           vendor: "zod",
@@ -294,26 +648,13 @@ describe("t schema builder", () => {
           },
         },
       };
+    }
 
-      const adapted = adaptStandardSchema(externalZodLike);
-      expectTypeOf<t.infer<typeof adapted>>().toEqualTypeOf<{
-        email: string;
-      }>();
-      expect(adapted.ast).toEqual({ kind: "external", vendor: "zod" });
-      expect(adapted.parse({ email: "a@b.com" })).toEqual({
-        email: "a@b.com",
-      });
-      expect(adapted.safeParse({ email: "bad" })).toEqual({
-        success: false,
-        issues: [{ message: "Invalid email", path: ["email"] }],
-      });
-      expect(() => adapted.parse({ email: "bad" })).toThrow(
-        "email: Invalid email",
-      );
-    });
-
-    it("adapts external async Standard Schema v1 validators", async () => {
-      const asyncValidator: StandardSchemaV1<string, string> = {
+    function createAsyncMinLengthValidator(): StandardSchemaV1<
+      string,
+      string
+    > {
+      return {
         "~standard": {
           version: 1,
           vendor: "async-custom",
@@ -325,16 +666,7 @@ describe("t schema builder", () => {
           },
         },
       };
-
-      const adapted = adaptStandardSchema(asyncValidator);
-      expect(() => adapted.safeParse("abc")).toThrow(SchemaError);
-      await expect(adapted.parseAsync("abc")).resolves.toBe("abc");
-      await expect(adapted.safeParseAsync("ab")).resolves.toEqual({
-        success: false,
-        issues: [{ message: "Too short" }],
-      });
-      await expect(adapted.parseAsync("ab")).rejects.toThrow("Too short");
-    });
+    }
   });
 
   describe("coerceStringRecord", () => {
@@ -346,14 +678,14 @@ describe("t schema builder", () => {
         q: t.string(),
       });
 
-      expect(
-        coerceStringRecord(schema, {
-          page: "3",
-          ratio: "1.5",
-          active: "true",
-          q: "hello",
-        }),
-      ).toEqual({
+      const coerced = coerceStringRecord(schema, {
+        page: "3",
+        ratio: "1.5",
+        active: "true",
+        q: "hello",
+      });
+
+      expect(coerced).toEqual({
         page: 3,
         ratio: 1.5,
         active: true,
@@ -361,7 +693,65 @@ describe("t schema builder", () => {
       });
     });
 
-    it("passes external Standard Schema objects through unchanged", () => {
+    it("coerces 'false' to false for t.boolean() fields", () => {
+      const schema = t.object({ active: t.boolean() });
+
+      const coerced = coerceStringRecord(schema, { active: "false" });
+
+      expect(coerced).toEqual({ active: false });
+    });
+
+    it.each(["yes", "1", ""])(
+      "leaves invalid boolean string %p unchanged in coerceStringRecord",
+      (rawBool) => {
+        const schema = t.object({ active: t.boolean() });
+
+        const coerced = coerceStringRecord(schema, { active: rawBool });
+
+        expect(coerced).toEqual({ active: rawBool });
+      },
+    );
+
+    it.each(["", "   ", "abc"])(
+      "leaves empty, whitespace, and non-numeric string %p unchanged for number and int",
+      (rawNum) => {
+        const schema = t.object({ count: t.int(), ratio: t.number() });
+
+        const coerced = coerceStringRecord(schema, {
+          count: rawNum,
+          ratio: rawNum,
+        });
+
+        expect(coerced).toEqual({ count: rawNum, ratio: rawNum });
+      },
+    );
+
+    it("preserves unknown keys as raw strings in coerceStringRecord", () => {
+      const schema = t.object({ page: t.int() });
+
+      const coerced = coerceStringRecord(schema, {
+        page: "2",
+        unknownKey: "42",
+      });
+
+      expect(coerced).toEqual({ page: 2, unknownKey: "42" });
+    });
+
+    it("forwards coerceRecord through t.optional() and t.default() object schemas", () => {
+      const optionalObj = t.optional(t.object({ page: t.int() }));
+      const defaultObj = t.default(t.object({ active: t.boolean() }), {
+        active: false,
+      });
+
+      expect(coerceStringRecord(optionalObj, { page: "5" })).toEqual({
+        page: 5,
+      });
+      expect(coerceStringRecord(defaultObj, { active: "true" })).toEqual({
+        active: true,
+      });
+    });
+
+    it("returns a shallow copy unchanged for non-object and external schemas", () => {
       const external: StandardSchemaV1<{ count: number }> = {
         "~standard": {
           version: 1,
@@ -370,6 +760,9 @@ describe("t schema builder", () => {
         },
       };
 
+      expect(coerceStringRecord(t.string(), { count: "42" })).toEqual({
+        count: "42",
+      });
       expect(coerceStringRecord(external, { count: "42" })).toEqual({
         count: "42",
       });

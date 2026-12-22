@@ -5,60 +5,91 @@ import {
   Router,
   component,
   createRouter,
-  mount,
   route,
   routes,
   store,
   t,
+  useRoute,
+  useRouter,
+  mount,
+  type MountedApp,
+  type RouteGuardResult,
+  type RouteRef,
+  type StoreInstance,
 } from "../index";
 
 describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
+  const mountedApps: MountedApp[] = [];
+  const activeStores: Array<StoreInstance<any, any, any>> = [];
+
+  const FallbackNotFound = component("FallbackNotFound", {
+    view: () => <div data-testid="page">Not Found</div>,
+  });
+
   afterEach(() => {
+    while (mountedApps.length > 0) {
+      mountedApps.pop()!.unmount();
+    }
+    while (activeStores.length > 0) {
+      activeStores.pop()!.stop();
+    }
     document.body.innerHTML = "";
   });
 
-  it("renders routes, validates params/search defaults, navigates via <Link>, and exposes router store in snapshot() & log()", async () => {
+  it("renders matched route with search defaults and exposes route in snapshot()", () => {
     const HomePage = component("HomePage", {
-      view: () => (
-        <div>
-          <h1 data-testid="page">Home</h1>
-          <Link data-testid="to-profile" to={appRoutes.users.profile({ userId: "ada" })}>
-            Ada Profile
-          </Link>
-        </div>
-      ),
+      view: () => <h1 data-testid="page">Home</h1>,
     });
-
-    const UsersLayout = component("UsersLayout", {
-      view: () => (
-        <div data-testid="users-layout">
-          <span>Users</span>
-          <Outlet />
-        </div>
-      ),
-    });
-
-    const UserProfile = component("UserProfile", {
-      props: { userId: t.string() },
-      view: ({ props }) => (
-        <div>
-          <span data-testid="page">Profile:{props.userId}</span>
-          <Link data-testid="to-home" to={appRoutes.home({ search: { q: "all" } })}>
-            Home
-          </Link>
-        </div>
-      ),
-    });
-
-    const NotFoundPage = component("NotFoundPage", {
-      view: () => <div data-testid="page">Not Found</div>,
-    });
-
     const appRoutes = routes({
       home: route("/", {
         search: t.object({ q: t.default(t.string(), "") }),
         component: HomePage,
       }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/" });
+
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    expect(textOf(app, "page")).toBe("Home");
+    const snap = app.snapshot();
+    expect(snap.route).toEqual({
+      name: "home",
+      path: "/?q=",
+      pathname: "/",
+      params: {},
+      search: { q: "" },
+      matched: ["home"],
+    });
+    expect(snap.stores.router).toEqual({
+      store: "router",
+      state: "ready",
+      ctx: snap.route,
+    });
+  });
+
+  it("navigates via <Link> and renders nested <Outlet> with route params", async () => {
+    const UsersLayout = component("UsersLayout", {
+      view: () => (
+        <div data-testid="users-layout">
+          <Outlet />
+        </div>
+      ),
+    });
+    const UserProfile = component("UserProfile", {
+      props: { userId: t.string() },
+      view: ({ props }) => <span data-testid="page">Profile:{props.userId}</span>,
+    });
+    let profileRef!: RouteRef<any, any, any>;
+    const HomePage = component("HomePage", {
+      view: () => (
+        <Link data-testid="to-profile" to={profileRef}>
+          Ada Profile
+        </Link>
+      ),
+    });
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
       users: route("/users", {
         component: UsersLayout,
         children: {
@@ -68,98 +99,108 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
           }),
         },
       }),
-      notFound: route("*", {
-        component: NotFoundPage,
-      }),
+      notFound: route("*", { component: FallbackNotFound }),
     });
-
+    profileRef = appRoutes.users.profile({ userId: "ada" });
     const router = createRouter(appRoutes, { initialPath: "/" });
-    const app = mount(() => <Router router={router} />, { verify: true });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+    const link = anchor(app, "to-profile");
 
-    expect(app.container.querySelector('[data-testid="page"]')?.textContent).toBe("Home");
-
-    const snap1 = app.snapshot();
-    expect(snap1.route).toEqual({
-      name: "home",
-      path: "/?q=",
-      pathname: "/",
-      params: {},
-      search: { q: "" },
-      matched: ["home"],
-    });
-    expect(snap1.stores.router).toEqual({
-      store: "router",
-      state: "ready",
-      ctx: snap1.route,
-    });
-
-    const link = app.container.querySelector('[data-testid="to-profile"]') as HTMLAnchorElement;
     expect(link.getAttribute("href")).toBe("/users/ada");
     link.click();
     await app.flush();
 
     expect(app.container.querySelector('[data-testid="users-layout"]')).not.toBeNull();
-    expect(app.container.querySelector('[data-testid="page"]')?.textContent).toBe("Profile:ada");
+    expect(textOf(app, "page")).toBe("Profile:ada");
+    expect(app.snapshot().route?.matched).toEqual(["users", "users.profile"]);
+    expect(app.snapshot().route?.params).toEqual({ userId: "ada" });
+  });
 
-    const snap2 = app.snapshot();
-    expect(snap2.route?.name).toBe("users.profile");
-    expect(snap2.route?.params).toEqual({ userId: "ada" });
-    expect(snap2.route?.matched).toEqual(["users", "users.profile"]);
+  it("records router init and navigate transitions in app.log()", async () => {
+    const HomePage = component("HomePage", {
+      view: () => <Link data-testid="to-about" to={appRoutes.about()}>About</Link>,
+    });
+    const AboutPage = component("AboutPage", {
+      view: () => <div data-testid="page">About</div>,
+    });
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
+      about: route("/about", { component: AboutPage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    anchor(app, "to-about").click();
+    await app.flush();
 
     const routerLogs = app.log().filter((ev) => ev.store === "router");
     expect(routerLogs).toHaveLength(2);
-    expect(routerLogs[0]?.type).toBe("init");
-    expect(routerLogs[1]?.type).toBe("transition");
-    expect(routerLogs[1]?.event).toBe("navigate");
-
-    app.unmount();
+    expect(routerLogs[0]).toMatchObject({ type: "init" });
+    expect(routerLogs[1]).toMatchObject({ type: "transition", event: "navigate" });
   });
 
-  it("evaluates route guards reading stores and supports nav.go() in enter/invoke", async () => {
-    const SessionStore = store("Session", {
-      initial: "guest",
-      ctx: { user: null as string | null },
-      states: {
-        guest: {
-          on: {
-            login: {
-              to: "authenticated",
-              assign: () => ({ user: "ada" }),
-            },
-          },
-        },
-        authenticated: {
-          on: {
-            logout: {
-              to: "guest",
-              assign: () => ({ user: null }),
-            },
-          },
-        },
-      },
+  it("renders catch-all route when path does not match specific routes", () => {
+    const HomePage = component("HomePage", {
+      view: () => <div data-testid="page">Home</div>,
+    });
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/missing/page" });
+
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    expect(textOf(app, "page")).toBe("Not Found");
+  });
+
+  it("redirects navigation when route guard returns a RouteRef", () => {
+    const SessionStore = trackStore(
+      store("SessionGuard", {
+        initial: "guest",
+        ctx: {},
+        states: { guest: {}, authenticated: {} },
+      }),
+    );
+    const LoginPage = component("LoginPage", {
+      view: () => <div data-testid="page">Login</div>,
+    });
+    const DashboardPage = component("DashboardPage", {
+      view: () => <div data-testid="page">Dashboard</div>,
+    });
+    const appRoutes = routes({
+      dashboard: route("/dashboard", {
+        component: DashboardPage,
+        guard: ({ stores }): RouteGuardResult =>
+          stores.session.state === "authenticated" ? true : appRoutes.login(),
+      }),
+      login: route("/login", { component: LoginPage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, {
+      initialPath: "/dashboard",
+      stores: { session: SessionStore },
     });
 
+    const app = trackApp(
+      mount(() => <Router router={router} />, { stores: [SessionStore], verify: true }),
+    );
+
+    expect(textOf(app, "page")).toBe("Login");
+    expect(app.snapshot().route?.name).toBe("login");
+  });
+
+  it("navigates via env.nav.go() in state enter hook after async invoke", async () => {
     const LoginPage = component("LoginPage", {
-      uses: { session: SessionStore },
       initial: "idle",
       ctx: {},
       states: {
-        idle: {
-          on: {
-            signIn: {
-              to: "signingIn",
-            },
-          },
-        },
+        idle: { on: { signIn: { to: "signingIn" } } },
         signingIn: {
           invoke: {
             src: async () => "ok",
-            onDone: {
-              to: "done",
-              assign: (_, env) => {
-                env.stores.session.send("login");
-              },
-            },
+            onDone: { to: "done" },
             onError: { to: "idle" },
           },
         },
@@ -170,58 +211,177 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
         },
       },
       view: ({ send }) => (
-        <div>
-          <span data-testid="page">Login</span>
-          <button data-testid="signin" onClick={() => send("signIn")}>
-            Sign In
-          </button>
-        </div>
+        <button data-testid="signin" onClick={() => send("signIn")}>
+          Sign In
+        </button>
       ),
     });
-
     const DashboardPage = component("DashboardPage", {
       view: () => <div data-testid="page">Dashboard</div>,
     });
-
-    const NotFoundPage = component("NotFoundPage", {
-      view: () => <div data-testid="page">Not Found</div>,
-    });
-
     const appRoutes = routes({
-      dashboard: route("/dashboard", {
-        component: DashboardPage,
-        guard: ({ stores }) =>
-          stores.session.state === "authenticated" ? true : appRoutes.login(),
-      }),
-      login: route("/login", {
-        component: LoginPage,
-      }),
-      notFound: route("*", {
-        component: NotFoundPage,
-      }),
+      login: route("/login", { component: LoginPage }),
+      dashboard: route("/dashboard", { component: DashboardPage }),
+      notFound: route("*", { component: FallbackNotFound }),
     });
+    const router = createRouter(appRoutes, { initialPath: "/login" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
 
-    const router = createRouter(appRoutes, {
-      initialPath: "/dashboard",
-      stores: { session: SessionStore },
-    });
-
-    const app = mount(() => <Router router={router} />, {
-      stores: [SessionStore],
-      verify: true,
-    });
-
-    // Guard redirected unauthenticated user to /login
-    expect(app.container.querySelector('[data-testid="page"]')?.textContent).toBe("Login");
-    expect(app.snapshot().route?.name).toBe("login");
-
-    // Trigger sign-in -> invoke -> onDone -> enter nav.go(appRoutes.dashboard())
     (app.container.querySelector('[data-testid="signin"]') as HTMLButtonElement).click();
     await app.flush();
 
-    expect(app.container.querySelector('[data-testid="page"]')?.textContent).toBe("Dashboard");
+    expect(textOf(app, "page")).toBe("Dashboard");
     expect(app.snapshot().route?.name).toBe("dashboard");
-
-    app.unmount();
   });
+
+  it("provides current router and route via useRouter() and useRoute()", () => {
+    let capturedPath = "";
+    let hasSameRouter = false;
+    const HookPage = component("HookPage", {
+      view: () => {
+        const r = useRouter();
+        const current = useRoute();
+        hasSameRouter = r === router;
+        capturedPath = current.pathname;
+        return <span data-testid="path">{current.pathname}</span>;
+      },
+    });
+    const appRoutes = routes({
+      item: route("/items", { component: HookPage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/items" });
+
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    expect(hasSameRouter).toBe(true);
+    expect(capturedPath).toBe("/items");
+    expect(textOf(app, "path")).toBe("/items");
+  });
+
+  it("throws when useRouter() or useRoute() is called outside <Router>", () => {
+    const OutsideRouter = component("OutsideRouter", {
+      view: () => {
+        useRouter();
+        return <div />;
+      },
+    });
+    const OutsideRoute = component("OutsideRoute", {
+      view: () => {
+        useRoute();
+        return <div />;
+      },
+    });
+
+    expect(() => mount(() => <OutsideRouter />)).toThrow(/inside <Router/);
+    expect(() => mount(() => <OutsideRoute />)).toThrow(/inside <Router/);
+  });
+
+  it.each([
+    { label: "metaKey", init: { metaKey: true } },
+    { label: "ctrlKey", init: { ctrlKey: true } },
+    { label: "shiftKey", init: { shiftKey: true } },
+    { label: "altKey", init: { altKey: true } },
+    { label: "non-primary button", init: { button: 1 } },
+  ])("ignores <Link> click with $label", async ({ init }) => {
+    const HomePage = component("HomePage", {
+      view: () => <Link data-testid="to-about" to={appRoutes.about()}>About</Link>,
+    });
+    const AboutPage = component("AboutPage", {
+      view: () => <div data-testid="about">About</div>,
+    });
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
+      about: route("/about", { component: AboutPage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    anchor(app, "to-about").dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, ...init }),
+    );
+    await app.flush();
+
+    expect(app.snapshot().route?.name).toBe("home");
+  });
+
+  it("ignores <Link> click when target is _blank or onClick calls preventDefault()", async () => {
+    const HomePage = component("HomePage", {
+      view: () => (
+        <div>
+          <Link data-testid="blank" target="_blank" to={appRoutes.about()}>
+            Blank
+          </Link>
+          <Link
+            data-testid="prevented"
+            onClick={(e) => e.preventDefault()}
+            to={appRoutes.about()}
+          >
+            Prevented
+          </Link>
+        </div>
+      ),
+    });
+    const AboutPage = component("AboutPage", {
+      view: () => <div />,
+    });
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
+      about: route("/about", { component: AboutPage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    anchor(app, "blank").click();
+    anchor(app, "prevented").click();
+    await app.flush();
+
+    expect(app.snapshot().route?.name).toBe("home");
+  });
+
+  it("navigates with replace when <Link replace> is clicked", async () => {
+    const HomePage = component("HomePage", {
+      view: () => (
+        <Link data-testid="to-about" replace to={appRoutes.about()}>
+          About
+        </Link>
+      ),
+    });
+    const AboutPage = component("AboutPage", {
+      view: () => <div data-testid="page">About</div>,
+    });
+    const appRoutes = routes({
+      home: route("/", { component: HomePage }),
+      about: route("/about", { component: AboutPage }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    anchor(app, "to-about").click();
+    await app.flush();
+
+    expect(textOf(app, "page")).toBe("About");
+    expect(app.snapshot().route?.name).toBe("about");
+  });
+
+  function trackApp(app: MountedApp): MountedApp {
+    mountedApps.push(app);
+    return app;
+  }
+
+  function trackStore<S extends StoreInstance<any, any, any>>(s: S): S {
+    activeStores.push(s);
+    return s;
+  }
+
+  function anchor(app: MountedApp, testId: string): HTMLAnchorElement {
+    return app.container.querySelector(`[data-testid="${testId}"]`) as HTMLAnchorElement;
+  }
+
+  function textOf(app: MountedApp, testId: string): string | null | undefined {
+    return app.container.querySelector(`[data-testid="${testId}"]`)?.textContent;
+  }
 });
