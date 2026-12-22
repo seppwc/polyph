@@ -125,6 +125,7 @@ export interface MountedApp {
   verify(): VerifyResult;
   snapshot(): AppSnapshot;
   introspect(): AppIntrospection;
+  send(event: string, payload?: unknown): boolean;
   log(): ReadonlyArray<AppTraceEvent>;
   replay(events: ReadonlyArray<AppTraceEvent>): void;
 }
@@ -196,27 +197,6 @@ export function mount(
 
   const domTracker = new DomWriteTracker(container);
 
-  const verify = (): VerifyResult => {
-    if (unmounted) {
-      throw new Error("POLYPH_VERIFY: Cannot verify an unmounted app.");
-    }
-    return verifier.verify(
-      container,
-      registryState.components,
-      registryState.eachRecords,
-    );
-  };
-
-  let unregisterVerifyHook: (() => void) | undefined;
-  if (options.verify) {
-    verify();
-    unregisterVerifyHook = registerPostFlush(() => {
-      if (!unmounted) {
-        verify();
-      }
-    });
-  }
-
   const buildSnapshot = (): AppSnapshot => {
     const list = Array.from(registryState.components).map((c) =>
       toSerializable(c.snapshot()),
@@ -244,6 +224,46 @@ export function mount(
       route: activeRouter ? toSerializable(activeRouter.store.ctx) : null,
     };
   };
+
+  const verify = (): VerifyResult => {
+    if (unmounted) {
+      throw new Error("POLYPH_VERIFY: Cannot verify an unmounted app.");
+    }
+    const result = verifier.verify(
+      container,
+      registryState.components,
+      registryState.eachRecords,
+    );
+    const hasContracts = Array.from(registryState.components).some(
+      (c) => c.contract?.never && c.contract.never.length > 0,
+    );
+    if (hasContracts) {
+      const snap = buildSnapshot();
+      for (const comp of registryState.components) {
+        const neverList = comp.contract?.never;
+        if (!neverList) continue;
+        for (let i = 0; i < neverList.length; i += 1) {
+          const pred = neverList[i]!;
+          if (pred(snap)) {
+            throw new Error(
+              `POLYPH_CONTRACT: Component "${comp.name}" violated contract.never[${i}].`,
+            );
+          }
+        }
+      }
+    }
+    return result;
+  };
+
+  let unregisterVerifyHook: (() => void) | undefined;
+  if (options.verify) {
+    verify();
+    unregisterVerifyHook = registerPostFlush(() => {
+      if (!unmounted) {
+        verify();
+      }
+    });
+  }
 
   const buildIntrospection = (): AppIntrospection => {
     const snap = buildSnapshot();
@@ -368,6 +388,12 @@ export function mount(
     verify,
     snapshot: buildSnapshot,
     introspect: buildIntrospection,
+    send(event, payload) {
+      const root = registryState.components.values().next().value as
+        | { send: (e: string, p?: unknown) => boolean }
+        | undefined;
+      return root ? root.send(event, payload) : false;
+    },
     log() {
       const events: AppTraceEvent[] = [];
       const nameCounts = new Map<string, number>();

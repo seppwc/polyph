@@ -9,6 +9,7 @@ import {
   type MachineInstance,
   type StateConfig,
 } from "@polyph/machine";
+import type { ReadEndpoint, WriteEndpoint } from "@polyph/query";
 import { ScopeContext } from "../../primitives/control/scope";
 import {
   MountRegistryContext,
@@ -17,7 +18,7 @@ import {
   type EmittedRecord,
 } from "../registry/registry";
 import { createSignalMachineBridge } from "../store/signal-machine-bridge";
-import type { UsesMap } from "../store/store";
+import type { StoreInstance, UsesMap } from "../store/store";
 import {
   createReactivePropsProxy,
   parseProps,
@@ -63,6 +64,61 @@ export interface ViewContext<
   ) => void;
 }
 
+export type ExampleEndpoint =
+  | ReadEndpoint<any, any, any>
+  | WriteEndpoint<any, any, any>;
+
+export type ExampleMockValue<TArgs = any, TData = any> =
+  | TData
+  | ((args: TArgs) => TData | Promise<TData>);
+
+export type ExampleMocks = ReadonlyMap<ExampleEndpoint, ExampleMockValue>;
+
+export interface A11yExpectation {
+  readonly role?: string;
+  readonly name?: string | RegExp;
+  readonly disabled?: boolean;
+  readonly checked?: boolean | "mixed";
+  readonly expanded?: boolean;
+  readonly selected?: boolean;
+  readonly pressed?: boolean | "mixed";
+  readonly required?: boolean;
+  readonly invalid?: boolean;
+  readonly level?: number;
+  readonly exists?: boolean;
+  readonly count?: number;
+}
+
+export interface EmittedExpectation {
+  readonly event: string;
+  readonly payload?: unknown;
+}
+
+export interface ExampleExpect {
+  readonly state?: string | null;
+  readonly ctx?: Record<string, unknown>;
+  readonly emitted?: ReadonlyArray<EmittedExpectation>;
+  readonly a11y?: ReadonlyArray<A11yExpectation>;
+}
+
+export type ExampleStep =
+  | { readonly send: string; readonly payload?: unknown }
+  | { readonly click: A11yExpectation | string }
+  | { readonly input: A11yExpectation | string; readonly value: string };
+
+export interface ComponentExample<P extends PropsSchemaMap = PropsSchemaMap> {
+  readonly name?: string;
+  readonly props?: InferInputProps<P>;
+  readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
+  readonly mocks?: ExampleMocks;
+  readonly steps?: ReadonlyArray<ExampleStep>;
+  readonly expect: ExampleExpect;
+}
+
+export interface ComponentContract<Snap = any> {
+  readonly never?: ReadonlyArray<(snap: Snap) => boolean>;
+}
+
 export interface StatefulComponentDef<
   P extends PropsSchemaMap,
   Ctx extends Record<string, unknown>,
@@ -86,6 +142,8 @@ export interface StatefulComponentDef<
       U
     >,
   ) => JSX.Element;
+  readonly examples?: ReadonlyArray<ComponentExample<P>>;
+  readonly contract?: ComponentContract;
 }
 
 export interface StatelessComponentDef<
@@ -100,12 +158,17 @@ export interface StatelessComponentDef<
   readonly view: (
     vc: ViewContext<P, Record<string, never>, never, never, U>,
   ) => JSX.Element;
+  readonly examples?: ReadonlyArray<ComponentExample<P>>;
+  readonly contract?: ComponentContract;
 }
 
 export type PolyphComponent<P extends PropsSchemaMap = PropsSchemaMap> = ((
   props: InferInputProps<P>,
 ) => JSX.Element) & {
   readonly displayName: string;
+  readonly examples?: ReadonlyArray<ComponentExample<P>>;
+  readonly contract?: ComponentContract;
+  readonly stateEvents?: ReadonlyArray<string>;
 };
 
 export function component<
@@ -229,6 +292,7 @@ export function component<
           emitted: emittedLog.slice(),
         }),
         bindings: getBindings,
+        contract: def.contract,
         trace: () => m.trace(),
         isDisposed: () => disposed,
         send: (event, payload) => m.send(event, payload),
@@ -282,6 +346,7 @@ export function component<
         emitted: emittedLog.slice(),
       }),
       bindings: getBindings,
+      contract: def.contract,
       trace: () => [],
       isDisposed: () => disposed,
       send: () => false,
@@ -322,6 +387,26 @@ export function component<
     });
   };
 
+  const stateEventSet = new Set<string>();
+  if (def.states) {
+    for (const stateConfig of Object.values(def.states)) {
+      if (stateConfig && typeof stateConfig === "object" && "on" in stateConfig && stateConfig.on) {
+        for (const ev of Object.keys(stateConfig.on)) {
+          stateEventSet.add(ev);
+        }
+      }
+    }
+  }
+
   ComponentFn.displayName = name;
+  if (def.examples !== undefined) {
+    (ComponentFn as { examples?: ReadonlyArray<ComponentExample<P>> }).examples = def.examples;
+  }
+  if (def.contract !== undefined) {
+    (ComponentFn as { contract?: ComponentContract }).contract = def.contract;
+  }
+  if (stateEventSet.size > 0) {
+    (ComponentFn as { stateEvents?: ReadonlyArray<string> }).stateEvents = Array.from(stateEventSet);
+  }
   return ComponentFn as PolyphComponent<P>;
 }

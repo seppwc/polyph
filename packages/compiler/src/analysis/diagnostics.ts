@@ -5,6 +5,10 @@ import {
   type CollectedRouteTable,
 } from "./route-ast";
 import { apiQueryRules } from "./rules/api-query-rules";
+import {
+  exampleMocksRule,
+  queryStatusCoverageRule,
+} from "./rules/example-rules";
 import { reactHabitsRule } from "./rules/habits/react-habit-rules";
 import { xstateHabitsRule } from "./rules/habits/xstate-habit-rules";
 import { machineRules } from "./rules/machine-rules";
@@ -27,9 +31,15 @@ export const defaultDiagnosticRules: ReadonlyArray<DiagnosticRule> = [
   ...machineRules,
   ...queryStateBoundaryRules,
   ...apiQueryRules,
+  exampleMocksRule,
   ...viewRules,
   ...routeTableRules,
   ...typedNavigationRules,
+];
+
+export const strictDiagnosticRules: ReadonlyArray<DiagnosticRule> = [
+  ...defaultDiagnosticRules,
+  queryStatusCoverageRule,
 ];
 
 interface AnalysisIndex {

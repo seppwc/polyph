@@ -15,6 +15,10 @@ export interface ComponentBindingsInfo {
   readonly states: ReadonlyArray<string>;
 }
 
+export interface ComponentContractLike {
+  readonly never?: ReadonlyArray<(snap: any) => boolean>;
+}
+
 export interface ComponentRuntimeRecord {
   readonly id?: string;
   readonly parentId?: string | null;
@@ -26,6 +30,7 @@ export interface ComponentRuntimeRecord {
     readonly emitted: ReadonlyArray<EmittedRecord>;
   };
   readonly bindings?: () => ComponentBindingsInfo;
+  readonly contract?: ComponentContractLike;
   readonly trace: () => ReadonlyArray<TraceEvent<any, any>>;
   readonly isDisposed: () => boolean;
   readonly send: (event: string, payload?: unknown) => boolean;

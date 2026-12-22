@@ -3,6 +3,7 @@ export const version = "0.1.0";
 export {
   collectDiagnostics,
   defaultDiagnosticRules,
+  strictDiagnosticRules,
 } from "./analysis/diagnostics";
 export {
   clearCompilerCache,

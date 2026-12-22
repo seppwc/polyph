@@ -4,11 +4,11 @@ This guide sets up a Polyph project with `polyph`, `@polyph/compiler`, and Vite.
 
 ## Install Packages
 
-Install the runtime and compiler packages in your project.
+Install the runtime, compiler, and CLI packages in your project.
 
 ```bash
 pnpm add polyph
-pnpm add -D @polyph/compiler vite
+pnpm add -D @polyph/cli @polyph/compiler vite
 ```
 
 ## Configure Vite
@@ -52,15 +52,27 @@ export const Counter = component("Counter", {
   view: ({ ctx, on }) => (
     <button onClick={on("inc")}>Count: {ctx.count}</button>
   ),
+  examples: [
+    {
+      name: "increments count on click",
+      steps: [{ click: { role: "button", name: "Count: 0" } }],
+      expect: {
+        state: "ready",
+        ctx: { count: 1 },
+        a11y: [{ role: "button", name: "Count: 1" }],
+      },
+    },
+  ],
 });
 ```
 
-## Run the Compiler Check
+## Run Compiler Checks and Tests
 
-Run `polyph check` from your terminal to validate all `*.polyph.tsx` files.
+Run `polyph check` and `polyph test` from your terminal to validate `*.polyph.tsx` files and execute co-located `examples`.
 
 ```bash
-pnpm exec polyph check src/
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/ --json
 ```
 
 ## Next Steps

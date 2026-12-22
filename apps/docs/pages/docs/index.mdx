@@ -18,7 +18,7 @@ Polyph is a TypeScript frontend framework built for AI to write and for humans t
 - **One way to do each thing:** Polyph removes redundant patterns so generated code stays uniform and predictable.
 - **Compile-time guardrails:** `@polyph/compiler` catches React habits, XState v4 habits, direct state mutations, missing error handlers, and impure views before runtime.
 - **Self-healing diagnostics:** Every `POLYPHxxx` error emits a `why` explanation and a machine-readable `fix` payload so coding agents recover in one pass.
-- **Deterministic runtime:** Finite statecharts, serializable `ctx`, microtask-batched DOM updates, and `snapshot()` / `log()` make every bug reproducible.
+- **Deterministic runtime:** Finite statecharts, serializable `ctx`, `snapshot()`, `log()`, `replay()`, and `polyph test` fuzzing make every bug reproducible.
 
 ## Explore the Documentation
 
@@ -28,4 +28,4 @@ Polyph is a TypeScript frontend framework built for AI to write and for humans t
 - [Stores (`/docs/stores`)](/docs/stores) — App-scoped state machines, persistence, `uses`, and `<Scope>`.
 - [Router (`/docs/router`)](/docs/router) — Typed `routes()`, required `notFound`, `<Link>`, and navigation rules.
 - [Compiler (`/docs/compiler`)](/docs/compiler) — Vite plugin, structured diagnostics, and the `POLYPHxxx` rule reference.
-- [CLI (`/docs/cli`)](/docs/cli) — Terminal and CI checks with `polyph check`.
+- [CLI (`/docs/cli`)](/docs/cli) — Terminal and CI verification with `polyph check` and `polyph test` (`examples`, endpoint `mocks`, and `contract.never` fuzzing).

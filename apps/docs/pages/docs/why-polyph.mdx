@@ -33,3 +33,5 @@ Every `POLYPHxxx` diagnostic includes `why`, `docRef`, and a structured `fix` ob
 ### 3. Deterministic Testing and Replay
 
 Because `ctx` is plain serializable data and transitions are explicit events, `mount()` gives you `snapshot()`, `log()`, and `verify()` out of the box. You can inspect exact component states and trace every transition in headless tests.
+
+Use [`polyph test`](/docs/cli#test-components-polyph-test) to run co-located `examples`, validate endpoint-keyed `mocks` (`POLYPH550`), enforce query-status coverage (`POLYPH540`), and fuzz `contract.never` invariants with minimal counterexample output.

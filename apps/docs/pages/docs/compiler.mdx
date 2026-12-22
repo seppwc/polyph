@@ -58,6 +58,8 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 | `POLYPH410` | `invoke` block missing required `onError` transition |
 | `POLYPH510` | Incomplete `query(...).match(...)` handlers |
 | `POLYPH511` | `defineApi.write` endpoint passed to `query(...)` |
+| `POLYPH540` | Missing query-status example coverage (`ready` / `error`) in `polyph test` or `polyph check --strict` |
+| `POLYPH550` | Object literal or string key used in example `mocks` |
 | `POLYPH560` | React or XState habit detected (hooks, `setState`, async JSX handlers, `.map()` JSX, `cond`, `services`, `actions`, `target`, `context`) |
 | `POLYPH610` | `<Each>` missing required `key` prop |
 | `POLYPH710` | Store mirrors query results |
@@ -73,4 +75,9 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 - **Array `.map()` returning JSX:** Replace `.map(...)` in `view` with `<Each items={...} key={...}>`.
 - **XState v4/v5 habits:** `createMachine(...)`, `assign(...)` helper calls, `cond`, `services`, `actions`, `target`, and `context`.
 
-For terminal and CI usage, see [CLI (`/docs/cli`)](/docs/cli).
+## Example & Coverage Rules (`POLYPH540`, `POLYPH550`)
+
+- **`POLYPH550` (always enforced):** Rejects object literals and raw string keys in component `examples` `mocks`. Use `new Map([[endpointRef, mockValue]])` so mocks stay bound to [`defineApi`](/docs/core/query) schemas.
+- **`POLYPH540` (`polyph check --strict` and `polyph test`):** Checks that every `query(endpoint, ...)` in a component has `examples` covering both `ready` and `error` outcomes. Iterative `vite dev` builds do not block on `POLYPH540`.
+
+For terminal and CI usage, see [CLI (`/docs/cli`)](/docs/cli) and [Why Polyph (`/docs/why-polyph`)](/docs/why-polyph).

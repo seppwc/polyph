@@ -1,0 +1,25 @@
+# Testing
+
+Polyph moves component verification into the [component definition](/docs/core/components).
+Instead of writing separate render-and-mock test files, you declare `examples` and `contract` rules directly on the component.
+
+Run all checks with [`polyph test`](/docs/cli#test-components-polyph-test).
+
+## Examples vs. Contract
+
+`examples` and `contract` serve different roles:
+
+| Feature | What It Checks | How `polyph test` Runs It |
+| --- | --- | --- |
+| [`examples`](/docs/testing/examples) | Specific scenarios (`props`, `mocks`, `steps`, `expect`) | Mounts the component, runs each step, and checks `state`, `ctx`, `emitted`, and `a11y`. |
+| [`contract`](/docs/testing/contract) | Universal state invariants (`contract.never`) | Fuzzes randomized `stateEvents` sequences and shrinks any failing sequence. |
+
+## Benefits Over Traditional Unit Tests
+
+- **Compiler-enforced coverage (`POLYPH540`):** `polyph test` and `polyph check --strict` fail if `examples` miss `loading`, `error`, or `ready` query states.
+- **Endpoint-keyed mocks (`POLYPH550`):** `mocks` use a `Map` keyed by [`defineApi`](/docs/core/query) references, not string URLs. Every mock value is validated against `endpoint.returns`.
+- **No test setup boilerplate:** You do not write `render()`, provider wrappers, or manual DOM cleanup per test file.
+- **Closed, non-brittle assertions:** `expect` checks `state`, `ctx`, `emitted`, and `a11y` roles/names—never CSS classes or internal DOM markup.
+- **Automatic invariant fuzzing:** `contract.never` tests state transitions you did not think to write by hand.
+
+> Use traditional unit tests for pure TypeScript utilities and browser E2E tests for multi-page flows. Use `examples` and `contract` for component state and UI behavior.

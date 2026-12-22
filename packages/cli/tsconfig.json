@@ -1,0 +1,9 @@
+{
+  "extends": "@polyph/typescript-config/library.json",
+  "compilerOptions": {
+    "lib": ["es2022", "dom"],
+    "moduleResolution": "bundler"
+  },
+  "include": ["src"],
+  "exclude": ["dist", "build", "node_modules"]
+}

@@ -2,8 +2,8 @@
 <path d="M108 300.461C125.988 314.593 147.043 325 170 330.518V173C170 152.013 187.013 135 208 135C228.987 135 246 152.013 246 173C246 193.987 228.987 211 208 211C195.204 211 183.886 204.676 177 194.983V268.102C186.76 271.281 197.179 273 208 273C263.228 273 308 228.228 308 173C308 117.772 263.228 73 208 73C153.105 73 108.541 117.232 108.005 172H108V300.461Z" fill="url(#paint0_linear_301_2)"/>
 <defs>
 <linearGradient id="paint0_linear_301_2" x1="132.5" y1="63" x2="295" y2="360.5" gradientUnits="userSpaceOnUse">
-<stop stopColor="#FFEC43"/>
-<stop offset="1" stopColor="#FFA132"/>
+<stop stop-color="#FFEC43"/>
+<stop offset="1" stop-color="#FFA132"/>
 </linearGradient>
 </defs>
 </svg>

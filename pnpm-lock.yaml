@@ -67,6 +67,37 @@ importers:
         specifier: ^4.9.5
         version: 4.9.5
 
+  packages/cli:
+    dependencies:
+      '@polyph/compiler':
+        specifier: workspace:*
+        version: link:../compiler
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      polyph:
+        specifier: workspace:*
+        version: link:../core
+      vite:
+        specifier: ^5.4.21
+        version: 5.4.21(@types/node@20.19.43)
+    devDependencies:
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      unbuild:
+        specifier: ^2.0.0
+        version: 2.0.0(typescript@5.9.3)
+
   packages/compiler:
     dependencies:
       '@babel/core':

@@ -1,0 +1,82 @@
+export const version = "0.1.0";
+
+export { DomStepper } from "./adapters/dom-stepper";
+export { HappyDomEnvironment } from "./adapters/happy-dom-env";
+export { MockedRuntimeFactory } from "./adapters/mocked-runtime";
+export {
+  collectPolyphFiles,
+  DEFAULT_FS_PORT,
+  IGNORED_DIRS,
+  NodeFileSystemPort,
+  PolyphFileCollector,
+} from "./adapters/node-fs";
+export { ViteModuleLoader } from "./adapters/vite-module-loader";
+export {
+  ExampleRunner,
+  type TestableComponent,
+} from "./application/example-runner";
+export { FuzzSequenceRunnerFactory } from "./application/fuzz-sequence-runner";
+export {
+  PolyphTestRunner,
+  runPolyphTests,
+  type PolyphTestRunnerDeps,
+  type RunTestsOptions,
+} from "./application/polyph-test-runner";
+export {
+  CheckCommand,
+  getUsageText,
+  PolyphCli,
+  runCli,
+  TestCommand,
+  TestReportFormatter,
+  type CliCommand,
+  type CliRuntime,
+} from "./commands";
+export { QueryCoverageTracker } from "./domain/coverage";
+export {
+  A11yExpectationRule,
+  ContextExpectationRule,
+  EmittedExpectationRule,
+  evaluateExpectations,
+  ExpectationEvaluator,
+  flattenA11yTree,
+  matchesA11yNode,
+  matchesAccessibleName,
+  StateExpectationRule,
+  validateExpectVocabulary,
+  type ExpectationRule,
+} from "./domain/expectations";
+export {
+  ContractFuzzer,
+  createPrng,
+  findContractViolation,
+  fuzzComponentContract,
+  shrinkCounterexample,
+} from "./domain/fuzzer";
+export {
+  MockPolicy,
+  MockValidationError,
+  validateExampleMocks,
+} from "./domain/mock-policy";
+export type {
+  DomEnvironmentPort,
+  DomStepperPort,
+  FileSystemEntry,
+  FileSystemPort,
+  MockedRuntimeHandle,
+  MockRuntimeFactoryPort,
+  PolyphModuleLoader,
+} from "./domain/ports";
+export type {
+  FailingExpectation,
+  FailingExpectationKind,
+  FuzzableComponent,
+  FuzzOptions,
+  FuzzResult,
+  FuzzStep,
+  PolyphTestReport,
+  PolyphTestSummary,
+  SequenceOutcome,
+  SequenceRunner,
+  TestCaseResult,
+} from "./domain/types";

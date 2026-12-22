@@ -1,0 +1,77 @@
+# Examples
+
+`examples` define concrete, executable scenarios directly on a [`component`](/docs/core/components).
+Each example mounts the component with optional `props`, `stores`, and `mocks`, runs user `steps`, and verifies the `expect` block.
+
+## Example Shape
+
+```tsx
+export const TodoPanel = component("TodoPanel", {
+  // ...state machine and render...
+  examples: [
+    {
+      name: "renders loaded todos and increments count",
+      props: { onSaved: () => {} },
+      mocks: new Map([[listTodos, [{ id: "1", title: "Write tests" }]]]),
+      steps: [{ click: { role: "button", name: "Add" } }],
+      expect: {
+        state: "active",
+        ctx: { count: 1 },
+        emitted: [{ event: "onSaved", payload: { count: 1 } }],
+        a11y: [{ role: "button", name: "Add", disabled: false }],
+      },
+    },
+  ],
+});
+```
+
+## Fields
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `name` | `string` | Optional label shown in `polyph test` output. |
+| `props` | `InferInputProps<P>` | Input props passed to the mounted component. |
+| `stores` | `ReadonlyArray<StoreInstance>` | Optional store instances bound for the scenario. |
+| `mocks` | `ReadonlyMap<ExampleEndpoint, ExampleMockValue>` | Endpoint-keyed mock values or `Error` instances. |
+| `steps` | `ReadonlyArray<ExampleStep>` | Ordered interactions executed before checking `expect`. |
+| `expect` | `ExampleExpect` | Required assertions checked after all steps finish. |
+
+## Endpoint-Keyed `mocks` (`POLYPH550`)
+
+`mocks` must be a `new Map([...])` keyed by [`defineApi`](/docs/core/query) references, never an object literal or string key (`POLYPH550`).
+
+- Pass a value matching `endpoint.returns` to simulate a `ready` response.
+- Pass `new Error("...")` to simulate an `error` response.
+- Omit the endpoint or pass a pending/deferred promise (or rely on unresolved query state) when testing `loading` states.
+
+`polyph test` validates each mock return value against `endpoint.returns` at runtime.
+
+## Interactive `steps`
+
+Each step in `steps` runs sequentially against the mounted DOM or state machine:
+
+```tsx
+steps: [
+  { send: "inc", payload: { by: 1 } },
+  { click: { role: "button", name: "Save" } },
+  { input: { role: "textbox", name: "Title" }, value: "Ship docs" },
+]
+```
+
+- **`send`:** Dispatches a state-machine event directly (`{ send: "eventName", payload?: unknown }`).
+- **`click`:** Clicks the element matching an `A11yExpectation` or accessible name string.
+- **`input`:** Sets the input value on the matching element and dispatches input events.
+
+## Closed `expect` Assertions
+
+`expect` uses a closed vocabulary so tests stay decoupled from CSS classes and DOM structure:
+
+- **`state`:** Expected current machine state name (or `null` for stateless components).
+- **`ctx`:** Partial context object matched against `snap.ctx`.
+- **`emitted`:** Array of `{ event, payload? }` entries emitted to prop callbacks.
+- **`a11y`:** Array of accessibility tree assertions: `role`, `name`, `disabled`, `checked`, `expanded`, `selected`, `pressed`, `required`, `invalid`, `level`, `exists`, and `count`.
+
+## Query-Status Coverage (`POLYPH540`)
+
+When a component uses `query(...)` and reads its status (`loading`, `error`, or `ready`), `@polyph/compiler` checks that `examples` exercise every handled status.
+Run `polyph check --strict` or `polyph test` to enforce `POLYPH540`.

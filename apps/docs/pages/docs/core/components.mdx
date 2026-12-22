@@ -115,5 +115,43 @@ app.unmount();
 ```
 
 - `app.flush()` waits for the pending microtask DOM update batch to complete.
-- Set `verify: true` in development or tests to run `POLYPH_VERIFY` checks after every flush.
+- Set `verify: true` in development or tests to run `POLYPH_VERIFY` and `contract.never` checks after every flush.
 - `POLYPH_VERIFY` checks that `<Each>` keys are unique and all expected DOM nodes remain connected in order.
+
+## Component `examples` and `contract`
+
+Components can co-locate `examples` and `contract` invariants in `component(name, def)` for [`polyph test`](/docs/cli#test-components-polyph-test). Co-locating behavior specs keeps context in one file so AI coding agents and reviewers verify state, accessibility, and invariants without external test boilerplate (see [Why Polyph](/docs/why-polyph)).
+
+```tsx
+export const Counter = component("Counter", {
+  initial: "idle",
+  ctx: { count: 0 },
+  states: {
+    idle: {
+      on: {
+        inc: { assign: (ctx) => ({ count: ctx.count + 1 }) },
+      },
+    },
+  },
+  contract: {
+    never: [(snap) => Number(snap.ctx.count) < 0],
+  },
+  view: ({ ctx, on }) => <button onClick={on("inc")}>{ctx.count}</button>,
+  examples: [
+    {
+      name: "increments count",
+      steps: [{ send: "inc" }],
+      expect: {
+        state: "idle",
+        ctx: { count: 1 },
+        a11y: [{ role: "button", name: "1" }],
+      },
+    },
+  ],
+});
+```
+
+- `mocks`: Pass a `Map` keyed by [`defineApi`](/docs/core/query) endpoint references, never raw URL strings (`POLYPH550`). Mock values validate against `endpoint.returns`.
+- `expect`: Closed vocabulary supporting `state`, `ctx`, `emitted`, and `a11y`.
+- `contract.never`: Array of `(snap) => boolean` predicates checked during `verify()` and state-machine event fuzzing in [`polyph test`](/docs/cli).
+

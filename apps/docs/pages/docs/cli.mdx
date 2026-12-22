@@ -1,33 +1,219 @@
-# CLI (`polyph`)
+# CLI (`@polyph/cli`)
 
-`@polyph/compiler` ships the `polyph` CLI for validating `*.polyph.tsx` files from the terminal and CI pipelines.
+`@polyph/cli` provides the `polyph` CLI for static compiler checks (`polyph check`) and automated component verification (`polyph test`) on `*.polyph.tsx` files.
+
+## Install
+
+Install `@polyph/cli` as a dev dependency or globally:
+
+```bash
+pnpm add -D @polyph/cli
+# or
+npm install -g @polyph/cli
+```
+
+## Why `polyph` CLI Works Well for AI Coding
+
+AI coding agents struggle when testing requires separate test files, custom DOM mocks, and unstructured terminal logs. `@polyph/cli` solves this with one closed verification loop. See [Why Polyph](/docs/why-polyph) for the full design rationale.
+
+- **Co-located specs reduce context drift:** Agents write `examples` and `contract.never` inside [component definitions](/docs/core/components), not in distant test files.
+- **Closed `expect` vocabulary prevents brittle tests:** Assertions only accept `state`, `ctx`, `emitted`, and `a11y`. Agents cannot couple tests to CSS classes or internal DOM markup.
+- **Endpoint-keyed mocks prevent stale fakes:** `mocks` use a `Map` keyed by [`defineApi`](/docs/core/query) references (`POLYPH550`). Every mock validates against `endpoint.returns` at runtime.
+- **Forced async coverage (`POLYPH540`):** `polyph test` and `polyph check --strict` verify that examples exercise `loading`, `error`, and `ready` query states.
+- **Automatic invariant fuzzing:** `contract.never` predicates run against randomized state-machine event sequences and shrink failures to a minimal counterexample.
+- **Single-command JSON repair loop:** `--json` returns structured `POLYPHxxx` fixes, failing expectations, counterexamples, and the `eventLog` up to failure.
+
+---
 
 ## Check Files (`polyph check`)
 
-Run `polyph check` against one or more files or directories. It recursively scans for `*.polyph.tsx` files (ignoring `node_modules`, `dist`, `build`, `.git`, and `.next`).
+Run `polyph check` on one or more files or directories. The command scans recursively for `*.polyph.tsx` files and skips `node_modules`, `dist`, `build`, `.git`, and `.next`.
 
 ```bash
 polyph check src/
-polyph check src/Counter.polyph.tsx
+polyph check src/TodoPanel.polyph.tsx --strict --json
 ```
 
-## Options
+### Check Options
 
 | Flag | Description |
 | --- | --- |
-| `--json` | Emit an array of structured `PolyphDiagnostic` JSON objects to `stdout`. |
-| `--strict` | Treat warnings as errors when computing the exit code. |
-| `-h`, `--help` | Print CLI usage instructions. |
+| `--json` | Write an array of [`PolyphDiagnostic`](/docs/compiler#diagnostic-format) JSON objects to `stdout`. |
+| `--strict` | Treat warnings (including `POLYPH540` query-status coverage) as errors. |
+| `-h`, `--help` | Show CLI usage instructions. |
 
-## Exit Codes
+> Iterative `vite dev` builds and non-strict `polyph check` do not block on `POLYPH540`. Enforce `POLYPH540` in CI with `polyph check --strict` or `polyph test`.
 
-- `0`: All checked files passed with no errors (and no warnings when `--strict` is set).
-- `1`: One or more diagnostics failed, or the command received invalid arguments.
+---
 
-## Use in CI and Agent Loops
+## Test Components (`polyph test`)
 
-Use `--json` to feed structured diagnostics, spans, and `fix` payloads directly into automated checks or coding-agent repair loops.
+Run `polyph test` to compile `*.polyph.tsx` files, execute component `examples`, validate `mocks`, check `POLYPH540` coverage, and fuzz `contract.never` invariants.
 
 ```bash
-pnpm exec polyph check src/ --json --strict
+polyph test src/
+polyph test src/TodoPanel.polyph.tsx --json --seed 42 --fuzz-runs 40
 ```
+
+### Test Options
+
+| Flag | Description |
+| --- | --- |
+| `--json` | Write a machine-readable `PolyphTestReport` JSON object to `stdout`. |
+| `--seed <n>` | Set a deterministic integer PRNG seed for `contract.never` event fuzzing. |
+| `--fuzz-runs <n>` | Set the positive integer count of fuzz sequences per component. |
+| `-h`, `--help` | Show CLI usage instructions. |
+
+### Component `examples` and `contract` Example
+
+The following component defines endpoint-keyed `mocks` for both `ready` and `error` states, interactive `steps`, closed `expect` assertions, and a `contract.never` invariant:
+
+```tsx
+import { component, defineApi, Each, query, t } from "polyph";
+
+const Todo = t.object({ id: t.string(), title: t.string() });
+
+export const listTodos = defineApi.read({
+  args: t.object({}),
+  returns: t.array(Todo),
+  run: async () => [],
+});
+
+export const TodoPanel = component("TodoPanel", {
+  props: {
+    onSaved: t.event(t.object({ count: t.int() })),
+  },
+  initial: "idle",
+  ctx: { count: 0 },
+  states: {
+    idle: {
+      on: {
+        inc: { to: "active", assign: (ctx) => ({ count: ctx.count + 1 }) },
+      },
+    },
+    active: {
+      on: {
+        inc: { assign: (ctx) => ({ count: ctx.count + 1 }) },
+      },
+    },
+  },
+  contract: {
+    never: [(snap) => Number(snap.ctx.count) < 0],
+  },
+  view: ({ ctx, on, emit }) => {
+    const todos = query(listTodos, {});
+    return (
+      <main>
+        <h1>Todos</h1>
+        <button onClick={on("inc")}>Increment</button>
+        <button onClick={() => emit("onSaved", { count: ctx.count })}>
+          Save
+        </button>
+        {todos.match({
+          loading: () => <p>Loading</p>,
+          error: (err) => <p role="alert">{err.message}</p>,
+          ready: (items) => (
+            <ul>
+              <Each items={items} key={(item) => item.id}>
+                {(item) => <li>{item.title}</li>}
+              </Each>
+            </ul>
+          ),
+        })}
+      </main>
+    );
+  },
+  examples: [
+    {
+      name: "loads todos, increments, and emits onSaved",
+      mocks: new Map([[listTodos, [{ id: "1", title: "Ship CLI" }]]]),
+      steps: [
+        { send: "inc" },
+        { click: { role: "button", name: "Save" } },
+      ],
+      expect: {
+        state: "active",
+        ctx: { count: 1 },
+        emitted: [{ event: "onSaved", payload: { count: 1 } }],
+        a11y: [
+          { role: "heading", name: "Todos", level: 1 },
+          { role: "listitem", name: "Ship CLI" },
+        ],
+      },
+    },
+    {
+      name: "renders error alert when listTodos fails",
+      mocks: new Map([
+        [
+          listTodos,
+          () => {
+            throw new Error("Network down");
+          },
+        ],
+      ]),
+      expect: {
+        state: "idle",
+        a11y: [{ role: "alert", exists: true }],
+      },
+    },
+  ],
+});
+```
+
+### Closed `expect` Vocabulary
+
+| Key | Purpose |
+| --- | --- |
+| `state` | Assert exact root machine state name (or `null` for stateless components). |
+| `ctx` | Assert partial deep match against root machine `ctx`. |
+| `emitted` | Assert emitted child-to-parent events and optional payloads. |
+| `a11y` | Query accessibility tree nodes by `role`, `name`, `level`, `disabled`, `checked`, `exists`, or `count`. |
+
+Passing any other key in `expect` fails immediately with `kind: "expect-vocabulary"`.
+
+### Machine-Readable JSON Output (`--json`)
+
+`polyph test --json` outputs a `PolyphTestReport` object. When a contract fuzz run or example fails, the report includes the exact `failingExpectation`, minimal `counterexample`, and `eventLog`:
+
+```json
+{
+  "status": "fail",
+  "summary": { "files": 1, "total": 1, "passed": 0, "failed": 1 },
+  "results": [
+    {
+      "file": "/abs/path/to/ContractBug.polyph.tsx",
+      "component": "ContractBug",
+      "kind": "contract",
+      "name": "contract.never fuzzing",
+      "status": "fail",
+      "failingExpectation": {
+        "kind": "contract",
+        "message": "Component \"ContractBug\" violated contract.never[0] after 2 event(s).",
+        "counterexample": [
+          { "event": "unlock" },
+          { "event": "boom" }
+        ]
+      },
+      "eventLog": [
+        { "type": "transition", "from": "locked", "to": "unlocked", "event": "unlock" },
+        { "type": "transition", "from": "unlocked", "to": "unlocked", "event": "boom" }
+      ],
+      "durationMs": 14
+    }
+  ]
+}
+```
+
+---
+
+## Use in CI and Agent Repair Loops
+
+Run `polyph check --strict --json` and `polyph test --json` together in CI or coding-agent loops:
+
+```bash
+pnpm exec polyph check src/ --strict --json
+pnpm exec polyph test src/ --json
+```
+
+- Exit code `0`: All checks, examples, coverage rules, and contracts passed.
+- Exit code `1`: One or more diagnostics, examples, coverage checks, or contracts failed, or an option is invalid.

@@ -1,5 +1,9 @@
 import * as path from "node:path";
-import { collectDiagnostics } from "../analysis/diagnostics";
+import {
+  collectDiagnostics,
+  defaultDiagnosticRules,
+  strictDiagnosticRules,
+} from "../analysis/diagnostics";
 import { createSingleFileAnalysis, type PolyphAnalyzer } from "../analysis/program";
 import { toTransformDiagnostic } from "../codegen/errors";
 import { transformTsxToDom } from "../codegen/transform";
@@ -31,7 +35,10 @@ export function checkCode(
     ? options.analyzer.analyze(resolved, code, options.tsConfigPath)
     : createSingleFileAnalysis(resolved, code, options?.tsConfigPath);
 
-  let diagnostics: PolyphDiagnostic[] = collectDiagnostics(analysis);
+  let diagnostics: PolyphDiagnostic[] = collectDiagnostics(
+    analysis,
+    options?.strict ? strictDiagnosticRules : defaultDiagnosticRules,
+  );
 
   if (options?.strict) {
     diagnostics = diagnostics.map((d) =>

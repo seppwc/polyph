@@ -635,6 +635,35 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     }
   });
 
+  it("enforces contract.never at runtime via verify() and mount({ verify: true })", async () => {
+    const Guarded = component("Guarded", {
+      initial: "ok",
+      ctx: { count: 0 },
+      states: {
+        ok: {
+          on: {
+            breakIt: { assign: () => ({ count: -1 }) },
+          },
+        },
+      },
+      contract: {
+        never: [(snap) => Number(snap.ctx.count) < 0],
+      },
+      view: ({ ctx, on }) => (
+        <button data-testid="break" onClick={on("breakIt")}>
+          {ctx.count}
+        </button>
+      ),
+    });
+
+    const app = trackApp(mount(() => <Guarded />));
+    expect(app.verify().ok).toBe(true);
+
+    app.send("breakIt");
+    await app.flush();
+    expect(() => app.verify()).toThrow(/POLYPH_CONTRACT/);
+  });
+
   function trackApp(app: MountedApp): MountedApp {
     mountedApps.push(app);
     return app;

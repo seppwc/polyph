@@ -70,6 +70,15 @@ export {
 
 export {
   component,
+  type A11yExpectation,
+  type ComponentContract,
+  type ComponentExample,
+  type EmittedExpectation,
+  type ExampleEndpoint,
+  type ExampleExpect,
+  type ExampleMocks,
+  type ExampleMockValue,
+  type ExampleStep,
   type InferStores,
   type PolyphComponent,
   type StatefulComponentDef,

@@ -20,7 +20,8 @@ Polyph is a TypeScript frontend framework built for AI to write.
 | Package | Purpose |
 | --- | --- |
 | `polyph` (`packages/core`) | Component runtime, stores (`store`, `<Scope>`), fine-grained DOM renderer (`<Each>`, `<Boundary>`, `mount`), and unified exports |
-| `@polyph/compiler` | TypeScript Compiler API diagnostics (`POLYPHxxx`), JSX-to-DOM Vite plugin, and `polyph check` CLI |
+| `@polyph/cli` | `polyph` CLI for `polyph check` and `polyph test` (examples, endpoint mocks, `contract.never` fuzzing) |
+| `@polyph/compiler` | TypeScript Compiler API diagnostics (`POLYPHxxx`) and JSX-to-DOM Vite plugin |
 | `@polyph/machine` | Declarative statechart runtime (`machine`) with `ctx`, `invoke`, `after`, and `trace` |
 | `@polyph/query` | Typed API definitions (`defineApi.read`, `defineApi.write`) and query cache |
 | `@polyph/schema` | Thin schema builder (`t`) with Standard Schema v1 interop |
@@ -60,4 +61,11 @@ const app = mount(() => <Counter initialCount={1} />, { verify: true });
 pnpm test
 pnpm build
 pnpm lint
+```
+
+## CLI (`@polyph/cli`)
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/ --json
 ```

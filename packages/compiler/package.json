@@ -19,9 +19,6 @@
   "files": [
     "dist"
   ],
-  "bin": {
-    "polyph": "./dist/cli.mjs"
-  },
   "exports": {
     ".": {
       "require": {
