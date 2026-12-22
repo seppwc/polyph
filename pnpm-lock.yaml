@@ -85,6 +85,9 @@ importers:
       '@polyph/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@polyph/router':
+        specifier: workspace:*
+        version: link:../router
       '@polyph/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -112,6 +115,9 @@ importers:
       '@polyph/query':
         specifier: workspace:*
         version: link:../query
+      '@polyph/router':
+        specifier: workspace:*
+        version: link:../router
       '@polyph/schema':
         specifier: workspace:*
         version: link:../schema
@@ -207,6 +213,31 @@ importers:
       '@polyph/machine':
         specifier: workspace:*
         version: link:../machine
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      unbuild:
+        specifier: ^2.0.0
+        version: 2.0.0(typescript@5.9.3)
+
+  packages/router:
+    dependencies:
+      '@polyph/machine':
+        specifier: workspace:*
+        version: link:../machine
+      '@polyph/schema':
+        specifier: workspace:*
+        version: link:../schema
+    devDependencies:
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
       '@polyph/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config

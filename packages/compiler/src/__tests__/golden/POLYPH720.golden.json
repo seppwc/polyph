@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH720",
+    "severity": "error",
+    "file": "POLYPH720.invalid.polyph.tsx",
+    "span": {
+      "start": 363,
+      "end": 389,
+      "line": 18,
+      "column": 5
+    },
+    "message": "Route guard redirect loop detected: a -> b -> a.",
+    "why": "Route guards must not form redirect cycles, which cause infinite navigation loops.",
+    "fix": {
+      "description": "Break the guard redirect cycle so at least one target route allows navigation.",
+      "replacement": "true",
+      "target": "guard: () => appRoutes.b()"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

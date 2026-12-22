@@ -21,6 +21,7 @@ import {
   type StandardSchemaV1,
 } from "@polyph/schema";
 import type { EachVerifyRecord } from "../primitives/each";
+import type { RouterInstance } from "@polyph/router";
 import { scheduleUpdate } from "./scheduler";
 import {
   ScopeContext,
@@ -99,6 +100,7 @@ export interface MountRegistry {
   registerComponent(record: ComponentRuntimeRecord): () => void;
   registerEach?(record: EachVerifyRecord): () => void;
   registerStore?(store: StoreInstance<any, any, any>): () => void;
+  registerRouter?(router: RouterInstance): () => void;
   nav?: MachineNav;
 }
 

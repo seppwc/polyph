@@ -8,6 +8,7 @@ import {
   isApiEndpointNode,
   isAssignmentOperator,
   isInsideDefineApiRun,
+  isInsideEnterOrInvokeCallback,
   isInsideInvokeSrc,
   isInsideJsxExpressionWithoutFunction,
   isInsideMachineDefinition,
@@ -77,24 +78,45 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
 
     if (
       ts.isPropertyAccessExpression(callee) &&
-      ts.isIdentifier(callee.expression) &&
-      callee.expression.text === "nav" &&
       callee.name.text === "go" &&
-      isInsideViewCallback(node)
+      ((ts.isIdentifier(callee.expression) && callee.expression.text === "nav") ||
+        (ts.isPropertyAccessExpression(callee.expression) &&
+          callee.expression.name.text === "nav"))
     ) {
-      ctx.report(node, {
-        code: "POLYPH402",
-        severity: "error",
-        message: '"nav.go()" cannot be called inside view.',
-        why: "view must be pure; navigation side effects belong in machine enter or invoke transitions, or declarative <Link>.",
-        fix: {
-          description:
-            "Move nav.go() into a state enter/invoke callback or use <Link to={...} />.",
-          replacement: "<Link to={...} />",
-          target: node.getText(ctx.sourceFile),
-        },
-      });
-      return;
+      if (isInsideViewCallback(node)) {
+        ctx.report(node, {
+          code: "POLYPH402",
+          severity: "error",
+          message: '"nav.go()" cannot be called inside view.',
+          why: "view must be pure; navigation side effects belong in machine enter or invoke transitions, or declarative <Link>.",
+          fix: {
+            description:
+              "Move nav.go() into a state enter/invoke callback or use <Link to={...} />.",
+            replacement: "<Link to={...} />",
+            target: node.getText(ctx.sourceFile),
+          },
+        });
+        return;
+      }
+      if (
+        isInsideMachineDefinition(node) &&
+        !isInsideEnterOrInvokeCallback(node)
+      ) {
+        ctx.report(node, {
+          code: "POLYPH402",
+          severity: "error",
+          message:
+            '"nav.go()" can only be called inside state "enter" or "invoke" callbacks.',
+          why: "Navigation side effects are restricted to enter and invoke (src, onDone, onError) so transitions stay predictable.",
+          fix: {
+            description:
+              "Move nav.go() into a state enter or invoke callback.",
+            replacement: "enter: (_, env) => env.nav.go(...)",
+            target: node.getText(ctx.sourceFile),
+          },
+        });
+        return;
+      }
     }
 
     if (isInsideViewBodyWithoutHandler(node)) {

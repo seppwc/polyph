@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH730",
+    "severity": "error",
+    "file": "POLYPH730.invalid.polyph.tsx",
+    "span": {
+      "start": 163,
+      "end": 211,
+      "line": 7,
+      "column": 33
+    },
+    "message": "routes() definition is missing required \"notFound\" route.",
+    "why": "Every route table must define a fallback notFound route.",
+    "fix": {
+      "description": "Add notFound: route('*', { component: NotFoundPage }).",
+      "replacement": "notFound: route(\"*\", { component: NotFoundPage })",
+      "target": "{\n  home: route(\"/\", { component: HomePage }),\n}"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

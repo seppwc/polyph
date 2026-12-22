@@ -59,6 +59,7 @@
   "dependencies": {
     "@polyph/machine": "workspace:*",
     "@polyph/query": "workspace:*",
+    "@polyph/router": "workspace:*",
     "@polyph/schema": "workspace:*",
     "dom-expressions": "^0.40.15",
     "solid-js": "^1.9.21"

@@ -164,6 +164,29 @@ export function isInsideInvokeSrc(node: ts.Node): boolean {
   return false;
 }
 
+export function isInsideEnterOrInvokeCallback(node: ts.Node): boolean {
+  let current: ts.Node | undefined = node.parent;
+  while (current) {
+    if (ts.isPropertyAssignment(current) || ts.isMethodDeclaration(current)) {
+      const propName = getPropertyNameText(current.name);
+      if (propName === "enter" && isInsideMachineDefinition(current)) {
+        return true;
+      }
+      if (
+        (propName === "src" || propName === "onDone" || propName === "onError") &&
+        ts.isObjectLiteralExpression(current.parent) &&
+        ts.isPropertyAssignment(current.parent.parent) &&
+        getPropertyNameText(current.parent.parent.name) === "invoke" &&
+        isInsideMachineDefinition(current.parent.parent)
+      ) {
+        return true;
+      }
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
 export function getEnclosingMachineBuilderName(
   obj: ts.ObjectLiteralExpression,
 ): string | undefined {

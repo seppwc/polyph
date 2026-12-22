@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { checkCode } from "../core/compile";
 
 const RULES = [
+  "POLYPH310",
   "POLYPH402",
   "POLYPH404",
   "POLYPH405",
@@ -15,6 +16,8 @@ const RULES = [
   "POLYPH560",
   "POLYPH610",
   "POLYPH710",
+  "POLYPH720",
+  "POLYPH730",
 ] as const;
 
 const GOLDEN_DIR = path.resolve(import.meta.dirname, "golden");

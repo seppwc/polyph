@@ -77,6 +77,45 @@ export {
 
 export { Each, type EachKey, type EachProps } from "./primitives/each";
 export { Boundary, type BoundaryProps } from "./primitives/boundary";
+export { Link, type LinkProps } from "./primitives/link";
+export { Outlet, type OutletProps } from "./primitives/outlet";
+export {
+  Router,
+  useRoute,
+  useRouter,
+  type RouterContextValue,
+  type RouterProps,
+} from "./primitives/router";
+export {
+  createBrowserHistory,
+  createMemoryHistory,
+  createRouter,
+  isRouteRef,
+  route,
+  routes,
+  type BuildRouteHelper,
+  type MatchedRouteNode,
+  type NavigateOptions,
+  type RouteChildren,
+  type RouteComponent,
+  type RouteConfig,
+  type RouteDefinition,
+  type RouteGuard,
+  type RouteGuardContext,
+  type RouteGuardResult,
+  type RouteHelperFn,
+  type RouteMatch,
+  type RouteRef,
+  type RouterHistory,
+  type RouterInstance,
+  type RouterOptions,
+  type RouterStoreCtx,
+  type RouterStoreEvent,
+  type RouterStoreInstance,
+  type RouterStoreState,
+  type RouteTable,
+  type RouteTableInput,
+} from "@polyph/router";
 export {
   mount,
   type AppSnapshot,

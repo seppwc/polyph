@@ -1,0 +1,78 @@
+[
+  {
+    "code": "POLYPH310",
+    "severity": "error",
+    "file": "POLYPH310.invalid.polyph.tsx",
+    "span": {
+      "start": 143,
+      "end": 155,
+      "line": 6,
+      "column": 16
+    },
+    "message": "Raw URL string in <Link to=\"...\"> is forbidden; use a typed route helper.",
+    "why": "Polyph forbids stringly-typed URLs so broken links and missing params fail at compile time.",
+    "fix": {
+      "description": "Replace the raw URL string with a routes() helper call.",
+      "replacement": "{appRoutes.home()}",
+      "target": "\"/users/ada\""
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  },
+  {
+    "code": "POLYPH310",
+    "severity": "error",
+    "file": "POLYPH310.invalid.polyph.tsx",
+    "span": {
+      "start": 208,
+      "end": 220,
+      "line": 7,
+      "column": 37
+    },
+    "message": "Unknown route param \"wrong\" for route \"profile\".",
+    "why": "Route helper arguments must match the route's declared params schema.",
+    "fix": {
+      "description": "Remove unknown param \"wrong\" or declare it on the route.",
+      "replacement": "",
+      "target": "wrong: \"ada\""
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  },
+  {
+    "code": "POLYPH310",
+    "severity": "error",
+    "file": "POLYPH310.invalid.polyph.tsx",
+    "span": {
+      "start": 206,
+      "end": 222,
+      "line": 7,
+      "column": 35
+    },
+    "message": "Route \"profile\" is missing required params: userId.",
+    "why": "Typed route helpers require all declared path params to prevent broken URLs.",
+    "fix": {
+      "description": "Provide missing params: userId.",
+      "replacement": "{ userId: ... }",
+      "target": "{ wrong: \"ada\" }"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  },
+  {
+    "code": "POLYPH310",
+    "severity": "error",
+    "file": "POLYPH310.invalid.polyph.tsx",
+    "span": {
+      "start": 411,
+      "end": 418,
+      "line": 18,
+      "column": 20
+    },
+    "message": "Raw URL string in \"nav.go()\" is forbidden; use a typed route helper.",
+    "why": "Polyph forbids stringly-typed URLs so broken routes and missing params fail at compile time.",
+    "fix": {
+      "description": "Replace the raw URL string with a routes() helper call.",
+      "replacement": "appRoutes.home()",
+      "target": "\"/home\""
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]
