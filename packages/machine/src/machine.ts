@@ -78,8 +78,8 @@ export interface MachineDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, Props, Stores>
-  > = Record<string, StateConfig<Ctx, string, Record<string, unknown>>>,
+    StateConfig<Ctx, string, Props, Stores>
+  > = Record<string, StateConfig<Ctx, string, any, any>>,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
 > {
@@ -227,9 +227,13 @@ function validateTransition<Ctx extends Record<string, unknown>>(
 
 function validateDefinition<
   Ctx extends Record<string, unknown>,
-  States extends Record<string, StateConfig<Ctx, keyof States & string, Props>>,
+  States extends Record<
+    string,
+    StateConfig<Ctx, string, Props, Stores>
+  >,
   Props,
->(def: MachineDefinition<Ctx, States, Props>): void {
+  Stores,
+>(def: MachineDefinition<Ctx, States, Props, Stores>): void {
   if (!isPlainObject(def.states)) {
     throw new Error("Machine definition requires a states object");
   }
@@ -313,7 +317,7 @@ export function machine<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, Props, Stores>
+    StateConfig<Ctx, string, Props, Stores>
   >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,

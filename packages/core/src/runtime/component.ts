@@ -137,7 +137,7 @@ export interface StatefulComponentDef<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, InferOutputProps<P>, InferStores<U>>
+    StateConfig<NoInfer<Ctx>, string, InferOutputProps<P>, InferStores<U>>
   >,
   U extends UsesMap = Record<string, never>,
 > {
@@ -324,13 +324,13 @@ function bindStores<U extends UsesMap>(
 }
 
 export function component<
-  P extends PropsSchemaMap = Record<string, never>,
-  Ctx extends Record<string, unknown> = Record<string, never>,
+  P extends PropsSchemaMap,
+  U extends UsesMap,
+  Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, InferOutputProps<P>, InferStores<U>>
-  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>, InferStores<Record<string, never>>>>,
-  U extends UsesMap = Record<string, never>,
+    StateConfig<NoInfer<Ctx>, string, InferOutputProps<P>, InferStores<U>>
+  >,
 >(
   name: string,
   def: StatefulComponentDef<P, Ctx, States, U>,
@@ -346,12 +346,12 @@ export function component<
 
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
-  Ctx extends Record<string, unknown> = Record<string, never>,
+  U extends UsesMap = Record<string, never>,
+  Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, InferOutputProps<P>, InferStores<U>>
-  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>, InferStores<Record<string, never>>>>,
-  U extends UsesMap = Record<string, never>,
+    StateConfig<NoInfer<Ctx>, string, InferOutputProps<P>, InferStores<U>>
+  > = Record<string, StateConfig<Ctx, string, InferOutputProps<P>, InferStores<U>>>,
 >(
   name: string,
   def: StatefulComponentDef<P, Ctx, States, U> | StatelessComponentDef<P, U>,
@@ -463,7 +463,9 @@ export function component<
         emit,
       };
 
-      return untrack(() => def.view(viewCtx));
+      return untrack(() =>
+        (def as StatefulComponentDef<P, Ctx, States, U>).view(viewCtx),
+      );
     }
 
     const unregister = registry?.registerComponent({

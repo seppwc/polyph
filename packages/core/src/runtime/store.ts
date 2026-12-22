@@ -18,7 +18,7 @@ export interface StoreDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, Record<string, never>>
+    StateConfig<Ctx, string, Record<string, never>>
   > = Record<string, StateConfig<Ctx, string, Record<string, never>>>,
 > {
   readonly initial: keyof States & string;
@@ -158,7 +158,7 @@ export function store<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, keyof States & string, Record<string, never>>
+    StateConfig<Ctx, string, Record<string, never>>
   >,
 >(
   name: string,
