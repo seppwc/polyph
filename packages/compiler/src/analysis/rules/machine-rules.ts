@@ -25,6 +25,7 @@ export const immutableCtxRule: DiagnosticRule = {
           fix: {
             description: "Return a partial ctx update from an assign callback.",
             replacement: "assign: (ctx) => ({ ... })",
+            target: node.getText(ctx.sourceFile),
           },
         });
       }
@@ -43,6 +44,11 @@ export const immutableCtxRule: DiagnosticRule = {
           severity: "error",
           message: `Direct mutation of "${root}" is forbidden.`,
           why: "Machine ctx and stores must be updated immutably via transition assign callbacks.",
+          fix: {
+            description: "Return a partial ctx update from an assign callback.",
+            replacement: "assign: (ctx) => ({ ... })",
+            target: node.getText(ctx.sourceFile),
+          },
         });
       }
       return;
@@ -56,6 +62,11 @@ export const immutableCtxRule: DiagnosticRule = {
           severity: "error",
           message: `Direct deletion on "${root}" is forbidden.`,
           why: "Machine ctx and stores must be updated immutably via transition assign callbacks.",
+          fix: {
+            description: "Return a partial ctx update from an assign callback.",
+            replacement: "assign: (ctx) => ({ ... })",
+            target: node.getText(ctx.sourceFile),
+          },
         });
       }
     }
@@ -72,6 +83,13 @@ export const sendInJsxRule: DiagnosticRule = {
       callee.text === "send" &&
       isInsideJsxExpressionWithoutFunction(node)
     ) {
+      const callText = node.getText(ctx.sourceFile);
+      const firstArg = node.arguments[0];
+      const replacement =
+        node.arguments.length === 1 && firstArg && ts.isStringLiteral(firstArg)
+          ? `on(${firstArg.getText(ctx.sourceFile)})`
+          : `() => ${callText}`;
+
       ctx.report(node, {
         code: "POLYPH406",
         severity: "error",
@@ -81,7 +99,8 @@ export const sendInJsxRule: DiagnosticRule = {
         fix: {
           description:
             'Use on("event") or wrap send(...) in an arrow function.',
-          replacement: 'onClick={on("event")}',
+          replacement,
+          target: callText,
         },
       });
     }
@@ -109,6 +128,7 @@ export const invokeOnErrorRule: DiagnosticRule = {
           description: "Add an onError transition object.",
           replacement:
             "onError: { to: ..., assign: (_, env) => ({ error: env.error.message }) }",
+          target: node.initializer.getText(ctx.sourceFile),
         },
       });
     }

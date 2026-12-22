@@ -31,6 +31,7 @@ export const rawFetchRule: DiagnosticRule = {
             "Move fetch into defineApi.read({ run }) or defineApi.write({ run }).",
           replacement:
             "defineApi.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
+          target: node.getText(ctx.sourceFile),
         },
       });
     }
@@ -66,6 +67,7 @@ export const queryWriteEndpointRule: DiagnosticRule = {
               "Use a defineApi.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
             replacement:
               "invoke: { src: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
+            target: firstArg.getText(ctx.sourceFile),
           },
         });
       }
@@ -104,6 +106,7 @@ export const exhaustiveQueryMatchRule: DiagnosticRule = {
               description: `Add missing handler(s): ${missing.join(", ")}.`,
               replacement:
                 "{ loading: () => ..., error: (err, retry) => ..., ready: (data) => ... }",
+              target: handlers.getText(ctx.sourceFile),
             },
           });
         }

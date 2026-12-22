@@ -26,6 +26,7 @@ export const routesNotFoundRule: DiagnosticRule = {
           fix: {
             description: "Add notFound: route('*', { component: NotFoundPage }).",
             replacement: 'notFound: route("*", { component: NotFoundPage })',
+            target: table.getText(ctx.sourceFile),
           },
         });
       }

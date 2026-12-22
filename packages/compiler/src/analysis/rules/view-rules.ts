@@ -22,6 +22,7 @@ export const eachKeyPropRule: DiagnosticRule = {
           fix: {
             description: "Add key={(item) => item.id} to <Each>.",
             replacement: "<Each items={items} key={(item) => item.id}>",
+            target: node.getText(ctx.sourceFile),
           },
         });
       }

@@ -4,6 +4,11 @@ import * as path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { runCli } from "../cli";
 import { checkCode, compileFile } from "../core/compile";
+import {
+  formatDiagnostic,
+  formatDiagnostics,
+  formatDiagnosticsJson,
+} from "../core/format";
 import { PolyphCompileError } from "../core/types";
 
 describe("@polyph/compiler single-file diagnostics and compilation", () => {
@@ -278,5 +283,91 @@ export const Bad = () => <Each items={[1]}>{(x) => <span>{x}</span>}</Each>;
     expect(parsed).toHaveLength(1);
     expect(parsed[0]?.code).toBe("POLYPH610");
     expect(parsed[0]?.file).toBe(badFile);
+  });
+
+  it("emits POLYPH100 for syntax errors and formats terminal + JSON output", async () => {
+    const brokenCode = `import { component } from "@polyph/core";
+export const Broken = component("Broken", {
+  view: () => <div><span></div>,
+});
+`;
+    const { diagnostics } = checkCode(brokenCode, "/virtual/SyntaxErr.polyph.tsx");
+    expect(diagnostics.length).toBeGreaterThanOrEqual(1);
+    expect(diagnostics[0]?.code).toBe("POLYPH100");
+    expect(diagnostics[0]?.severity).toBe("error");
+    expect(diagnostics[0]?.why).toBeTruthy();
+    expect(diagnostics[0]?.docRef).toContain("polyphxxx");
+
+    await expect(
+      compileFile(brokenCode, "/virtual/SyntaxErr.polyph.tsx"),
+    ).rejects.toBeInstanceOf(PolyphCompileError);
+
+    const terminal = formatDiagnostic(diagnostics[0]!, {
+      sourceText: brokenCode,
+    });
+    expect(terminal).toContain("error POLYPH100:");
+    expect(terminal).toContain("why:");
+    expect(terminal).toContain("doc:");
+    expect(terminal).toContain("^");
+
+    const json = formatDiagnosticsJson(diagnostics);
+    const parsed = JSON.parse(json) as Array<{ code: string }>;
+    expect(parsed[0]?.code).toBe("POLYPH100");
+  });
+
+  it("provides actionable fix payloads that can be auto-applied", () => {
+    const code = `import { component } from "@polyph/core";
+export const Bad = component("Bad", {
+  initial: "idle",
+  states: {
+    idle: {
+      on: {
+        go: { cond: () => true, target: "idle" },
+      },
+    },
+  },
+  view: ({ send }) => <button onClick={send("go")}>Go</button>,
+});
+`;
+    const { diagnostics } = checkCode(code, "/virtual/AutoFix.polyph.tsx");
+    expect(diagnostics.map((d) => d.code)).toEqual([
+      "POLYPH560",
+      "POLYPH560",
+      "POLYPH406",
+    ]);
+
+    for (const d of diagnostics) {
+      expect(d.fix).toBeDefined();
+      expect(d.fix?.target).toBeTruthy();
+      expect(d.fix?.replacement).toBeTruthy();
+      expect(d.docRef).toContain("docs/spec/mvp.md");
+    }
+
+    // Apply fixes in reverse offset order using fix.span ?? diagnostic.span
+    let patched = code;
+    const sorted = [...diagnostics].sort((a, b) => {
+      const aStart = a.fix?.span?.start ?? a.span.start;
+      const bStart = b.fix?.span?.start ?? b.span.start;
+      return bStart - aStart;
+    });
+
+    for (const d of sorted) {
+      const span = d.fix?.span ?? d.span;
+      patched =
+        patched.slice(0, span.start) +
+        d.fix!.replacement +
+        patched.slice(span.end);
+    }
+
+    const recheck = checkCode(patched, "/virtual/AutoFix.polyph.tsx");
+    expect(recheck.diagnostics).toEqual([]);
+
+    const formatted = formatDiagnostics(diagnostics, {
+      sourceByFile: {
+        [diagnostics[0]!.file]: code,
+      },
+    });
+    expect(formatted).toContain("fix:");
+    expect(formatted).toContain('on("go")');
   });
 });

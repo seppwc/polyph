@@ -29,7 +29,12 @@ export {
   type InternalCheckOptions,
   type InternalCompileOptions,
 } from "./core/compile";
-export { formatDiagnostic, formatDiagnostics } from "./core/format";
+export {
+  formatDiagnostic,
+  formatDiagnostics,
+  formatDiagnosticsJson,
+  type FormatDiagnosticOptions,
+} from "./core/format";
 export {
   isPolyphFile,
   POLYPH_FILE_EXTENSION,

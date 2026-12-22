@@ -5,6 +5,8 @@ export function isPolyphFile(filePath: string): boolean {
 }
 
 export type PolyphDiagnosticCode =
+  | "POLYPH100"
+  | "POLYPH101"
   | "POLYPH310"
   | "POLYPH402"
   | "POLYPH404"
@@ -35,6 +37,8 @@ export interface PolyphDiagnosticSpan {
 export interface PolyphDiagnosticFix {
   readonly description: string;
   readonly replacement: string;
+  readonly span?: PolyphDiagnosticSpan;
+  readonly target?: string;
 }
 
 export interface PolyphDiagnostic {

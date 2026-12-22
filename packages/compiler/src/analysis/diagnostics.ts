@@ -6,6 +6,8 @@ import { machineRules } from "./rules/machine-rules";
 import { routeRules } from "./rules/route-rules";
 import {
   createDiagnostic,
+  createSpanFromOffsets,
+  DOC_BASE,
   type DiagnosticContext,
   type DiagnosticRule,
 } from "./rules/types";
@@ -57,8 +59,23 @@ export function collectDiagnostics(
   analysis: SingleFileAnalysis,
   rules: ReadonlyArray<DiagnosticRule> = defaultDiagnosticRules,
 ): PolyphDiagnostic[] {
-  const { sourceFile, typeChecker } = analysis;
+  const { program, sourceFile, typeChecker } = analysis;
   const diagnostics: PolyphDiagnostic[] = [];
+
+  for (const syntactic of program.getSyntacticDiagnostics(sourceFile)) {
+    const start = syntactic.start ?? 0;
+    const end = start + (syntactic.length ?? 0);
+    diagnostics.push({
+      code: "POLYPH100",
+      severity: "error",
+      file: sourceFile.fileName,
+      span: createSpanFromOffsets(sourceFile, start, end),
+      message: ts.flattenDiagnosticMessageText(syntactic.messageText, "\n"),
+      why: "The file contains invalid TypeScript/TSX syntax and cannot be analyzed or compiled.",
+      docRef: `${DOC_BASE}#9-compiler-diagnostics-polyphxxx`,
+    });
+  }
+
   const { localWriteEndpoints, localQueryVars } =
     collectLocalBindings(sourceFile);
 

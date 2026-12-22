@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import { checkFile } from "./core/compile";
-import { formatDiagnostics } from "./core/format";
+import { checkCode } from "./core/compile";
+import { formatDiagnostics, formatDiagnosticsJson } from "./core/format";
 import { isPolyphFile, type PolyphDiagnostic } from "./core/types";
 
 const IGNORED_DIRS = new Set(["node_modules", "dist", "build", ".git", ".next"]);
@@ -100,16 +100,21 @@ export async function runCli(
 
   const files = Array.from(filesSet).sort();
   const allDiagnostics: PolyphDiagnostic[] = [];
+  const sourceByFile: Record<string, string> = {};
 
   for (const file of files) {
-    const result = await checkFile(file, { strict });
-    allDiagnostics.push(...result.diagnostics);
+    const code = await fs.readFile(file, "utf8");
+    const result = checkCode(code, file, { strict });
+    if (result.diagnostics.length > 0) {
+      sourceByFile[result.file] = code;
+      allDiagnostics.push(...result.diagnostics);
+    }
   }
 
   if (jsonOutput) {
-    runtime.stdout(JSON.stringify(allDiagnostics, null, 2));
+    runtime.stdout(formatDiagnosticsJson(allDiagnostics));
   } else if (allDiagnostics.length > 0) {
-    runtime.stderr(formatDiagnostics(allDiagnostics));
+    runtime.stderr(formatDiagnostics(allDiagnostics, { sourceByFile }));
   } else {
     runtime.stdout(
       `polyph check: ${files.length} file${files.length === 1 ? "" : "s"} checked, 0 diagnostics.`,
