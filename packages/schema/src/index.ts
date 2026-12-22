@@ -1,4 +1,5 @@
 export {
+  coerceStringRecord,
   t,
   type AnyTSchema,
   type SchemaAst,

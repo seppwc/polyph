@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "vitest";
 import {
   adaptStandardSchema,
+  coerceStringRecord,
   isStandardSchema,
   SchemaError,
   t,
@@ -333,6 +334,45 @@ describe("t schema builder", () => {
         issues: [{ message: "Too short" }],
       });
       await expect(adapted.parseAsync("ab")).rejects.toThrow("Too short");
+    });
+  });
+
+  describe("coerceStringRecord", () => {
+    it("coerces number, int, boolean, optional, and default fields from strings", () => {
+      const schema = t.object({
+        page: t.default(t.int(), 1),
+        ratio: t.optional(t.number()),
+        active: t.boolean(),
+        q: t.string(),
+      });
+
+      expect(
+        coerceStringRecord(schema, {
+          page: "3",
+          ratio: "1.5",
+          active: "true",
+          q: "hello",
+        }),
+      ).toEqual({
+        page: 3,
+        ratio: 1.5,
+        active: true,
+        q: "hello",
+      });
+    });
+
+    it("passes external Standard Schema objects through unchanged", () => {
+      const external: StandardSchemaV1<{ count: number }> = {
+        "~standard": {
+          version: 1,
+          vendor: "custom",
+          validate: (v) => ({ value: v as { count: number } }),
+        },
+      };
+
+      expect(coerceStringRecord(external, { count: "42" })).toEqual({
+        count: "42",
+      });
     });
   });
 });

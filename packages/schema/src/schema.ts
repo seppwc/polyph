@@ -1,5 +1,6 @@
 import {
   SchemaError,
+  type AnyStandardSchema,
   type SafeParseResult,
   type StandardSchemaV1,
 } from "./standard-schema";
@@ -322,6 +323,70 @@ const event: {
         : { issues: [{ message: "Expected event handler function" }] },
   );
 };
+
+export function coerceStringRecord(
+  schema: AnyStandardSchema,
+  raw: Readonly<Record<string, string>>,
+): Record<string, unknown> {
+  if (!("ast" in schema)) {
+    return { ...raw };
+  }
+  const maybeAst = (schema as { ast: unknown }).ast;
+  if (!isSchemaAst(maybeAst)) {
+    return { ...raw };
+  }
+  const unwrapped = unwrapSchemaAst(maybeAst);
+  if (unwrapped.kind !== "object") {
+    return { ...raw };
+  }
+  const result: Record<string, unknown> = {};
+  for (const [key, val] of Object.entries(raw)) {
+    const fieldAst = unwrapped.shape[key];
+    result[key] = fieldAst ? coerceStringByAst(val, fieldAst) : val;
+  }
+  return result;
+}
+
+function isSchemaAst(value: unknown): value is SchemaAst {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "kind" in value &&
+    typeof (value as { kind: unknown }).kind === "string"
+  );
+}
+
+function unwrapSchemaAst(ast: SchemaAst): SchemaAst {
+  let current = ast;
+  while (current.kind === "optional" || current.kind === "default") {
+    current = current.inner;
+  }
+  return current;
+}
+
+function coerceStringByAst(raw: string, ast: SchemaAst): unknown {
+  const unwrapped = unwrapSchemaAst(ast);
+  switch (unwrapped.kind) {
+    case "number":
+    case "int": {
+      if (raw.trim() === "") return raw;
+      const num = Number(raw);
+      return Number.isNaN(num) ? raw : num;
+    }
+    case "boolean": {
+      if (raw === "true") return true;
+      if (raw === "false") return false;
+      return raw;
+    }
+    case "string":
+    case "date":
+    case "array":
+    case "object":
+    case "union":
+    case "event":
+      return raw;
+  }
+}
 
 export const t = {
   string,

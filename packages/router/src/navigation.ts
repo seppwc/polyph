@@ -1,0 +1,85 @@
+import { createNotFoundMatch, isRouteRef, matchRouteUrl } from "./route";
+import {
+  ROUTE_REF_BRAND,
+  type RouteMatch,
+  type RouteRef,
+  type RouteTableMetadata,
+} from "./types";
+
+export const MAX_GUARD_REDIRECTS = 10;
+
+export type NavigationResolution =
+  | { readonly status: "ok"; readonly match: RouteMatch }
+  | { readonly status: "blocked" };
+
+export function resolveNavigation(
+  meta: RouteTableMetadata,
+  rawUrl: string,
+  stores: Readonly<Record<string, any>>,
+  isInitial: boolean,
+): NavigationResolution {
+  let targetUrl = rawUrl;
+  const visited = new Set<string>();
+
+  for (let step = 0; step <= MAX_GUARD_REDIRECTS; step += 1) {
+    const candidate = matchRouteUrl(meta, targetUrl);
+    const visitKey = `${candidate.name}:${candidate.path}`;
+
+    if (visited.has(visitKey)) {
+      throw new Error(
+        `POLYPH720: Route guard redirect loop detected (${[...visited, visitKey].join(" -> ")}).`,
+      );
+    }
+    visited.add(visitKey);
+
+    let redirectedTo: RouteRef<any, any, any> | null = null;
+    let blocked = false;
+
+    for (const node of candidate.matched) {
+      if (!node.guard) continue;
+      const toRef: RouteRef = Object.freeze({
+        [ROUTE_REF_BRAND]: true,
+        name: candidate.name,
+        path: candidate.path,
+        pathname: candidate.pathname,
+        params: candidate.params,
+        search: candidate.search,
+      });
+      const guardResult = node.guard({
+        params: candidate.params,
+        search: candidate.search,
+        stores,
+        to: toRef,
+      });
+      if (guardResult === false) {
+        blocked = true;
+        break;
+      }
+      if (isRouteRef(guardResult)) {
+        redirectedTo = guardResult;
+        break;
+      }
+    }
+
+    if (blocked) {
+      if (isInitial) {
+        return {
+          status: "ok",
+          match: createNotFoundMatch(meta, targetUrl),
+        };
+      }
+      return { status: "blocked" };
+    }
+
+    if (redirectedTo) {
+      targetUrl = redirectedTo.path;
+      continue;
+    }
+
+    return { status: "ok", match: candidate };
+  }
+
+  throw new Error(
+    `POLYPH720: Route guard redirect loop detected (exceeded ${MAX_GUARD_REDIRECTS} redirects).`,
+  );
+}

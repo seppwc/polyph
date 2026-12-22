@@ -1,6 +1,7 @@
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import type { MachineNav, TraceEvent } from "@polyph/machine";
+import type { RouterInstance, RouterStoreCtx } from "@polyph/router";
 import {
   MountRegistryContext,
   type ComponentRuntimeRecord,
@@ -15,6 +16,7 @@ export interface MountOptions {
   readonly target?: Element;
   readonly verify?: boolean;
   readonly nav?: MachineNav;
+  readonly router?: RouterInstance;
   readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
 }
 
@@ -48,6 +50,7 @@ export interface AppSnapshot {
   readonly ctx: Record<string, unknown>;
   readonly components: ReadonlyArray<ComponentSnapshot>;
   readonly stores: Record<string, StoreSnapshot>;
+  readonly route: RouterStoreCtx | null;
 }
 
 export interface MountedApp {
@@ -140,13 +143,21 @@ export function mount(
   const components = new Set<ComponentRuntimeRecord>();
   const eachRecords = new Set<EachVerifyRecord>();
   const storeRefCounts = new Map<StoreInstance<any, any, any>, number>();
+  const routerStack: RouterInstance[] = options.router ? [options.router] : [];
+  if (options.router) {
+    storeRefCounts.set(options.router.store, 1);
+  }
+  const getActiveRouter = (): RouterInstance | undefined =>
+    routerStack.length > 0 ? routerStack[routerStack.length - 1] : undefined;
   for (const s of options.stores ?? []) {
     storeRefCounts.set(s, (storeRefCounts.get(s) ?? 0) + 1);
   }
   let unmounted = false;
 
   const registry: MountRegistry = {
-    nav: options.nav,
+    get nav() {
+      return options.nav ?? getActiveRouter()?.nav;
+    },
     registerComponent(record) {
       components.add(record);
       return () => {
@@ -167,6 +178,17 @@ export function mount(
           storeRefCounts.delete(storeInst);
         } else {
           storeRefCounts.set(storeInst, count - 1);
+        }
+      };
+    },
+    registerRouter(routerInst) {
+      routerStack.push(routerInst);
+      const unsubStore = registry.registerStore!(routerInst.store);
+      return () => {
+        unsubStore();
+        const idx = routerStack.lastIndexOf(routerInst);
+        if (idx !== -1) {
+          routerStack.splice(idx, 1);
         }
       };
     },
@@ -228,12 +250,14 @@ export function mount(
           ctx: storeInst.ctx,
         };
       }
+      const activeRouter = getActiveRouter();
       return {
         component: root?.component ?? null,
         state: root?.state ?? null,
         ctx: root?.ctx ?? {},
         components: list,
         stores,
+        route: activeRouter ? activeRouter.store.ctx : null,
       };
     },
     log() {
