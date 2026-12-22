@@ -1,5 +1,9 @@
 import * as ts from "typescript";
 import type { SingleFileAnalysis } from "./program";
+import {
+  collectRouteTableFromCall,
+  type CollectedRouteTable,
+} from "./route-ast";
 import { apiQueryRules } from "./rules/api-query-rules";
 import { habitRules } from "./rules/habit-rules";
 import { machineRules } from "./rules/machine-rules";
@@ -22,14 +26,18 @@ export const defaultDiagnosticRules: ReadonlyArray<DiagnosticRule> = [
   ...routeRules,
 ];
 
-function collectLocalBindings(sourceFile: ts.SourceFile): {
-  localReadEndpoints: Set<string>;
-  localWriteEndpoints: Set<string>;
-  localQueryVars: Set<string>;
-} {
+interface AnalysisIndex {
+  readonly localReadEndpoints: ReadonlySet<string>;
+  readonly localWriteEndpoints: ReadonlySet<string>;
+  readonly localQueryVars: ReadonlySet<string>;
+  readonly routeTables: ReadonlyArray<CollectedRouteTable>;
+}
+
+function buildAnalysisIndex(sourceFile: ts.SourceFile): AnalysisIndex {
   const localReadEndpoints = new Set<string>();
   const localWriteEndpoints = new Set<string>();
   const localQueryVars = new Set<string>();
+  const routeTables: CollectedRouteTable[] = [];
 
   const visit = (node: ts.Node): void => {
     if (
@@ -57,11 +65,24 @@ function collectLocalBindings(sourceFile: ts.SourceFile): {
         localQueryVars.add(node.name.text);
       }
     }
+
+    if (ts.isCallExpression(node)) {
+      const table = collectRouteTableFromCall(node);
+      if (table) {
+        routeTables.push(table);
+      }
+    }
+
     ts.forEachChild(node, visit);
   };
 
   ts.forEachChild(sourceFile, visit);
-  return { localReadEndpoints, localWriteEndpoints, localQueryVars };
+  return {
+    localReadEndpoints,
+    localWriteEndpoints,
+    localQueryVars,
+    routeTables,
+  };
 }
 
 export function collectDiagnostics(
@@ -85,15 +106,15 @@ export function collectDiagnostics(
     });
   }
 
-  const { localReadEndpoints, localWriteEndpoints, localQueryVars } =
-    collectLocalBindings(sourceFile);
+  const index = buildAnalysisIndex(sourceFile);
 
   const ctx: DiagnosticContext = {
     sourceFile,
     typeChecker,
-    isLocalReadEndpoint: (name) => localReadEndpoints.has(name),
-    isLocalWriteEndpoint: (name) => localWriteEndpoints.has(name),
-    isLocalQueryVar: (name) => localQueryVars.has(name),
+    routeTables: index.routeTables,
+    isLocalReadEndpoint: (name) => index.localReadEndpoints.has(name),
+    isLocalWriteEndpoint: (name) => index.localWriteEndpoints.has(name),
+    isLocalQueryVar: (name) => index.localQueryVars.has(name),
     report(node, spec) {
       diagnostics.push(createDiagnostic(sourceFile, node, spec));
     },

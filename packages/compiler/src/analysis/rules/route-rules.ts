@@ -3,7 +3,6 @@ import { getPropertyNameText, hasObjectProperty } from "../ast-predicates";
 import {
   collectRouteTableFromCall,
   findRedirectCycles,
-  getRouteTablesInFile,
   type CollectedRouteTable,
 } from "../route-ast";
 import type { DiagnosticContext, DiagnosticRule } from "./types";
@@ -327,9 +326,8 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
     }
 
     // 3. Check route helper calls against local routes(...) tables
-    const tables = getRouteTablesInFile(ctx.sourceFile);
-    if (tables.length > 0) {
-      checkRouteHelperCall(node, tables, ctx);
+    if (ctx.routeTables.length > 0) {
+      checkRouteHelperCall(node, ctx.routeTables, ctx);
     }
   },
 };

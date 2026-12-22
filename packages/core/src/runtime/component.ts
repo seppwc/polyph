@@ -1,17 +1,14 @@
 import {
   createContext,
-  createSignal,
   onCleanup,
   untrack,
   useContext,
   type JSX,
 } from "solid-js";
-import { createStore, reconcile } from "solid-js/store";
 import {
   machine,
   type MachineInstance,
   type MachineNav,
-  type MachineSnapshot,
   type StateConfig,
   type TraceEvent,
 } from "@polyph/machine";
@@ -22,7 +19,7 @@ import {
 } from "@polyph/schema";
 import type { EachVerifyRecord } from "../primitives/each";
 import type { RouterInstance } from "@polyph/router";
-import { scheduleUpdate } from "./scheduler";
+import { createSignalMachineBridge } from "./signal-machine-bridge";
 import {
   ScopeContext,
   type StoreInstance,
@@ -184,10 +181,6 @@ function isEventSchema(schema: AnyStandardSchema): boolean {
   return Boolean(ast && ast.kind === "event");
 }
 
-function clonePlain<T extends Record<string, unknown>>(obj: T): T {
-  return { ...obj };
-}
-
 function parseProps<P extends PropsSchemaMap>(
   schemaMap: P | undefined,
   rawProps: Record<string, unknown>,
@@ -277,34 +270,18 @@ function bindStores<U extends UsesMap>(
       cleanups.push(registry.registerStore(resolved));
     }
 
-    const [stateSig, setStateSig] = createSignal(resolved.state);
-    const [ctxStore, setCtxStore] = createStore<Record<string, unknown>>(
-      clonePlain(resolved.ctx),
-    );
-    const [canTick, setCanTick] = createSignal(0);
-
-    const unsub = resolved.subscribe((snap) => {
-      scheduleUpdate(() => {
-        if (isDisposed()) return;
-        setStateSig(() => snap.state);
-        setCtxStore(reconcile(snap.ctx));
-        setCanTick((n) => n + 1);
-      });
-    });
-    cleanups.push(unsub);
+    const bridge = createSignalMachineBridge(resolved, isDisposed);
+    cleanups.push(bridge.dispose);
 
     viewStores[key] = {
       name: resolved.name,
       get state() {
-        return stateSig();
+        return bridge.state;
       },
-      ctx: ctxStore,
-      send: (event, payload) => resolved.send(event, payload),
-      on: (event) => resolved.on(event),
-      can: (event, payload) => {
-        canTick();
-        return resolved.can(event, payload);
-      },
+      ctx: bridge.ctx,
+      send: bridge.send,
+      on: bridge.on,
+      can: bridge.can,
       snapshot: () => resolved.snapshot(),
       trace: () => resolved.trace(),
       subscribe: (listener) => resolved.subscribe(listener),
@@ -407,20 +384,11 @@ export function component<
       );
       machineInstance = m;
 
-      const [stateSig, setStateSig] = createSignal<keyof States & string>(
-        m.state,
-      );
-      const [ctxStore, setCtxStore] = createStore<Ctx>(clonePlain(m.ctx));
-      const [canTick, setCanTick] = createSignal(0);
-
-      const unsub = m.subscribe((snap: MachineSnapshot<Ctx, keyof States & string>) => {
-        scheduleUpdate(() => {
-          if (disposed) return;
-          setStateSig(() => snap.state);
-          setCtxStore(reconcile(snap.ctx));
-          setCanTick((n) => n + 1);
-        });
-      });
+      const bridge = createSignalMachineBridge<
+        Ctx,
+        keyof States & string,
+        ExtractEvents<States>
+      >(m, () => disposed);
 
       const unregister = registry?.registerComponent({
         name,
@@ -437,7 +405,7 @@ export function component<
 
       onCleanup(() => {
         disposed = true;
-        unsub();
+        bridge.dispose();
         cleanupStores();
         m.stop();
         unregister?.();
@@ -452,16 +420,13 @@ export function component<
       > = {
         props: reactiveProps,
         get state() {
-          return stateSig();
+          return bridge.state;
         },
-        ctx: ctxStore,
+        ctx: bridge.ctx,
         stores: viewStores,
-        send: (event, payload) => m.send(event, payload),
-        on: (event) => m.on(event),
-        can: (event, payload) => {
-          canTick();
-          return m.can(event, payload);
-        },
+        send: bridge.send,
+        on: bridge.on,
+        can: bridge.can,
         emit,
       };
 

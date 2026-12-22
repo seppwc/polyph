@@ -11,6 +11,13 @@ import {
 import type { EachVerifyRecord } from "../primitives/each";
 import { flush, flushSync, registerPostFlush } from "./scheduler";
 import type { StoreInstance } from "./store";
+import {
+  DomConsistencyVerifier,
+  TraceReplayer,
+  type VerifyResult,
+} from "./verify";
+
+export type { VerifyResult } from "./verify";
 
 export interface MountOptions {
   readonly target?: Element;
@@ -18,13 +25,6 @@ export interface MountOptions {
   readonly nav?: MachineNav;
   readonly router?: RouterInstance;
   readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
-}
-
-export interface VerifyResult {
-  readonly ok: true;
-  readonly checkedNodes: number;
-  readonly checkedEachLists: number;
-  readonly checkedComponents: number;
 }
 
 export interface ComponentSnapshot {
@@ -63,72 +63,8 @@ export interface MountedApp {
   replay(events: ReadonlyArray<TraceEvent<any, any>>): void;
 }
 
-function verifyDOMConsistency(
-  container: Element,
-  components: ReadonlySet<ComponentRuntimeRecord>,
-  eachRecords: ReadonlySet<EachVerifyRecord>,
-): VerifyResult {
-  if (!(container instanceof Node)) {
-    throw new Error("POLYPH_VERIFY: Mount container is not a valid DOM Node.");
-  }
-
-  let checkedNodes = 0;
-  let checkedEachLists = 0;
-
-  for (const record of eachRecords) {
-    const keys = record.getKeys();
-    const seenKeys = new Set<string | number>();
-    for (const k of keys) {
-      if (seenKeys.has(k)) {
-        throw new Error(
-          `POLYPH_VERIFY: Duplicate key "${String(k)}" detected in <Each> after flush.`,
-        );
-      }
-      seenKeys.add(k);
-    }
-
-    const nodes = record.getExpectedNodes();
-    if (nodes.length > 0) {
-      checkedEachLists += 1;
-      let prev: Node | null = null;
-      for (const node of nodes) {
-        checkedNodes += 1;
-        if (!container.contains(node)) {
-          throw new Error(
-            "POLYPH_VERIFY: <Each> expected DOM node is detached from mount container after flush.",
-          );
-        }
-        if (prev !== null) {
-          const pos = prev.compareDocumentPosition(node);
-          // Node.DOCUMENT_POSITION_FOLLOWING === 4
-          if ((pos & 4) === 0) {
-            throw new Error(
-              "POLYPH_VERIFY: <Each> DOM node order does not match keyed item order after flush.",
-            );
-          }
-        }
-        prev = node;
-      }
-    }
-  }
-
-  let checkedComponents = 0;
-  for (const comp of components) {
-    checkedComponents += 1;
-    if (comp.isDisposed()) {
-      throw new Error(
-        `POLYPH_VERIFY: Component "${comp.name}" is still registered after disposal.`,
-      );
-    }
-  }
-
-  return {
-    ok: true,
-    checkedNodes,
-    checkedEachLists,
-    checkedComponents,
-  };
-}
+const verifier = new DomConsistencyVerifier();
+const replayer = new TraceReplayer();
 
 export function mount(
   view: JSX.Element | (() => JSX.Element),
@@ -207,7 +143,7 @@ export function mount(
     if (unmounted) {
       throw new Error("POLYPH_VERIFY: Cannot verify an unmounted app.");
     }
-    return verifyDOMConsistency(container, components, eachRecords);
+    return verifier.verify(container, components, eachRecords);
   };
 
   let unregisterVerifyHook: (() => void) | undefined;
@@ -273,13 +209,7 @@ export function mount(
       return events.sort((a, b) => a.timestamp - b.timestamp);
     },
     replay(events) {
-      const root = Array.from(components)[0];
-      if (!root) return;
-      for (const ev of events) {
-        if (ev.type === "transition" && ev.event !== "invoke.done" && ev.event !== "invoke.error" && !ev.event.startsWith("after:")) {
-          root.send(ev.event, ev.payload);
-        }
-      }
+      replayer.replay(components, events);
     },
   };
 }

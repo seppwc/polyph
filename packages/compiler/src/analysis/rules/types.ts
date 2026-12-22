@@ -1,4 +1,5 @@
 import * as ts from "typescript";
+import type { CollectedRouteTable } from "../route-ast";
 import type {
   PolyphDiagnostic,
   PolyphDiagnosticCode,
@@ -22,6 +23,7 @@ export interface DiagnosticSpec {
 export interface DiagnosticContext {
   readonly sourceFile: ts.SourceFile;
   readonly typeChecker: ts.TypeChecker;
+  readonly routeTables: ReadonlyArray<CollectedRouteTable>;
   isLocalReadEndpoint(name: string): boolean;
   isLocalWriteEndpoint(name: string): boolean;
   isLocalQueryVar(name: string): boolean;

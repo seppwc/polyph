@@ -131,11 +131,37 @@ function isPromiseLike<T>(value: unknown): value is Promise<T> {
   );
 }
 
-export interface AdaptedStandardSchema<Input, Output>
-  extends StandardSchemaV1<Input, Output> {
-  readonly ast: { readonly kind: "external"; readonly vendor: string };
+export interface SyncSchemaParsers<Output> {
   safeParse(value: unknown): SafeParseResult<Output>;
   parse(value: unknown): Output;
+}
+
+export function createSyncSchemaParsers<Output>(
+  validateSync: (value: unknown) => StandardSchemaV1.Result<Output>,
+): SyncSchemaParsers<Output> {
+  const safeParse = (value: unknown): SafeParseResult<Output> => {
+    const result = validateSync(value);
+    if (result.issues) {
+      return { success: false, issues: result.issues };
+    }
+    return { success: true, data: result.value };
+  };
+
+  const parse = (value: unknown): Output => {
+    const res = safeParse(value);
+    if (!res.success) {
+      throw new SchemaError(res.issues);
+    }
+    return res.data;
+  };
+
+  return { safeParse, parse };
+}
+
+export interface AdaptedStandardSchema<Input, Output>
+  extends StandardSchemaV1<Input, Output>,
+    SyncSchemaParsers<Output> {
+  readonly ast: { readonly kind: "external"; readonly vendor: string };
   safeParseAsync(value: unknown): Promise<SafeParseResult<Output>>;
   parseAsync(value: unknown): Promise<Output>;
 }
@@ -155,7 +181,7 @@ export function adaptStandardSchema<S extends AnyStandardSchema>(
 
   const std = schema["~standard"];
 
-  const safeParse = (value: unknown): SafeParseResult<Output> => {
+  const { safeParse, parse } = createSyncSchemaParsers<Output>((value) => {
     const result = std.validate(value);
     if (isPromiseLike(result)) {
       throw new SchemaError(
@@ -167,19 +193,8 @@ export function adaptStandardSchema<S extends AnyStandardSchema>(
         `Validator "${std.vendor}" is asynchronous; use parseAsync or safeParseAsync`,
       );
     }
-    if (result.issues) {
-      return { success: false, issues: result.issues };
-    }
-    return { success: true, data: result.value as Output };
-  };
-
-  const parse = (value: unknown): Output => {
-    const res = safeParse(value);
-    if (!res.success) {
-      throw new SchemaError(res.issues);
-    }
-    return res.data;
-  };
+    return result as StandardSchemaV1.Result<Output>;
+  });
 
   const safeParseAsync = async (
     value: unknown,

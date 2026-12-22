@@ -30,6 +30,7 @@ export interface StoreDefinition<
 export interface StoreOptions {
   readonly storage?: StoreStorageAdapter;
   readonly nav?: MachineNav;
+  readonly bus?: StoreEventBus;
   readonly onTrace?: (event: TraceEvent<any, any>) => void;
   readonly maxTraceLength?: number;
 }
@@ -54,41 +55,43 @@ export type UsesMap = Record<string, StoreInstance<any, any, any>>;
 
 const STORAGE_PREFIX = "polyph:store:";
 
-// Module-level bus for cross-store event subscriptions (`"StoreName.eventName"`).
-const storeEventBus = new Map<string, Set<(payload?: unknown) => void>>();
+export class StoreEventBus {
+  private readonly listenersByEvent = new Map<
+    string,
+    Set<(payload?: unknown) => void>
+  >();
 
-function subscribeStoreBus(
-  qualifiedEvent: string,
-  listener: (payload?: unknown) => void,
-): () => void {
-  let listeners = storeEventBus.get(qualifiedEvent);
-  if (!listeners) {
-    listeners = new Set();
-    storeEventBus.set(qualifiedEvent, listeners);
-  }
-  listeners.add(listener);
-  return () => {
-    const current = storeEventBus.get(qualifiedEvent);
-    if (!current) return;
-    current.delete(listener);
-    if (current.size === 0) {
-      storeEventBus.delete(qualifiedEvent);
+  subscribe(
+    qualifiedEvent: string,
+    listener: (payload?: unknown) => void,
+  ): () => void {
+    let listeners = this.listenersByEvent.get(qualifiedEvent);
+    if (!listeners) {
+      listeners = new Set();
+      this.listenersByEvent.set(qualifiedEvent, listeners);
     }
-  };
-}
+    listeners.add(listener);
+    return () => {
+      const current = this.listenersByEvent.get(qualifiedEvent);
+      if (!current) return;
+      current.delete(listener);
+      if (current.size === 0) {
+        this.listenersByEvent.delete(qualifiedEvent);
+      }
+    };
+  }
 
-function publishStoreBus(
-  storeName: string,
-  eventName: string,
-  payload?: unknown,
-): void {
-  const qualifiedEvent = `${storeName}.${eventName}`;
-  const listeners = storeEventBus.get(qualifiedEvent);
-  if (!listeners || listeners.size === 0) return;
-  for (const listener of Array.from(listeners)) {
-    listener(payload);
+  publish(storeName: string, eventName: string, payload?: unknown): void {
+    const qualifiedEvent = `${storeName}.${eventName}`;
+    const listeners = this.listenersByEvent.get(qualifiedEvent);
+    if (!listeners || listeners.size === 0) return;
+    for (const listener of Array.from(listeners)) {
+      listener(payload);
+    }
   }
 }
+
+const defaultStoreEventBus = new StoreEventBus();
 
 function getDefaultStorage(): StoreStorageAdapter | undefined {
   try {
@@ -169,6 +172,7 @@ export function store<
     throw new Error("store(name, def) requires a non-empty store name");
   }
 
+  const bus = options.bus ?? defaultStoreEventBus;
   const storage = options.storage ?? getDefaultStorage();
   const storageKey = `${STORAGE_PREFIX}${name}`;
   const rawInitialCtx =
@@ -192,7 +196,7 @@ export function store<
       onTrace: (ev) => {
         options.onTrace?.(ev);
         if (ev.type === "transition" && !ev.event.includes(".")) {
-          publishStoreBus(name, ev.event, ev.payload);
+          bus.publish(name, ev.event, ev.payload);
         }
       },
     },
@@ -219,7 +223,7 @@ export function store<
       if (eventKey.includes(".") && !subscribedEvents.has(eventKey)) {
         subscribedEvents.add(eventKey);
         busUnsubs.push(
-          subscribeStoreBus(eventKey, (payload) => {
+          bus.subscribe(eventKey, (payload) => {
             m.send(eventKey, payload);
           }),
         );

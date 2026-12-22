@@ -7,33 +7,57 @@ import { isPolyphFile, type PolyphDiagnostic } from "./core/types";
 
 const IGNORED_DIRS = new Set(["node_modules", "dist", "build", ".git", ".next"]);
 
+export interface FileSystemEntry {
+  readonly name: string;
+  isDirectory(): boolean;
+  isFile(): boolean;
+}
+
+export interface FileSystemPort {
+  stat(targetPath: string): Promise<{ isFile(): boolean }>;
+  readdir(targetPath: string): Promise<ReadonlyArray<FileSystemEntry>>;
+  readFile(filePath: string): Promise<string>;
+}
+
+const DEFAULT_FS_PORT: FileSystemPort = {
+  stat: (targetPath) => fs.stat(targetPath),
+  readdir: (targetPath) => fs.readdir(targetPath, { withFileTypes: true }),
+  readFile: (filePath) => fs.readFile(filePath, "utf8"),
+};
+
 export interface CliRuntime {
   readonly stdout: (message: string) => void;
   readonly stderr: (message: string) => void;
   readonly cwd: () => string;
+  readonly fs?: FileSystemPort;
 }
 
 const DEFAULT_CLI_RUNTIME: CliRuntime = {
   stdout: (msg) => console.log(msg),
   stderr: (msg) => console.error(msg),
   cwd: () => process.cwd(),
+  fs: DEFAULT_FS_PORT,
 };
 
-async function collectPolyphFiles(targetPath: string): Promise<string[]> {
+async function collectPolyphFiles(
+  targetPath: string,
+  fsPort: FileSystemPort,
+): Promise<string[]> {
   const resolved = path.resolve(targetPath);
-  const stat = await fs.stat(resolved);
+  const stat = await fsPort.stat(resolved);
 
   if (stat.isFile()) {
     return isPolyphFile(resolved) ? [resolved] : [];
   }
 
   const results: string[] = [];
-  const entries = await fs.readdir(resolved, { withFileTypes: true });
+  const entries = await fsPort.readdir(resolved);
   for (const entry of entries) {
     if (entry.isDirectory()) {
       if (!IGNORED_DIRS.has(entry.name)) {
         const nested = await collectPolyphFiles(
           path.join(resolved, entry.name),
+          fsPort,
         );
         results.push(...nested);
       }
@@ -88,11 +112,12 @@ export async function runCli(
     }
   }
 
+  const fsPort = runtime.fs ?? DEFAULT_FS_PORT;
   const searchPaths = targets.length > 0 ? targets : [runtime.cwd()];
   const filesSet = new Set<string>();
 
   for (const target of searchPaths) {
-    const found = await collectPolyphFiles(target);
+    const found = await collectPolyphFiles(target, fsPort);
     for (const f of found) {
       filesSet.add(f);
     }
@@ -103,7 +128,7 @@ export async function runCli(
   const sourceByFile: Record<string, string> = {};
 
   for (const file of files) {
-    const code = await fs.readFile(file, "utf8");
+    const code = await fsPort.readFile(file);
     const result = checkCode(code, file, { strict });
     if (result.diagnostics.length > 0) {
       sourceByFile[result.file] = code;

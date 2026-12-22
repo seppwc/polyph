@@ -82,6 +82,49 @@ function assertExhaustiveHandlers<TData, TResult>(
   }
 }
 
+function buildQueryResult<TData>(
+  state:
+    | { readonly status: "loading" }
+    | { readonly status: "error"; readonly error: Error }
+    | { readonly status: "ready"; readonly data: TData },
+  retry: () => void,
+): QueryResult<TData> {
+  const match = <TResult>(
+    handlers: QueryMatchHandlers<TData, TResult>,
+  ): TResult => {
+    assertExhaustiveHandlers(handlers);
+    switch (state.status) {
+      case "loading":
+        return handlers.loading();
+      case "error":
+        return handlers.error(state.error, retry);
+      case "ready":
+        return handlers.ready(state.data);
+    }
+  };
+
+  switch (state.status) {
+    case "loading":
+      return { status: "loading", data: undefined, error: null, retry, match };
+    case "error":
+      return {
+        status: "error",
+        data: undefined,
+        error: state.error,
+        retry,
+        match,
+      };
+    case "ready":
+      return {
+        status: "ready",
+        data: state.data,
+        error: null,
+        retry,
+        match,
+      };
+  }
+}
+
 function toQueryResult<TData>(
   status: "pending" | "error" | "success",
   fetchStatus: "fetching" | "paused" | "idle",
@@ -93,43 +136,14 @@ function toQueryResult<TData>(
     status === "pending" ||
     (status === "error" && fetchStatus === "fetching")
   ) {
-    return {
-      status: "loading",
-      data: undefined,
-      error: null,
-      retry,
-      match(handlers) {
-        assertExhaustiveHandlers(handlers);
-        return handlers.loading();
-      },
-    };
+    return buildQueryResult({ status: "loading" }, retry);
   }
 
   if (status === "error") {
-    const err = normalizeError(error);
-    return {
-      status: "error",
-      data: undefined,
-      error: err,
-      retry,
-      match(handlers) {
-        assertExhaustiveHandlers(handlers);
-        return handlers.error(err, retry);
-      },
-    };
+    return buildQueryResult({ status: "error", error: normalizeError(error) }, retry);
   }
 
-  const readyData = data as TData;
-  return {
-    status: "ready",
-    data: readyData,
-    error: null,
-    retry,
-    match(handlers) {
-      assertExhaustiveHandlers(handlers);
-      return handlers.ready(readyData);
-    },
-  };
+  return buildQueryResult({ status: "ready", data: data as TData }, retry);
 }
 
 export function createTanStackQueryCache(

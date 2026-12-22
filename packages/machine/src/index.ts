@@ -1,5 +1,7 @@
 export {
   machine,
+  StateMachineRuntime,
+  TraceLog,
   type InvokeConfig,
   type MachineDefinition,
   type MachineEnv,
@@ -9,5 +11,6 @@ export {
   type MachineSnapshot,
   type StateConfig,
   type TraceEvent,
+  type TraceLogOptions,
   type TransitionConfig,
 } from "./machine";

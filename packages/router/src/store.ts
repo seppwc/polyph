@@ -1,4 +1,4 @@
-import type { MachineSnapshot, TraceEvent } from "@polyph/machine";
+import { TraceLog, type MachineSnapshot, type TraceEvent } from "@polyph/machine";
 import type {
   RouteMatch,
   RouteRef,
@@ -34,39 +34,31 @@ export interface RouterStoreOptions {
 
 export interface InternalRouterStore {
   readonly instance: RouterStoreInstance;
+  readonly current: RouteMatch;
+  readonly stopped: boolean;
   commit(match: RouteMatch): void;
+  subscribeMatch(listener: (match: RouteMatch) => void): () => void;
 }
 
 export function createRouterStore(
   options: RouterStoreOptions,
 ): InternalRouterStore {
-  const maxTraceLength = options.maxTraceLength ?? 500;
-  const clock = options.clock ?? (() => Date.now());
   const listeners = new Set<
     (snapshot: MachineSnapshot<RouterStoreCtx, RouterStoreState>) => void
   >();
-  const traceLog: Array<TraceEvent<RouterStoreCtx, RouterStoreState>> = [];
+  const matchListeners = new Set<(match: RouteMatch) => void>();
+  const traceLog = new TraceLog<RouterStoreCtx, RouterStoreState>({
+    maxLength: options.maxTraceLength,
+    clock: options.clock,
+    onTrace: options.onTrace,
+  });
 
+  let currentMatch: RouteMatch = options.initialMatch;
   let currentState: RouterStoreState = toStoreState(options.initialMatch);
   let currentCtx: RouterStoreCtx = toStoreCtx(options.initialMatch);
   let destroyed = false;
 
-  function recordTrace(
-    event: TraceEvent<RouterStoreCtx, RouterStoreState>,
-  ): void {
-    traceLog.push(event);
-    if (traceLog.length > maxTraceLength) {
-      traceLog.shift();
-    }
-    options.onTrace?.(event);
-  }
-
-  recordTrace({
-    type: "init",
-    state: currentState,
-    ctx: currentCtx,
-    timestamp: clock(),
-  });
+  traceLog.recordInit(currentState, currentCtx);
 
   const instance: RouterStoreInstance = {
     name: "router",
@@ -99,7 +91,7 @@ export function createRouterStore(
       };
     },
     trace() {
-      return traceLog.slice();
+      return traceLog.entries();
     },
     subscribe(listener) {
       listeners.add(listener);
@@ -112,26 +104,38 @@ export function createRouterStore(
       destroyed = true;
       options.onStop?.();
       listeners.clear();
+      matchListeners.clear();
     },
   };
 
   return {
     instance,
+    get current() {
+      return currentMatch;
+    },
+    get stopped() {
+      return destroyed;
+    },
+    subscribeMatch(listener) {
+      matchListeners.add(listener);
+      return () => {
+        matchListeners.delete(listener);
+      };
+    },
     commit(nextMatch: RouteMatch) {
       if (destroyed) return;
       const prevState = currentState;
+      currentMatch = nextMatch;
       currentState = toStoreState(nextMatch);
       currentCtx = toStoreCtx(nextMatch);
 
-      recordTrace({
-        type: "transition",
-        event: "navigate",
-        from: prevState,
-        to: currentState,
-        payload: { name: nextMatch.name, path: nextMatch.path },
-        ctx: currentCtx,
-        timestamp: clock(),
-      });
+      traceLog.recordTransition(
+        prevState,
+        currentState,
+        "navigate",
+        { name: nextMatch.name, path: nextMatch.path },
+        currentCtx,
+      );
 
       const snap: MachineSnapshot<RouterStoreCtx, RouterStoreState> = {
         state: currentState,
@@ -139,6 +143,9 @@ export function createRouterStore(
       };
       for (const listener of listeners) {
         listener(snap);
+      }
+      for (const listener of matchListeners) {
+        listener(nextMatch);
       }
     },
   };

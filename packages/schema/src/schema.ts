@@ -1,7 +1,7 @@
 import {
-  SchemaError,
+  createSyncSchemaParsers,
   type AnyStandardSchema,
-  type SafeParseResult,
+  type SyncSchemaParsers,
   type StandardSchemaV1,
 } from "./standard-schema";
 
@@ -34,11 +34,14 @@ export interface TSchema<
   Input = unknown,
   Output = Input,
   Ast extends SchemaAst = SchemaAst,
-> extends StandardSchemaV1<Input, Output> {
+> extends StandardSchemaV1<Input, Output>,
+    SyncSchemaParsers<Output> {
   readonly ast: Ast;
   readonly "~standard": SyncStandardSchemaProps<Input, Output>;
-  safeParse(value: unknown): SafeParseResult<Output>;
-  parse(value: unknown): Output;
+  readonly coerceString?: ((raw: string) => unknown) | undefined;
+  readonly coerceRecord?:
+    | ((raw: Readonly<Record<string, string>>) => Record<string, unknown>)
+    | undefined;
 }
 
 export type AnyTSchema = TSchema<any, any, any>;
@@ -73,25 +76,19 @@ type ObjectInput<Shape extends Record<string, AnyTSchema>> = Prettify<
   }
 >;
 
+interface SchemaCoercers {
+  readonly coerceString?: ((raw: string) => unknown) | undefined;
+  readonly coerceRecord?:
+    | ((raw: Readonly<Record<string, string>>) => Record<string, unknown>)
+    | undefined;
+}
+
 function createSchema<Input, Output, Ast extends SchemaAst>(
   ast: Ast,
   validate: (value: unknown) => StandardSchemaV1.Result<NoInfer<Output>>,
+  coercers: SchemaCoercers = {},
 ): TSchema<Input, Output, Ast> {
-  const safeParse = (value: unknown): SafeParseResult<Output> => {
-    const result = validate(value);
-    if (result.issues) {
-      return { success: false, issues: result.issues };
-    }
-    return { success: true, data: result.value };
-  };
-
-  const parse = (value: unknown): Output => {
-    const result = validate(value);
-    if (result.issues) {
-      throw new SchemaError(result.issues);
-    }
-    return result.value;
-  };
+  const { safeParse, parse } = createSyncSchemaParsers<Output>(validate);
 
   return {
     ast,
@@ -102,7 +99,21 @@ function createSchema<Input, Output, Ast extends SchemaAst>(
     },
     safeParse,
     parse,
+    ...(coercers.coerceString ? { coerceString: coercers.coerceString } : {}),
+    ...(coercers.coerceRecord ? { coerceRecord: coercers.coerceRecord } : {}),
   };
+}
+
+function coerceNumberString(raw: string): unknown {
+  if (raw.trim() === "") return raw;
+  const num = Number(raw);
+  return Number.isNaN(num) ? raw : num;
+}
+
+function coerceBooleanString(raw: string): unknown {
+  if (raw === "true") return true;
+  if (raw === "false") return false;
+  return raw;
 }
 
 function string(): TSchema<string, string, { readonly kind: "string" }> {
@@ -114,26 +125,35 @@ function string(): TSchema<string, string, { readonly kind: "string" }> {
 }
 
 function number(): TSchema<number, number, { readonly kind: "number" }> {
-  return createSchema({ kind: "number" }, (value) =>
-    typeof value === "number" && Number.isFinite(value)
-      ? { value }
-      : { issues: [{ message: "Expected finite number" }] },
+  return createSchema(
+    { kind: "number" },
+    (value) =>
+      typeof value === "number" && Number.isFinite(value)
+        ? { value }
+        : { issues: [{ message: "Expected finite number" }] },
+    { coerceString: coerceNumberString },
   );
 }
 
 function int(): TSchema<number, number, { readonly kind: "int" }> {
-  return createSchema({ kind: "int" }, (value) =>
-    typeof value === "number" && Number.isInteger(value)
-      ? { value }
-      : { issues: [{ message: "Expected integer" }] },
+  return createSchema(
+    { kind: "int" },
+    (value) =>
+      typeof value === "number" && Number.isInteger(value)
+        ? { value }
+        : { issues: [{ message: "Expected integer" }] },
+    { coerceString: coerceNumberString },
   );
 }
 
 function boolean(): TSchema<boolean, boolean, { readonly kind: "boolean" }> {
-  return createSchema({ kind: "boolean" }, (value) =>
-    typeof value === "boolean"
-      ? { value }
-      : { issues: [{ message: "Expected boolean" }] },
+  return createSchema(
+    { kind: "boolean" },
+    (value) =>
+      typeof value === "boolean"
+        ? { value }
+        : { issues: [{ message: "Expected boolean" }] },
+    { coerceString: coerceBooleanString },
   );
 }
 
@@ -230,6 +250,18 @@ function object<Shape extends Record<string, AnyTSchema>>(
       }
       return { value: out as ObjectOutput<Shape> };
     },
+    {
+      coerceRecord: (raw) => {
+        const result: Record<string, unknown> = {};
+        for (const [key, val] of Object.entries(raw)) {
+          const fieldSchema = shape[key];
+          result[key] = fieldSchema?.coerceString
+            ? fieldSchema.coerceString(val)
+            : val;
+        }
+        return result;
+      },
+    },
   );
 }
 
@@ -270,12 +302,19 @@ function optional<S extends AnyTSchema>(
   StandardSchemaV1.InferOutput<S> | undefined,
   { readonly kind: "optional"; readonly inner: S["ast"] }
 > {
-  return createSchema({ kind: "optional", inner: inner.ast }, (value) => {
-    if (value === undefined) {
-      return { value: undefined };
-    }
-    return inner["~standard"].validate(value);
-  });
+  return createSchema(
+    { kind: "optional", inner: inner.ast },
+    (value) => {
+      if (value === undefined) {
+        return { value: undefined };
+      }
+      return inner["~standard"].validate(value);
+    },
+    {
+      coerceString: inner.coerceString,
+      coerceRecord: inner.coerceRecord,
+    },
+  );
 }
 
 function defaultSchema<S extends AnyTSchema>(
@@ -297,6 +336,10 @@ function defaultSchema<S extends AnyTSchema>(
         return { value: defaultValue };
       }
       return inner["~standard"].validate(value);
+    },
+    {
+      coerceString: inner.coerceString,
+      coerceRecord: inner.coerceRecord,
     },
   );
 }
@@ -328,64 +371,19 @@ export function coerceStringRecord(
   schema: AnyStandardSchema,
   raw: Readonly<Record<string, string>>,
 ): Record<string, unknown> {
-  if (!("ast" in schema)) {
-    return { ...raw };
+  if (
+    "coerceRecord" in schema &&
+    typeof (schema as { coerceRecord?: unknown }).coerceRecord === "function"
+  ) {
+    return (
+      schema as {
+        coerceRecord: (
+          record: Readonly<Record<string, string>>,
+        ) => Record<string, unknown>;
+      }
+    ).coerceRecord(raw);
   }
-  const maybeAst = (schema as { ast: unknown }).ast;
-  if (!isSchemaAst(maybeAst)) {
-    return { ...raw };
-  }
-  const unwrapped = unwrapSchemaAst(maybeAst);
-  if (unwrapped.kind !== "object") {
-    return { ...raw };
-  }
-  const result: Record<string, unknown> = {};
-  for (const [key, val] of Object.entries(raw)) {
-    const fieldAst = unwrapped.shape[key];
-    result[key] = fieldAst ? coerceStringByAst(val, fieldAst) : val;
-  }
-  return result;
-}
-
-function isSchemaAst(value: unknown): value is SchemaAst {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "kind" in value &&
-    typeof (value as { kind: unknown }).kind === "string"
-  );
-}
-
-function unwrapSchemaAst(ast: SchemaAst): SchemaAst {
-  let current = ast;
-  while (current.kind === "optional" || current.kind === "default") {
-    current = current.inner;
-  }
-  return current;
-}
-
-function coerceStringByAst(raw: string, ast: SchemaAst): unknown {
-  const unwrapped = unwrapSchemaAst(ast);
-  switch (unwrapped.kind) {
-    case "number":
-    case "int": {
-      if (raw.trim() === "") return raw;
-      const num = Number(raw);
-      return Number.isNaN(num) ? raw : num;
-    }
-    case "boolean": {
-      if (raw === "true") return true;
-      if (raw === "false") return false;
-      return raw;
-    }
-    case "string":
-    case "date":
-    case "array":
-    case "object":
-    case "union":
-    case "event":
-      return raw;
-  }
+  return { ...raw };
 }
 
 export const t = {

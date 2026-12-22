@@ -44,6 +44,11 @@ export function query<TArgsInput, TArgsOutput, TData>(
     get retry() {
       return result().retry;
     },
+    /**
+     * Reactive boundary adapter: returns a Solid `createMemo` accessor typed as
+     * `TResult` so JSX expressions (`{res.match({ ... })}`) remain ergonomic and
+     * compatible with dom-expressions fine-grained updates.
+     */
     match<TResult>(handlers: QueryMatchHandlers<TData, TResult>): TResult {
       const memoized = createMemo(() => result().match(handlers));
       return memoized as unknown as TResult;

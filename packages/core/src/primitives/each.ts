@@ -36,12 +36,6 @@ export interface EachVerifyRecord {
   readonly getKeys: () => EachKey[];
 }
 
-const activeEachRecords = new Set<EachVerifyRecord>();
-
-export function getActiveEachRecords(): ReadonlySet<EachVerifyRecord> {
-  return activeEachRecords;
-}
-
 function isObjectLike(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
 }
@@ -84,11 +78,9 @@ export function Each<T>(props: EachProps<T>): JSX.Element {
     getExpectedNodes: () => currentNodes,
     getKeys: () => currentKeys,
   };
-  activeEachRecords.add(verifyRecord);
   const unregisterEach = registry?.registerEach?.(verifyRecord);
 
   onCleanup(() => {
-    activeEachRecords.delete(verifyRecord);
     unregisterEach?.();
     for (const entry of entries.values()) {
       entry.dispose();

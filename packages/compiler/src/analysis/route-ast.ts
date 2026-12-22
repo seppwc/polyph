@@ -13,11 +13,6 @@ export interface CollectedRouteTable {
   readonly routes: ReadonlyMap<string, CollectedRouteInfo>;
 }
 
-const routeTablesFileCache = new WeakMap<
-  ts.SourceFile,
-  ReadonlyArray<CollectedRouteTable>
->();
-
 function getPropertyValue(
   obj: ts.ObjectLiteralExpression,
   propName: string,
@@ -201,11 +196,6 @@ export function collectRouteTableFromCall(
 export function getRouteTablesInFile(
   sourceFile: ts.SourceFile,
 ): ReadonlyArray<CollectedRouteTable> {
-  const cached = routeTablesFileCache.get(sourceFile);
-  if (cached) {
-    return cached;
-  }
-
   const tables: CollectedRouteTable[] = [];
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
@@ -218,7 +208,6 @@ export function getRouteTablesInFile(
   };
 
   ts.forEachChild(sourceFile, visit);
-  routeTablesFileCache.set(sourceFile, tables);
   return tables;
 }
 

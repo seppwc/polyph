@@ -228,6 +228,54 @@ function read<
   };
 }
 
+class OptimisticTransaction<WriteArgs> {
+  private rollbackFn: (() => void) | undefined;
+
+  async begin<QueryArgsInput, QueryArgsOutput, QueryData>(
+    cache: QueryCachePort,
+    opt: OptimisticConfig<WriteArgs, QueryArgsInput, QueryArgsOutput, QueryData>,
+    validatedArgs: WriteArgs,
+  ): Promise<void> {
+    const targetArgs =
+      typeof opt.args === "function"
+        ? (opt.args as (writeArgs: WriteArgs) => QueryArgsInput)(validatedArgs)
+        : opt.args;
+
+    await cache.cancelQueries(opt.query, targetArgs);
+    const previousData = cache.getQueryData(opt.query, targetArgs);
+
+    if (previousData !== undefined) {
+      const nextData = opt.apply(previousData, validatedArgs);
+      cache.setQueryData(opt.query, targetArgs, nextData);
+      this.rollbackFn = () => {
+        cache.setQueryData(opt.query, targetArgs, previousData);
+      };
+    }
+  }
+
+  rollback(): void {
+    this.rollbackFn?.();
+  }
+}
+
+async function invalidateTargets<WriteArgs>(
+  cache: QueryCachePort,
+  invalidates: ReadonlyArray<InvalidationTarget<WriteArgs>>,
+  validatedArgs: WriteArgs,
+): Promise<void> {
+  for (const target of invalidates) {
+    if ("kind" in target) {
+      await cache.invalidate(target);
+    } else {
+      const targetArgs =
+        typeof target.args === "function"
+          ? target.args(validatedArgs)
+          : target.args;
+      await cache.invalidate(target.query, targetArgs);
+    }
+  }
+}
+
 function write<
   ArgsSchema extends AnyStandardSchema,
   ReturnsSchema extends AnyStandardSchema,
@@ -247,6 +295,7 @@ function write<
   StandardSchemaV1.InferOutput<ArgsSchema>,
   StandardSchemaV1.InferOutput<ReturnsSchema>
 > {
+  type WriteArgs = StandardSchemaV1.InferOutput<ArgsSchema>;
   const argsAdapter = adaptStandardSchema(config.args);
   const returnsAdapter = adaptStandardSchema(config.returns);
   const id = nextEndpointId("write");
@@ -261,30 +310,10 @@ function write<
     async run(rawArgs, options) {
       const validatedArgs = await argsAdapter.parseAsync(rawArgs);
       const cache = resolveCache(options);
-
-      let rollback: (() => void) | undefined;
+      const tx = new OptimisticTransaction<WriteArgs>();
 
       if (cache && config.optimistic) {
-        const opt = config.optimistic;
-        const targetArgs =
-          typeof opt.args === "function"
-            ? (
-                opt.args as (
-                  writeArgs: StandardSchemaV1.InferOutput<ArgsSchema>,
-                ) => OptQueryArgsInput
-              )(validatedArgs)
-            : opt.args;
-
-        await cache.cancelQueries(opt.query, targetArgs);
-        const previousData = cache.getQueryData(opt.query, targetArgs);
-
-        if (previousData !== undefined) {
-          const nextData = opt.apply(previousData, validatedArgs);
-          cache.setQueryData(opt.query, targetArgs, nextData);
-          rollback = () => {
-            cache.setQueryData(opt.query, targetArgs, previousData);
-          };
-        }
+        await tx.begin(cache, config.optimistic, validatedArgs);
       }
 
       let result: StandardSchemaV1.InferOutput<ReturnsSchema>;
@@ -292,24 +321,12 @@ function write<
         const rawResult = await config.run(validatedArgs);
         result = await returnsAdapter.parseAsync(rawResult);
       } catch (err) {
-        if (rollback) {
-          rollback();
-        }
+        tx.rollback();
         throw err;
       }
 
       if (cache && config.invalidates) {
-        for (const target of config.invalidates) {
-          if ("kind" in target) {
-            await cache.invalidate(target);
-          } else {
-            const targetArgs =
-              typeof target.args === "function"
-                ? target.args(validatedArgs)
-                : target.args;
-            await cache.invalidate(target.query, targetArgs);
-          }
-        }
+        await invalidateTargets(cache, config.invalidates, validatedArgs);
       }
 
       return result;
