@@ -2,4 +2,61 @@
   <img src="./assets/logo.svg" alt="Polyph" width="420" />
 </p>
 
-A typeScript frontend framework built for AI to write.
+Polyph is a TypeScript frontend framework built for AI to write.
+
+## Why Polyph
+
+**Verbosity is cheap and ambiguity is expensive.** AI coding agents write explicit code reliably, but implicit magic, hidden lifecycles, and multiple ways to do one task cause bugs. Polyph structures every layer around explicit, uniform primitives so models and humans always know where state, effects, data, and errors live.
+
+## Core Principles
+
+- **One way to do each thing:** Polyph uses one canonical pattern for state, data fetching, schemas, and views.
+- **Machine-first state:** Every stateful component uses a finite statechart with serializable `ctx`.
+- **Fine-grained DOM rendering:** `view` runs once per component instance over a `solid-js` and `dom-expressions` signal graph.
+- **Compiler-checked rules:** Strict single-file diagnostics (`POLYPHxxx`) include structured reasons and fixes.
+
+## Packages
+
+| Package | Purpose |
+| --- | --- |
+| `@polyph/core` | Component runtime, fine-grained DOM renderer (`<Each>`, `<Boundary>`, `mount`), and unified exports |
+| `@polyph/machine` | Declarative statechart runtime (`machine`) with `ctx`, `invoke`, `after`, and `trace` |
+| `@polyph/query` | Typed API definitions (`defineApi.read`, `defineApi.write`) and query cache |
+| `@polyph/schema` | Thin schema builder (`t`) with Standard Schema v1 interop |
+
+## Quick Example
+
+```tsx
+import { component, mount, t } from "@polyph/core";
+
+export const Counter = component("Counter", {
+  props: {
+    initialCount: t.default(t.int(), 0),
+  },
+  initial: "ready",
+  ctx: (props) => ({ count: props.initialCount }),
+  states: {
+    ready: {
+      on: {
+        inc: { assign: (ctx) => ({ count: ctx.count + 1 }) },
+      },
+    },
+  },
+  view: ({ ctx, on }) => (
+    <div>
+      <span>{ctx.count}</span>
+      <button onClick={on("inc")}>Add</button>
+    </div>
+  ),
+});
+
+const app = mount(() => <Counter initialCount={1} />, { verify: true });
+```
+
+## Development
+
+```bash
+pnpm test
+pnpm build
+pnpm lint
+```

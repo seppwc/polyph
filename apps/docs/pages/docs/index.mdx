@@ -3,3 +3,23 @@ import { Logo } from "../../components/logo";
 <div style={{ display: "flex", justifyContent: "center", padding: "4rem 0" }}>
   <Logo style={{ width: "100%", maxWidth: "520px", height: "auto" }} />
 </div>
+
+Polyph is a TypeScript frontend framework built for AI to write.
+
+## Why Polyph
+
+**Verbosity is cheap and ambiguity is expensive.** AI coding agents write explicit code reliably, but implicit magic, hidden lifecycles, and multiple ways to do one task cause bugs. Polyph structures every layer around explicit, uniform primitives so models and humans always know where state, effects, data, and errors live.
+
+## Principles
+
+- **One way to do each thing:** Polyph removes redundant patterns so code stays uniform and predictable.
+- **Explicit statecharts:** Stateful components use finite states, serializable `ctx`, and object transitions.
+- **Fine-grained rendering:** `view` runs once per component instance over a `solid-js` and `dom-expressions` signal graph.
+- **Microtask-batched updates:** Synchronous transitions batch into one DOM flush, with optional dev-mode `verify` checks.
+
+## Documentation
+
+- [Schema (`/docs/schema`)](/docs/schema) — Runtime validation and static inference with `t` and Standard Schema v1.
+- [Machine (`/docs/machine`)](/docs/machine) — Finite statecharts, `ctx`, `invoke`, and `after` timers.
+- [Query (`/docs/query`)](/docs/query) — `defineApi.read`, `defineApi.write`, `.match()`, invalidation, and optimistic rollback.
+- [Components (`/docs/components`)](/docs/components) — `component()`, `<Each>`, `<Boundary>`, `mount()`, and `verify`.
