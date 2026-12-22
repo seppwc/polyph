@@ -44,6 +44,7 @@
   },
   "dependencies": {
     "@polyph/machine": "workspace:*",
+    "@polyph/query": "workspace:*",
     "@polyph/schema": "workspace:*"
   },
   "devDependencies": {

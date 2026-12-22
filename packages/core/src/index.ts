@@ -15,6 +15,28 @@ export {
 } from "@polyph/machine";
 
 export {
+  createQueryCache,
+  createTanStackQueryCache,
+  defineApi,
+  getDefaultQueryCache,
+  query,
+  setDefaultQueryCache,
+  type InvalidationTarget,
+  type OptimisticConfig,
+  type QueryCachePort,
+  type QueryMatchHandlers,
+  type QueryResult,
+  type QueryStatus,
+  type ReadEndpoint,
+  type ReadEndpointConfig,
+  type TanStackQueryCache,
+  type TanStackQueryCacheOptions,
+  type WriteEndpoint,
+  type WriteEndpointConfig,
+  type WriteRunOptions,
+} from "@polyph/query";
+
+export {
   adaptStandardSchema,
   formatIssues,
   isStandardSchema,

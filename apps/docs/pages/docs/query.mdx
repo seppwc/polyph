@@ -1,0 +1,124 @@
+# Query (`@polyph/query`)
+
+`@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `@polyph/core` also exports `defineApi`, `query`, `createQueryCache`, and all query types.
+
+## Define Read and Write Endpoints
+
+Import `defineApi` and `t` from `@polyph/core`, or import `defineApi` from `@polyph/query`.
+
+```ts
+import { defineApi, t } from "@polyph/core";
+
+const Todo = t.object({
+  id: t.string(),
+  title: t.string(),
+  done: t.boolean(),
+});
+
+export const listTodos = defineApi.read({
+  args: t.object({ filter: t.default(t.string(), "all") }),
+  returns: t.array(Todo),
+  run: async ({ filter }) => {
+    const res = await fetch(`/api/todos?filter=${filter}`);
+    if (!res.ok) throw new Error("Failed to load todos");
+    return res.json();
+  },
+});
+
+export const createTodo = defineApi.write({
+  args: t.object({ title: t.string() }),
+  returns: Todo,
+  invalidates: [listTodos],
+  run: async ({ title }) => {
+    const res = await fetch("/api/todos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title }),
+    });
+    if (!res.ok) throw new Error("Failed to create todo");
+    return res.json();
+  },
+});
+```
+
+- `defineApi.read` validates `args` and `returns` at runtime with any Standard Schema v1 validator.
+- `defineApi.write` validates `args` and `returns` and runs `invalidates` after success.
+
+## Read Queries and `.match()`
+
+Call `query(endpoint, args)` with a `read` endpoint. Passing a `write` endpoint to `query()` fails at compile time and runtime (`POLYPH511`).
+
+```ts
+import { query } from "@polyph/core";
+
+const todos = query(listTodos, {});
+
+todos.match({
+  loading: () => "Loading...",
+  error: (err, retry) => `Error: ${err.message}`,
+  ready: (items) => `${items.length} todos`,
+});
+```
+
+- `query()` returns `{ status: "loading" | "error" | "ready", data, error, retry }`.
+- `.match({ loading, error, ready })` requires all three handlers (`POLYPH510`).
+- Concurrent `query()` calls with the same endpoint and normalized `args` share one request.
+
+## Invalidation
+
+`invalidates` supports endpoint-scoped and arg-scoped targets.
+
+```ts
+export const toggleTodo = defineApi.write({
+  args: t.object({ id: t.string() }),
+  returns: Todo,
+  invalidates: [
+    listTodos,
+    { query: getTodo, args: ({ id }) => ({ id }) },
+  ],
+  run: async ({ id }) => {
+    const res = await fetch(`/api/todos/${id}/toggle`, { method: "POST" });
+    if (!res.ok) throw new Error("Failed to toggle todo");
+    return res.json();
+  },
+});
+```
+
+- Pass a `read` endpoint to invalidate all cached entries for that endpoint.
+- Pass `{ query, args }` to invalidate one exact cache entry.
+
+## Optimistic Updates and Rollback
+
+Use `optimistic` on `defineApi.write` to update cached data immediately and roll back on error.
+
+```ts
+export const deleteTodo = defineApi.write({
+  args: t.object({ id: t.string() }),
+  returns: t.object({ deletedId: t.string() }),
+  invalidates: [listTodos],
+  optimistic: {
+    query: listTodos,
+    args: () => ({}),
+    apply: (items, { id }) => items.filter((item) => item.id !== id),
+  },
+  run: async ({ id }) => {
+    const res = await fetch(`/api/todos/${id}`, { method: "DELETE" });
+    if (!res.ok) throw new Error("Delete failed");
+    return { deletedId: id };
+  },
+});
+```
+
+- Before `run` executes, the cache cancels in-flight queries for the target key and saves a snapshot.
+- If `run` throws or rejects, the cache restores the previous snapshot before re-throwing to `onError`.
+
+## Isolated Cache Instances
+
+Use `createQueryCache()` to create an isolated `TanStackQueryCache` instance for tests or custom lifecycles.
+
+```ts
+import { createQueryCache, setDefaultQueryCache } from "@polyph/query";
+
+const cache = createQueryCache();
+setDefaultQueryCache(cache);
+```

@@ -72,6 +72,9 @@ importers:
       '@polyph/machine':
         specifier: workspace:*
         version: link:../machine
+      '@polyph/query':
+        specifier: workspace:*
+        version: link:../query
       '@polyph/schema':
         specifier: workspace:*
         version: link:../schema
@@ -121,6 +124,34 @@ importers:
       '@polyph/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      unbuild:
+        specifier: ^2.0.0
+        version: 2.0.0(typescript@5.9.3)
+
+  packages/query:
+    dependencies:
+      '@polyph/schema':
+        specifier: workspace:*
+        version: link:../schema
+      '@tanstack/query-core':
+        specifier: ^5.108.9
+        version: 5.108.9
+    devDependencies:
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@polyph/machine':
+        specifier: workspace:*
+        version: link:../machine
       '@polyph/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config
@@ -1203,6 +1234,9 @@ packages:
 
   '@swc/helpers@0.5.2':
     resolution: {integrity: sha512-E4KcWTpoLHqwPHLxidpOqQbcrZVgi0rsmmZXUle1jXmJfuIf/UWpczUJ7MZZ5tlxytgJXyp0w4PGkkeLiuIdZw==}
+
+  '@tanstack/query-core@5.108.9':
+    resolution: {integrity: sha512-ymbA7PTXmWQPAxCnw6FyOzsQuUQih6RbA0SE3hUIVitjIbgR0uni2RBg/hmCs5TiPJlQTidtDfwK6DRUrb7zRw==}
 
   '@tanstack/react-virtual@3.15.4':
     resolution: {integrity: sha512-8rUSxvSzWmIAHYgPx+7aQ1TKOSdHw3WfqU71Z385vBo+z8doMopmnTSqIvLw4oHIJ5Cb1R5U82f7Q1TqoikXjQ==}
@@ -5576,6 +5610,8 @@ snapshots:
   '@swc/helpers@0.5.2':
     dependencies:
       tslib: 2.9.1
+
+  '@tanstack/query-core@5.108.9': {}
 
   '@tanstack/react-virtual@3.15.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)':
     dependencies:

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { machine, t, version } from "./index";
+import { createQueryCache, defineApi, machine, t, version } from "./index";
 
 describe("@polyph/core", () => {
   it("exports version", () => {
@@ -27,5 +27,16 @@ describe("@polyph/core", () => {
     });
     m.send("inc");
     expect(m.ctx.count).toBe(1);
+  });
+
+  it("re-exports defineApi and query cache from @polyph/query", async () => {
+    const cache = createQueryCache();
+    const ping = defineApi.read({
+      args: t.object({}),
+      returns: t.object({ ok: t.boolean() }),
+      run: async () => ({ ok: true }),
+    });
+    const res = await cache.fetchQuery(ping, {});
+    expect(res).toEqual({ ok: true });
   });
 });

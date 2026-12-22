@@ -6,5 +6,6 @@
     }
   },
   "schema": "Schema",
-  "machine": "Machine"
+  "machine": "Machine",
+  "query": "Query"
 }
