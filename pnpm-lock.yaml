@@ -69,6 +69,9 @@ importers:
 
   packages/core:
     dependencies:
+      '@polyph/machine':
+        specifier: workspace:*
+        version: link:../machine
       '@polyph/schema':
         specifier: workspace:*
         version: link:../schema
@@ -112,6 +115,24 @@ importers:
       typescript:
         specifier: ^5.9.3
         version: 5.9.3
+
+  packages/machine:
+    devDependencies:
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      unbuild:
+        specifier: ^2.0.0
+        version: 2.0.0(typescript@5.9.3)
 
   packages/schema:
     devDependencies:

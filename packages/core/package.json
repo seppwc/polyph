@@ -43,6 +43,7 @@
     "dev": "unbuild --stub"
   },
   "dependencies": {
+    "@polyph/machine": "workspace:*",
     "@polyph/schema": "workspace:*"
   },
   "devDependencies": {

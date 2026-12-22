@@ -1,0 +1,140 @@
+# Machine (`@polyph/machine`)
+
+`@polyph/machine` provides the `machine` statechart runtime for finite states, immutable `ctx`, async `invoke`, and timers. `@polyph/core` also exports `machine` and all machine types.
+
+## Define a Machine
+
+Import `machine` from `@polyph/machine` or `@polyph/core`.
+
+```ts
+import { machine } from "@polyph/machine";
+
+const counter = machine({
+  initial: "idle",
+  ctx: { count: 0 },
+  states: {
+    idle: {
+      on: {
+        increment: {
+          guard: (ctx) => ctx.count < 10,
+          assign: (ctx) => ({ count: ctx.count + 1 }),
+        },
+        reset: {
+          to: "idle",
+          assign: () => ({ count: 0 }),
+        },
+      },
+    },
+  },
+});
+```
+
+Every transition is an object `{ to?, guard?, assign? }`.
+
+- Omit `to` for an internal transition that updates `ctx` without exiting the current state.
+- Set `to` for an external transition that runs `exit`, updates `ctx`, and runs `enter`.
+
+## Unified `(ctx, env)` Signature
+
+`guard`, `assign`, `enter`, `exit`, and `invoke.src` all receive `(ctx, env)`.
+
+`env` has four fields: `{ props, event, error, nav }`.
+
+- `props`: initial properties passed in `machine(def, { props })`.
+- `event`: event payload from `send(event, payload)`, or the resolved value in `onDone`.
+- `error`: thrown `Error` in `onError`.
+- `nav`: navigation helper `{ go }` passed in `machine(def, { nav })`.
+
+## Dispatch Events
+
+Use `send`, `on`, and `can` to trigger and inspect transitions.
+
+```ts
+counter.can("increment"); // true
+counter.send("increment"); // true
+counter.ctx.count; // 1
+
+const handleReset = counter.on("reset");
+handleReset();
+```
+
+- `send(event, payload?)` returns `true` if a transition runs, or `false` if a guard blocks or no transition exists.
+- `on(event)` returns a stable handler function for that event name.
+- `can(event, payload?)` returns `true` when the current state defines the event and its `guard` passes.
+
+## Async Work with `invoke`
+
+Use `invoke` on a state to run async work. Every `invoke` block must define `onDone` and `onError`.
+
+```ts
+const form = machine({
+  initial: "editing",
+  ctx: { title: "Draft", error: null as string | null },
+  states: {
+    editing: {
+      on: {
+        submit: { to: "saving" },
+      },
+    },
+    saving: {
+      invoke: {
+        src: (ctx) => saveItem(ctx.title),
+        onDone: {
+          to: "saved",
+        },
+        onError: {
+          to: "editing",
+          assign: (_, env) => ({ error: env.error.message }),
+        },
+      },
+    },
+    saved: {},
+  },
+});
+```
+
+- While `form` is in `saving`, `submit` has no transition, which prevents double-submit.
+- If the machine exits `saving` or calls `stop()` before `src` settles, the runtime ignores the stale result.
+
+## Timers and Lifecycle
+
+States support `enter`, `exit`, and `after` delay timers.
+
+```ts
+const search = machine({
+  initial: "idle",
+  ctx: { text: "" },
+  states: {
+    idle: {
+      on: {
+        type: {
+          to: "debouncing",
+          assign: (_, env) => ({ text: String(env.event) }),
+        },
+      },
+    },
+    debouncing: {
+      on: {
+        type: {
+          to: "debouncing",
+          assign: (_, env) => ({ text: String(env.event) }),
+        },
+      },
+      after: {
+        250: { to: "idle" },
+      },
+    },
+  },
+});
+```
+
+Active `after` timers clear automatically when the machine exits the state or calls `stop()`.
+
+## Immutability and Tracing
+
+`assign` merges partial updates into `ctx` with structural sharing and freezes `ctx` against direct mutation.
+
+- `snapshot()` returns `{ state, ctx }`.
+- `trace()` returns structured events (`init`, `transition`, `blocked`, `ignored`).
+- `subscribe(listener)` notifies listeners on transitions.
+- `stop()` clears active timers, ignores pending `invoke` results, and removes listeners.
