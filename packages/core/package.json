@@ -42,6 +42,9 @@
     "build": "unbuild",
     "dev": "unbuild --stub"
   },
+  "dependencies": {
+    "@polyph/schema": "workspace:*"
+  },
   "devDependencies": {
     "@polyph/eslint-config": "workspace:*",
     "@polyph/typescript-config": "workspace:*",

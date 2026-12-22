@@ -1,0 +1,86 @@
+# Schema (`@polyph/schema`)
+
+`@polyph/schema` provides the `t` schema builder for runtime validation, static TypeScript inference, and compiler AST inspection. `@polyph/core` also exports `t` and all schema utilities.
+
+## Define a Schema
+
+Import `t` from `@polyph/schema` or `@polyph/core`.
+
+```ts
+import { t } from "@polyph/schema";
+
+const Todo = t.object({
+  id: t.string(),
+  title: t.string(),
+  done: t.default(t.boolean(), false),
+  priority: t.optional(t.int()),
+});
+
+type Todo = t.infer<typeof Todo>;
+type TodoInput = t.input<typeof Todo>;
+```
+
+- Use `t.infer<typeof Schema>` to get the output TypeScript type.
+- Use `t.input<typeof Schema>` to get the input TypeScript type before defaults apply.
+
+## Supported Builders
+
+- **Primitives**: `t.string()`, `t.number()`, `t.int()`, `t.boolean()`, `t.date()`
+- **Composites**: `t.array(schema)`, `t.object(shape)`, `t.union(...schemas)`
+- **Modifiers**: `t.optional(schema)`, `t.default(schema, defaultValue)`
+- **Events**: `t.event(payloadSchema?)`
+
+`t.number()` accepts finite numbers only. `t.int()` accepts integers only. `t.date()` accepts valid `Date` instances.
+
+`t.object(shape)` strips unknown keys and omits absent `t.optional` keys from the output object.
+
+## Validate Data
+
+Call `safeParse` or `parse` on any `t` schema.
+
+```ts
+const result = Todo.safeParse({ id: "1", title: "Write docs" });
+
+if (result.success) {
+  console.log(result.data);
+  // { id: "1", title: "Write docs", done: false }
+} else {
+  console.log(result.issues);
+}
+```
+
+`parse(value)` returns the validated output or throws `SchemaError` with the list of validation issues.
+
+## Inspect Metadata AST
+
+Every `t` schema exposes a declarative `ast` property. `@polyph/compiler` uses `ast` to inspect data shapes without running validation.
+
+```ts
+Todo.ast;
+// {
+//   kind: "object",
+//   shape: {
+//     id: { kind: "string" },
+//     title: { kind: "string" },
+//     done: { kind: "default", inner: { kind: "boolean" }, defaultValue: false },
+//     priority: { kind: "optional", inner: { kind: "int" } },
+//   },
+// }
+```
+
+## Standard Schema v1 Interop
+
+Every `t` schema implements Standard Schema v1 (`~standard`). API and route boundaries also accept external Standard Schema v1 validators.
+
+Use `isStandardSchema(value)` to check if a value implements Standard Schema v1.
+
+Use `adaptStandardSchema(externalSchema)` to wrap an external validator with `parse`, `safeParse`, `parseAsync`, and `safeParseAsync`.
+
+```ts
+import { adaptStandardSchema, isStandardSchema } from "@polyph/schema";
+
+if (isStandardSchema(externalValidator)) {
+  const validator = adaptStandardSchema(externalValidator);
+  const data = validator.parse(input);
+}
+```
