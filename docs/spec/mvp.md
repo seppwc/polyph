@@ -364,11 +364,21 @@ Every compiler diagnostic emits a structured JSON object:
 | `POLYPH511` | `write` endpoint passed to `query(...)`                                                    |
 | `POLYPH540` | Query status coverage check in `polyph test` / `polyph check --strict`                     |
 | `POLYPH550` | String key used in `examples` endpoint `mocks`                                             |
-| `POLYPH560` | React/XState habit detected (`useEffect`, `setState`, `createContext`, `cond`, `services`) |
+| `POLYPH560` | React/XState habit detected (hooks, callback-prop calls, `.map()` JSX, `cond`, `services`) |
 | `POLYPH610` | `<Each>` missing required `key` prop                                                       |
 | `POLYPH710` | Store mirrors query results                                                                |
 | `POLYPH720` | Route guard redirect loop detected                                                         |
 | `POLYPH730` | `routes(...)` missing required `notFound` route                                            |
+
+### `POLYPH560` Habit-Trap List
+
+Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-authorability-experiment.md`):
+
+- **React hooks:** `useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useReducer`, `useContext`, `createContext`.
+- **React callback-prop calls:** calling `env.props.on*(...)` or `props.on*(...)` instead of `emit("on*", payload)`.
+- **React async submit handlers:** `async` JSX handlers calling `*.run(...)` instead of machine `invoke` (`POLYPH402` + `POLYPH560`).
+- **React list rendering:** `.map(...)` returning JSX inside `view` instead of `<Each items={...} key={...}>`.
+- **XState v4/v5 habits:** `cond`, `services`, `actions`, `target`, `context`, `createMachine`, and `assign(...)` function calls.
 
 ---
 
