@@ -114,6 +114,63 @@ export function isInsideJsxExpressionWithoutFunction(node: ts.Node): boolean {
   return false;
 }
 
+export function isInsideViewBodyWithoutHandler(node: ts.Node): boolean {
+  let current: ts.Node | undefined = node.parent;
+  while (current) {
+    if (ts.isJsxExpression(current)) {
+      return true;
+    }
+    if (ts.isFunctionLike(current)) {
+      const parent = current.parent;
+      if (
+        (ts.isPropertyAssignment(parent) || ts.isMethodDeclaration(parent)) &&
+        getPropertyNameText(parent.name) === "view" &&
+        isInsideMachineDefinition(parent)
+      ) {
+        return true;
+      }
+      return false;
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+export function isInsideInvokeSrc(node: ts.Node): boolean {
+  let current: ts.Node | undefined = node.parent;
+  while (current) {
+    if (
+      (ts.isPropertyAssignment(current) || ts.isMethodDeclaration(current)) &&
+      getPropertyNameText(current.name) === "src"
+    ) {
+      const invokeObj = current.parent;
+      if (
+        ts.isObjectLiteralExpression(invokeObj) &&
+        ts.isPropertyAssignment(invokeObj.parent) &&
+        getPropertyNameText(invokeObj.parent.name) === "invoke" &&
+        isInsideMachineDefinition(invokeObj.parent)
+      ) {
+        return true;
+      }
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+export function getEnclosingMachineBuilderName(
+  obj: ts.ObjectLiteralExpression,
+): string | undefined {
+  const parent = obj.parent;
+  if (ts.isCallExpression(parent) && ts.isIdentifier(parent.expression)) {
+    const name = parent.expression.text;
+    if (MACHINE_BUILDERS.has(name)) {
+      return name;
+    }
+  }
+  return undefined;
+}
+
 export function functionReturnsJsx(fn: ts.FunctionLikeDeclaration): boolean {
   if (!fn.body) return false;
   if (!ts.isBlock(fn.body)) {
@@ -178,6 +235,56 @@ export function isWriteEndpointNode(
   }
   const typeText = typeChecker.typeToString(type);
   return typeText.startsWith("WriteEndpoint<");
+}
+
+export function isReadEndpointNode(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+  isLocalReadEndpoint: (name: string) => boolean,
+): boolean {
+  if (ts.isIdentifier(expr) && isLocalReadEndpoint(expr.text)) {
+    return true;
+  }
+  if (
+    ts.isCallExpression(expr) &&
+    ts.isPropertyAccessExpression(expr.expression) &&
+    ts.isIdentifier(expr.expression.expression) &&
+    expr.expression.expression.text === "defineApi" &&
+    expr.expression.name.text === "read"
+  ) {
+    return true;
+  }
+
+  const type = typeChecker.getTypeAtLocation(expr);
+  const kindProp = type.getProperty("kind");
+  if (kindProp) {
+    const kindType = typeChecker.getTypeOfSymbolAtLocation(kindProp, expr);
+    if (kindType.isStringLiteral() && kindType.value === "read") {
+      return true;
+    }
+  }
+  const typeText = typeChecker.typeToString(type);
+  return typeText.startsWith("ReadEndpoint<");
+}
+
+export function isApiEndpointNode(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+  isLocalReadEndpoint: (name: string) => boolean,
+  isLocalWriteEndpoint: (name: string) => boolean,
+): boolean {
+  return (
+    isReadEndpointNode(expr, typeChecker, isLocalReadEndpoint) ||
+    isWriteEndpointNode(expr, typeChecker, isLocalWriteEndpoint)
+  );
+}
+
+export function isUnresolvedType(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+): boolean {
+  const type = typeChecker.getTypeAtLocation(expr);
+  return (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0;
 }
 
 export function isQueryResultExpression(

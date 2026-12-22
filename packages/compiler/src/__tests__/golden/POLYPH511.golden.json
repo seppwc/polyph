@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH511",
+    "severity": "error",
+    "file": "POLYPH511.invalid.polyph.tsx",
+    "span": {
+      "start": 308,
+      "end": 317,
+      "line": 11,
+      "column": 23
+    },
+    "message": "Cannot pass a defineApi.write endpoint to query().",
+    "why": "query() only accepts defineApi.read endpoints; write endpoints must run inside machine invoke.src.",
+    "fix": {
+      "description": "Use a defineApi.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
+      "replacement": "invoke: { src: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
+      "target": "writeItem"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

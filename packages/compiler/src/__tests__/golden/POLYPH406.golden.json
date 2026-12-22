@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH406",
+    "severity": "error",
+    "file": "POLYPH406.invalid.polyph.tsx",
+    "span": {
+      "start": 229,
+      "end": 240,
+      "line": 12,
+      "column": 40
+    },
+    "message": "\"send(...)\" cannot be evaluated outside an event-handler body.",
+    "why": "Calling send() directly during view setup fires immediately instead of on user interaction.",
+    "fix": {
+      "description": "Use on(\"event\") or wrap send(...) in an arrow function.",
+      "replacement": "on(\"inc\")",
+      "target": "send(\"inc\")"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

@@ -1,0 +1,41 @@
+# Router (`routes`, `route`, `<Link>`)
+
+Polyph uses a single typed route table instead of stringly-typed URLs or file-system routing conventions.
+
+## Define a Route Table
+
+Use `routes()` and `route()` to declare all application routes and a required `notFound` fallback.
+
+```tsx
+import { route, routes, t } from "@polyph/core";
+
+export const appRoutes = routes({
+  home: route("/", {
+    component: HomePage,
+  }),
+  todoDetail: route("/todos/:id", {
+    params: t.object({ id: t.string() }),
+    component: TodoDetailPage,
+    guard: ({ stores }) =>
+      stores.session.state === "authenticated" ? true : appRoutes.home(),
+  }),
+  notFound: route("*", {
+    component: NotFoundPage,
+  }),
+});
+```
+
+- `notFound` is required in every `routes()` table (`POLYPH730`).
+- `params` validates dynamic path segments with `t` or any Standard Schema v1 validator.
+- Route guards cannot form redirect loops (`POLYPH720`).
+
+## Navigate with `<Link>` and `nav.go()`
+
+Use typed route helpers with `<Link>` in `view` and `nav.go()` in machine `enter` or `invoke` callbacks.
+
+```tsx
+<Link to={appRoutes.todoDetail({ id: "42" })}>Open Todo</Link>
+```
+
+- Passing raw URL strings or invalid params to `<Link>` or `nav.go()` fails at compile time (`POLYPH310`).
+- Calling `nav.go()` inside `view` is forbidden (`POLYPH402`); restrict `nav.go()` to `enter` and `invoke`.

@@ -1,0 +1,40 @@
+[
+  {
+    "code": "POLYPH402",
+    "severity": "error",
+    "file": "POLYPH402.invalid.polyph.tsx",
+    "span": {
+      "start": 376,
+      "end": 401,
+      "line": 16,
+      "column": 5
+    },
+    "message": "Side effect \"setTimeout()\" is forbidden inside view.",
+    "why": "view must be pure and run-once; move side effects into machine invoke or enter.",
+    "fix": {
+      "description": "Move the side effect into a machine invoke or enter callback.",
+      "replacement": "invoke: { src: async () => { ... }, onDone: ..., onError: ... }",
+      "target": "setTimeout(() => {}, 100)"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  },
+  {
+    "code": "POLYPH402",
+    "severity": "error",
+    "file": "POLYPH402.invalid.polyph.tsx",
+    "span": {
+      "start": 465,
+      "end": 499,
+      "line": 20,
+      "column": 11
+    },
+    "message": "API endpoint \".run()\" cannot be called outside machine \"invoke\".",
+    "why": "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
+    "fix": {
+      "description": "Move the API call into a state's invoke: { src, onDone, onError } block.",
+      "replacement": "invoke: { src: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
+      "target": "saveTodo.run({ title: ctx.title })"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

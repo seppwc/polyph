@@ -1,0 +1,70 @@
+# Getting Started
+
+This guide sets up a Polyph project with `@polyph/core`, `@polyph/compiler`, and Vite.
+
+## Install Packages
+
+Install the runtime and compiler packages in your project.
+
+```bash
+pnpm add @polyph/core
+pnpm add -D @polyph/compiler vite
+```
+
+## Configure Vite
+
+Add the `polyph()` plugin from `@polyph/compiler/vite` to `vite.config.ts`.
+
+```ts
+import { defineConfig } from "vite";
+import { polyph } from "@polyph/compiler/vite";
+
+export default defineConfig({
+  plugins: [polyph()],
+});
+```
+
+- The plugin checks `*.polyph.tsx` files with `@polyph/compiler` before transforming JSX to fine-grained DOM code.
+- Any `POLYPHxxx` error stops the build and prints the diagnostic with its `why` and `fix` fields.
+
+## Create Your First Component
+
+Create a `Counter.polyph.tsx` file.
+
+```tsx
+import { component, t } from "@polyph/core";
+
+export const Counter = component("Counter", {
+  props: {
+    initialCount: t.default(t.int(), 0),
+  },
+  initial: "ready",
+  ctx: (props) => ({ count: props.initialCount }),
+  states: {
+    ready: {
+      on: {
+        inc: {
+          assign: (ctx) => ({ count: ctx.count + 1 }),
+        },
+      },
+    },
+  },
+  view: ({ ctx, on }) => (
+    <button onClick={on("inc")}>Count: {ctx.count}</button>
+  ),
+});
+```
+
+## Run the Compiler Check
+
+Run `polyph check` from your terminal to validate all `*.polyph.tsx` files.
+
+```bash
+pnpm exec polyph check src/
+```
+
+## Next Steps
+
+- Learn the runtime primitives in [Core (`/docs/core`)](/docs/core).
+- Review all compile-time rules in [Compiler (`/docs/compiler`)](/docs/compiler).
+- Set up CI checks with [CLI (`/docs/cli`)](/docs/cli).

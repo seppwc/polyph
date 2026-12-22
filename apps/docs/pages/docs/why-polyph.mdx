@@ -1,0 +1,35 @@
+# Why Polyph
+
+Most frontend frameworks were designed for human ergonomics first: short syntax, implicit re-renders, and flexible escape hatches. Those same design choices create predictable failure modes when AI agents write and edit application code.
+
+Polyph flips the priority. It keeps a clean, readable TypeScript API while removing the ambiguity that causes AI coding agents and large teams to ship subtle bugs.
+
+## Failure Modes Polyph Prevents at Compile Time
+
+| Common Bug | How It Happens Elsewhere | How Polyph Stops It |
+| --- | --- | --- |
+| Infinite effect loops | Missing or unstable `useEffect` dependencies | No hooks; `view` runs once per instance (`POLYPH560`). |
+| Immediate event dispatch | Passing `onClick={send("x")}` instead of a callback | `POLYPH406` rejects `send(...)` outside a handler body and suggests `on("x")`. |
+| Silent async failures | Forgetting `try/catch` or error branches in submit handlers | Every `invoke` block requires `onError` (`POLYPH410`). |
+| Unhandled loading or error UI | Checking `data` without handling `loading` or `error` | `query(...).match({ loading, error, ready })` is exhaustive (`POLYPH510`). |
+| Duplicated server state | Copying fetched data into component or store state | `POLYPH408` and `POLYPH710` forbid query results in `ctx` or stores. |
+| Impure rendering | Calling `fetch`, `setTimeout`, or `.run()` inside render | `POLYPH402` and `POLYPH405` keep side effects in `invoke` and `defineApi`. |
+| Broken list updates | Omitting `key` or using `.map()` inconsistently | `<Each>` requires `key` (`POLYPH610`); `.map()` JSX triggers `POLYPH560`. |
+| Dead-end routes | Missing fallback pages or typos in URL strings | `routes()` requires `notFound` (`POLYPH730`) and typed `<Link>` helpers. |
+
+## Built for Both Agents and Reviewers
+
+### 1. Self-Correcting Compiler Feedback
+
+Every `POLYPHxxx` diagnostic includes `why`, `docRef`, and a structured `fix` object with `target` and `replacement` text. Coding agents and editor tools can fix errors without guessing.
+
+### 2. One Canonical Shape per Concept
+
+- One file convention for compiled UI: `*.polyph.tsx`.
+- One state spelling: `ctx` everywhere (never `context`).
+- One transition shape: `{ to?, guard?, assign? }`.
+- One callback signature: `(ctx, env)`.
+
+### 3. Deterministic Testing and Replay
+
+Because `ctx` is plain serializable data and transitions are explicit events, `mount()` gives you `snapshot()`, `log()`, and `verify()` out of the box. You can inspect exact component states and trace every transition in headless tests.

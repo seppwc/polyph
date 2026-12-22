@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH410",
+    "severity": "error",
+    "file": "POLYPH410.invalid.polyph.tsx",
+    "span": {
+      "start": 164,
+      "end": 234,
+      "line": 7,
+      "column": 15
+    },
+    "message": "invoke block is missing required \"onError\" transition.",
+    "why": "Every async invoke must explicitly handle errors to prevent silent failures.",
+    "fix": {
+      "description": "Add an onError transition object.",
+      "replacement": "onError: { to: ..., assign: (_, env) => ({ error: env.error.message }) }",
+      "target": "{\n        src: async () => 1,\n        onDone: { to: \"ready\" },\n      }"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

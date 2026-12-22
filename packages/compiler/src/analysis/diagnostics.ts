@@ -23,9 +23,11 @@ export const defaultDiagnosticRules: ReadonlyArray<DiagnosticRule> = [
 ];
 
 function collectLocalBindings(sourceFile: ts.SourceFile): {
+  localReadEndpoints: Set<string>;
   localWriteEndpoints: Set<string>;
   localQueryVars: Set<string>;
 } {
+  const localReadEndpoints = new Set<string>();
   const localWriteEndpoints = new Set<string>();
   const localQueryVars = new Set<string>();
 
@@ -41,6 +43,13 @@ function collectLocalBindings(sourceFile: ts.SourceFile): {
         ts.isPropertyAccessExpression(callee) &&
         ts.isIdentifier(callee.expression) &&
         callee.expression.text === "defineApi" &&
+        callee.name.text === "read"
+      ) {
+        localReadEndpoints.add(node.name.text);
+      } else if (
+        ts.isPropertyAccessExpression(callee) &&
+        ts.isIdentifier(callee.expression) &&
+        callee.expression.text === "defineApi" &&
         callee.name.text === "write"
       ) {
         localWriteEndpoints.add(node.name.text);
@@ -52,7 +61,7 @@ function collectLocalBindings(sourceFile: ts.SourceFile): {
   };
 
   ts.forEachChild(sourceFile, visit);
-  return { localWriteEndpoints, localQueryVars };
+  return { localReadEndpoints, localWriteEndpoints, localQueryVars };
 }
 
 export function collectDiagnostics(
@@ -76,12 +85,13 @@ export function collectDiagnostics(
     });
   }
 
-  const { localWriteEndpoints, localQueryVars } =
+  const { localReadEndpoints, localWriteEndpoints, localQueryVars } =
     collectLocalBindings(sourceFile);
 
   const ctx: DiagnosticContext = {
     sourceFile,
     typeChecker,
+    isLocalReadEndpoint: (name) => localReadEndpoints.has(name),
     isLocalWriteEndpoint: (name) => localWriteEndpoints.has(name),
     isLocalQueryVar: (name) => localQueryVars.has(name),
     report(node, spec) {

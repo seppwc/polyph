@@ -1,25 +1,31 @@
 import { Logo } from "../../components/logo";
+import { HeroEditor } from "../../components/hero-editor";
 
-<div style={{ display: "flex", justifyContent: "center", padding: "4rem 0" }}>
+<div style={{ display: "flex", justifyContent: "center", padding: "3.5rem 0 2.5rem" }}>
   <Logo style={{ width: "100%", maxWidth: "520px", height: "auto" }} />
 </div>
 
-Polyph is a TypeScript frontend framework built for AI to write.
+Polyph is a TypeScript frontend framework built for AI to write and for humans to trust.
 
-## Why Polyph
+<HeroEditor />
 
-**Verbosity is cheap and ambiguity is expensive.** AI coding agents write explicit code reliably, but implicit magic, hidden lifecycles, and multiple ways to do one task cause bugs. Polyph structures every layer around explicit, uniform primitives so models and humans always know where state, effects, data, and errors live.
+## Why Polyph Exists
 
-## Principles
+**Verbosity is cheap and ambiguity is expensive.** AI coding agents write explicit code reliably, but implicit magic, hidden lifecycles, and multiple ways to do one task cause bugs. Polyph structures every layer around explicit, uniform primitives so models and engineers always know where state, effects, data, and errors live.
 
-- **One way to do each thing:** Polyph removes redundant patterns so code stays uniform and predictable.
-- **Explicit statecharts:** Stateful components use finite states, serializable `ctx`, and object transitions.
-- **Fine-grained rendering:** `view` runs once per component instance over a `solid-js` and `dom-expressions` signal graph.
-- **Microtask-batched updates:** Synchronous transitions batch into one DOM flush, with optional dev-mode `verify` checks.
+## What Makes Polyph Different
 
-## Documentation
+- **One way to do each thing:** Polyph removes redundant patterns so generated code stays uniform and predictable.
+- **Compile-time guardrails:** `@polyph/compiler` catches React habits, XState v4 habits, direct state mutations, missing error handlers, and impure views before runtime.
+- **Self-healing diagnostics:** Every `POLYPHxxx` error emits a `why` explanation and a machine-readable `fix` payload so coding agents recover in one pass.
+- **Deterministic runtime:** Finite statecharts, serializable `ctx`, microtask-batched DOM updates, and `snapshot()` / `log()` make every bug reproducible.
 
-- [Schema (`/docs/schema`)](/docs/schema) — Runtime validation and static inference with `t` and Standard Schema v1.
-- [Machine (`/docs/machine`)](/docs/machine) — Finite statecharts, `ctx`, `invoke`, and `after` timers.
-- [Query (`/docs/query`)](/docs/query) — `defineApi.read`, `defineApi.write`, `.match()`, invalidation, and optimistic rollback.
-- [Components (`/docs/components`)](/docs/components) — `component()`, `<Each>`, `<Boundary>`, `mount()`, and `verify`.
+## Explore the Documentation
+
+- [Why Polyph (`/docs/why-polyph`)](/docs/why-polyph) — How Polyph eliminates common AI and human frontend bugs.
+- [Getting Started (`/docs/getting-started`)](/docs/getting-started) — Install Polyph, configure Vite, and run your first `*.polyph.tsx` check.
+- [Core (`/docs/core`)](/docs/core) — Components, schemas (`t`), state machines, queries, and headless `mount()`.
+- [Stores (`/docs/stores`)](/docs/stores) — App-scoped state machines, persistence, `uses`, and `<Scope>`.
+- [Router (`/docs/router`)](/docs/router) — Typed `routes()`, required `notFound`, `<Link>`, and navigation rules.
+- [Compiler (`/docs/compiler`)](/docs/compiler) — Vite plugin, structured diagnostics, and the `POLYPHxxx` rule reference.
+- [CLI (`/docs/cli`)](/docs/cli) — Terminal and CI checks with `polyph check`.

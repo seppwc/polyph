@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH405",
+    "severity": "error",
+    "file": "POLYPH405.invalid.polyph.tsx",
+    "span": {
+      "start": 119,
+      "end": 138,
+      "line": 5,
+      "column": 5
+    },
+    "message": "Raw \"fetch\" is only allowed inside defineApi run.",
+    "why": "Network requests must live in defineApi.read or defineApi.write so caching, invalidation, and mocking work deterministically.",
+    "fix": {
+      "description": "Move fetch into defineApi.read({ run }) or defineApi.write({ run }).",
+      "replacement": "defineApi.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
+      "target": "fetch(\"/api/items\")"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

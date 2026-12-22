@@ -16,6 +16,7 @@ const REACT_HABIT_HOOKS = new Set([
   "useReducer",
   "useContext",
   "createContext",
+  "setState",
 ]);
 
 const XSTATE_HABIT_KEYS = new Set([
@@ -59,14 +60,18 @@ export const reactAndXStateHabitsRule: DiagnosticRule = {
     if (ts.isCallExpression(node)) {
       const callee = node.expression;
 
-      if (ts.isIdentifier(callee) && REACT_HABIT_HOOKS.has(callee.text)) {
+      if (
+        (ts.isIdentifier(callee) && REACT_HABIT_HOOKS.has(callee.text)) ||
+        (ts.isPropertyAccessExpression(callee) && callee.name.text === "setState")
+      ) {
+        const name = ts.isIdentifier(callee) ? callee.text : "setState";
         ctx.report(node, {
           code: "POLYPH560",
           severity: "error",
-          message: `React hook "${callee.text}()" is not supported in Polyph.`,
-          why: "Polyph views run once without React hooks; use machine ctx, states, and invoke instead.",
+          message: `React API "${name}()" is not supported in Polyph.`,
+          why: "Polyph views run once without React hooks or setState; use machine ctx, states, and invoke instead.",
           fix: {
-            description: `Replace ${callee.text}() with machine ctx, transitions, or invoke.`,
+            description: `Replace ${name}() with machine ctx, transitions, or invoke.`,
             replacement: "ctx",
             target: node.getText(ctx.sourceFile),
           },
@@ -135,6 +140,28 @@ export const reactAndXStateHabitsRule: DiagnosticRule = {
           });
         }
       }
+      return;
+    }
+
+    if (
+      (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+      node.modifiers?.some((m) => m.kind === ts.SyntaxKind.AsyncKeyword) &&
+      ts.isJsxExpression(node.parent) &&
+      ts.isJsxAttribute(node.parent.parent) &&
+      isInsideViewCallback(node)
+    ) {
+      ctx.report(node, {
+        code: "POLYPH560",
+        severity: "error",
+        message: "Async JSX event handler is not allowed in Polyph views.",
+        why: "Polyph views do not run async submit/click handlers; dispatch an event to the machine and run async work in invoke.",
+        fix: {
+          description:
+            'Send an event with on("event") and handle the async call in machine invoke.',
+          replacement: 'on("submit")',
+          target: node.getText(ctx.sourceFile),
+        },
+      });
       return;
     }
 

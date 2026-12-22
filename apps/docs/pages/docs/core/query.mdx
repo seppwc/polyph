@@ -1,4 +1,4 @@
-# Query (`@polyph/query`)
+# Data & Queries (`@polyph/query`)
 
 `@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `@polyph/core` also exports `defineApi`, `query`, `createQueryCache`, and all query types.
 
@@ -41,22 +41,25 @@ export const createTodo = defineApi.write({
 });
 ```
 
+- Raw `fetch` is valid only inside `defineApi` `run` (`POLYPH405`).
 - `defineApi.read` validates `args` and `returns` at runtime with any Standard Schema v1 validator.
 - `defineApi.write` validates `args` and `returns` and runs `invalidates` after success.
 
 ## Read Queries and `.match()`
 
-Call `query(endpoint, args)` with a `read` endpoint. Passing a `write` endpoint to `query()` fails at compile time and runtime (`POLYPH511`).
+Call `query(endpoint, args)` in `view` with a `read` endpoint. Passing a `write` endpoint to `query()` fails at compile time and runtime (`POLYPH511`).
 
-```ts
+Never assign `query()` results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
+
+```tsx
 import { query } from "@polyph/core";
 
 const todos = query(listTodos, {});
 
-todos.match({
-  loading: () => "Loading...",
-  error: (err, retry) => `Error: ${err.message}`,
-  ready: (items) => `${items.length} todos`,
+return todos.match({
+  loading: () => <p>Loading...</p>,
+  error: (err, retry) => <button onClick={retry}>{err.message}</button>,
+  ready: (items) => <p>{items.length} todos</p>,
 });
 ```
 

@@ -35,7 +35,7 @@ export const Counter = component("Counter", {
 });
 ```
 
-- `view` runs once per component instance.
+- `view` runs once per component instance and must be pure (`POLYPH402`).
 - Reactive expressions in JSX update only the bound DOM nodes.
 - DOM updates batch into a single microtask flush after state or query changes.
 - Declare emitted child-to-parent events in `props` with `t.event(payloadSchema?)`, and call `emit(eventName, payload)`.
@@ -43,7 +43,7 @@ export const Counter = component("Counter", {
 You can also define a stateless component without `initial`, `ctx`, or `states`.
 
 ```tsx
-import { component, query } from "@polyph/core";
+import { component, Each, query } from "@polyph/core";
 
 export const TodoList = component("TodoList", {
   view: () => {
@@ -74,7 +74,7 @@ Use `<Each items={...} key={...}>` to render lists with stable DOM reconciliatio
 ```
 
 - The `key` prop is required (`POLYPH610`).
-- Keys must be unique in the list (`POLYPH610`).
+- Keys must be unique in the list.
 - When items update or reorder, `<Each>` reuses and moves existing DOM nodes by key.
 
 ## Error and Loading Boundaries with `<Boundary>`

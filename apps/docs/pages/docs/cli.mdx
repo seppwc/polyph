@@ -1,0 +1,33 @@
+# CLI (`polyph`)
+
+`@polyph/compiler` ships the `polyph` CLI for validating `*.polyph.tsx` files from the terminal and CI pipelines.
+
+## Check Files (`polyph check`)
+
+Run `polyph check` against one or more files or directories. It recursively scans for `*.polyph.tsx` files (ignoring `node_modules`, `dist`, `build`, `.git`, and `.next`).
+
+```bash
+polyph check src/
+polyph check src/Counter.polyph.tsx
+```
+
+## Options
+
+| Flag | Description |
+| --- | --- |
+| `--json` | Emit an array of structured `PolyphDiagnostic` JSON objects to `stdout`. |
+| `--strict` | Treat warnings as errors when computing the exit code. |
+| `-h`, `--help` | Print CLI usage instructions. |
+
+## Exit Codes
+
+- `0`: All checked files passed with no errors (and no warnings when `--strict` is set).
+- `1`: One or more diagnostics failed, or the command received invalid arguments.
+
+## Use in CI and Agent Loops
+
+Use `--json` to feed structured diagnostics, spans, and `fix` payloads directly into automated checks or coding-agent repair loops.
+
+```bash
+pnpm exec polyph check src/ --json --strict
+```

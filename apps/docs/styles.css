@@ -30,3 +30,466 @@ html:not(.dark) [class*="nx-shadow-[0_-12px_16px"] {
 html:not(.dark) footer {
     background-color: #ececef;
 }
+
+.polyph-hero-editor-scene {
+    margin: 2rem 0 2.75rem;
+}
+
+.polyph-hero-editor {
+    background: #141418;
+    color: #e4e4e7;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 161, 50, 0.22);
+    box-shadow:
+        0 20px 45px -18px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    overflow: hidden;
+    transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 280ms ease;
+}
+
+@media (min-width: 1024px) {
+    .polyph-hero-editor-scene {
+        perspective: 1300px;
+    }
+
+    .polyph-hero-editor {
+        transform: rotateY(-5deg) rotateX(3deg);
+        box-shadow:
+            18px 26px 55px -18px rgba(0, 0, 0, 0.55),
+            0 0 0 1px rgba(255, 255, 255, 0.05) inset;
+    }
+
+    .polyph-hero-editor:hover {
+        transform: rotateY(-1.5deg) rotateX(1deg);
+        box-shadow:
+            10px 22px 50px -16px rgba(0, 0, 0, 0.5),
+            0 0 0 1px rgba(255, 161, 50, 0.3) inset;
+    }
+}
+
+.polyph-hero-editor-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    background: #1c1c22;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 12px;
+}
+
+.polyph-hero-editor-dots {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.polyph-hero-editor-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    display: inline-block;
+}
+
+.polyph-hero-editor-dots span:nth-child(1) {
+    background: #ff5f56;
+}
+
+.polyph-hero-editor-dots span:nth-child(2) {
+    background: #ffbd2e;
+}
+
+.polyph-hero-editor-dots span:nth-child(3) {
+    background: #27c93f;
+}
+
+.polyph-hero-editor-tab {
+    color: #f4f4f5;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+}
+
+.polyph-hero-editor-status {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    color: #4ade80;
+    font-size: 11px;
+}
+
+@media (min-width: 640px) {
+    .polyph-hero-editor-status {
+        display: flex;
+    }
+}
+
+.polyph-hero-editor-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 9999px;
+    background: #4ade80;
+    display: inline-block;
+}
+
+.polyph-hero-editor-code {
+    margin: 0;
+    padding: 16px 18px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    background: transparent !important;
+}
+
+.polyph-hero-editor-line {
+    display: flex;
+    white-space: pre;
+}
+
+.polyph-hero-editor-linenum {
+    width: 28px;
+    flex-shrink: 0;
+    user-select: none;
+    color: #52525b;
+    text-align: right;
+    padding-right: 14px;
+}
+
+.polyph-tok-plain { color: #e4e4e7; }
+.polyph-tok-kw { color: #f472b6; }
+.polyph-tok-fn { color: #ffa132; }
+.polyph-tok-str { color: #86efac; }
+.polyph-tok-prop { color: #93c5fd; }
+.polyph-tok-type { color: #fde047; }
+.polyph-tok-tag { color: #fb923c; }
+.polyph-tok-punct { color: #a1a1aa; }
+.polyph-tok-comment { color: #71717a; font-style: italic; }
+
+/* Style all Nextra markdown code blocks to match HeroEditor without 3D transform */
+.nextra-code-block {
+    background: #141418;
+    color: #e4e4e7;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 161, 50, 0.22);
+    box-shadow:
+        0 14px 32px -16px rgba(0, 0, 0, 0.45),
+        0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+    overflow: hidden;
+
+    --shiki-color-text: #e4e4e7;
+    --shiki-color-background: transparent;
+    --shiki-token-constant: #93c5fd;
+    --shiki-token-string: #86efac;
+    --shiki-token-comment: #71717a;
+    --shiki-token-keyword: #f472b6;
+    --shiki-token-parameter: #e4e4e7;
+    --shiki-token-function: #ffa132;
+    --shiki-token-string-expression: #86efac;
+    --shiki-token-punctuation: #a1a1aa;
+    --shiki-token-link: #ffa132;
+}
+
+.nextra-code-block::before {
+    content: "";
+    display: block;
+    height: 36px;
+    background-color: #1c1c22;
+    background-image:
+        radial-gradient(circle, #ff5f56 4.5px, transparent 5px),
+        radial-gradient(circle, #ffbd2e 4.5px, transparent 5px),
+        radial-gradient(circle, #27c93f 4.5px, transparent 5px);
+    background-size: 10px 10px;
+    background-position: 16px 13px, 33px 13px, 50px 13px;
+    background-repeat: no-repeat;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.nextra-code-block > pre {
+    background: transparent !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 16px 18px !important;
+    box-shadow: none !important;
+}
+
+.nextra-code-block > pre > code {
+    background: transparent !important;
+    border: 0 !important;
+    color: #e4e4e7;
+}
+
+.nextra-code-block > div:last-child {
+    top: 4px !important;
+    right: 8px !important;
+}
+
+.nextra-code-block > div:last-child button {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+    color: #a1a1aa !important;
+}
+
+.nextra-code-block > div:last-child button:hover {
+    color: #f4f4f5 !important;
+    border-color: rgba(255, 161, 50, 0.35) !important;
+}
+
+/* Interactive Machine Demo */
+.polyph-machine-demo {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin: 1.5rem 0 2rem;
+}
+
+@media (min-width: 960px) {
+    .polyph-machine-demo {
+        grid-template-columns: 1.35fr 1fr;
+        align-items: stretch;
+    }
+}
+
+.polyph-machine-demo-code {
+    background: #141418;
+    color: #e4e4e7;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 161, 50, 0.22);
+    box-shadow: 0 14px 32px -16px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.polyph-machine-demo-code .polyph-hero-editor-code {
+    font-size: 11.5px;
+    line-height: 1.55;
+    padding: 14px 16px;
+}
+
+.polyph-machine-demo-code .polyph-hero-editor-linenum {
+    width: 24px;
+    padding-right: 10px;
+}
+
+.polyph-machine-demo-badge {
+    font-size: 11px;
+    color: #a1a1aa;
+}
+
+.polyph-machine-demo-badge strong {
+    color: #ffa132;
+    font-weight: 600;
+}
+
+.polyph-machine-line {
+    display: flex;
+    white-space: pre;
+    padding: 0 10px 0 0;
+    margin: 0 -18px;
+    padding-left: 15px;
+    border-left: 3px solid transparent;
+    transition: background-color 180ms ease, border-color 180ms ease, opacity 180ms ease;
+    opacity: 0.58;
+}
+
+.polyph-machine-line.is-active {
+    opacity: 1;
+    background: rgba(255, 161, 50, 0.11);
+    border-left-color: #ffa132;
+}
+
+.polyph-machine-line.is-pulsed {
+    background: rgba(255, 161, 50, 0.24);
+    border-left-color: #ffb85c;
+}
+
+.polyph-machine-linetext {
+    color: #e4e4e7;
+}
+
+.polyph-machine-demo-preview {
+    border-radius: 14px;
+    border: 1px solid rgba(161, 161, 170, 0.28);
+    background: rgba(255, 255, 255, 0.65);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+html.dark .polyph-machine-demo-preview {
+    background: #18181c;
+    border-color: rgba(255, 255, 255, 0.1);
+}
+
+.polyph-machine-preview-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #71717a;
+}
+
+.polyph-state-pill {
+    padding: 2px 9px;
+    border-radius: 9999px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 11px;
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+
+.polyph-state-pill.is-editing {
+    background: rgba(59, 130, 246, 0.15);
+    color: #2563eb;
+}
+
+html.dark .polyph-state-pill.is-editing {
+    color: #93c5fd;
+}
+
+.polyph-state-pill.is-saving {
+    background: rgba(255, 161, 50, 0.2);
+    color: #d97706;
+}
+
+html.dark .polyph-state-pill.is-saving {
+    color: #ffa132;
+}
+
+.polyph-state-pill.is-saved {
+    background: rgba(34, 197, 94, 0.16);
+    color: #16a34a;
+}
+
+html.dark .polyph-state-pill.is-saved {
+    color: #4ade80;
+}
+
+.polyph-machine-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.polyph-machine-label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.polyph-machine-input {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(161, 161, 170, 0.4);
+    background: #ffffff;
+    font-size: 13px;
+    color: inherit;
+}
+
+html.dark .polyph-machine-input {
+    background: #111114;
+    border-color: rgba(255, 255, 255, 0.15);
+}
+
+.polyph-machine-input:disabled {
+    opacity: 0.6;
+}
+
+.polyph-machine-error {
+    margin: 0;
+    font-size: 12px;
+    color: #dc2626;
+    background: rgba(220, 38, 38, 0.08);
+    border: 1px solid rgba(220, 38, 38, 0.25);
+    border-radius: 8px;
+    padding: 6px 10px;
+}
+
+html.dark .polyph-machine-error {
+    color: #fca5a5;
+}
+
+.polyph-machine-checkbox {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #52525b;
+    cursor: pointer;
+}
+
+html.dark .polyph-machine-checkbox {
+    color: #a1a1aa;
+}
+
+.polyph-machine-btn {
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: #ffa132;
+    color: #18181b;
+    font-size: 13px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: opacity 150ms ease;
+}
+
+.polyph-machine-btn:hover:not(:disabled) {
+    opacity: 0.9;
+}
+
+.polyph-machine-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.polyph-machine-ctx,
+.polyph-machine-trace {
+    border-top: 1px solid rgba(161, 161, 170, 0.2);
+    padding-top: 10px;
+}
+
+.polyph-machine-section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #71717a;
+    margin-bottom: 5px;
+}
+
+.polyph-machine-ctx pre {
+    margin: 0;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    background: transparent;
+    padding: 0;
+}
+
+.polyph-machine-trace ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 11.5px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    color: #71717a;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.polyph-machine-trace li:first-child {
+    color: #ffa132;
+    font-weight: 500;
+}
+

@@ -1,0 +1,40 @@
+[
+  {
+    "code": "POLYPH408",
+    "severity": "error",
+    "file": "POLYPH408.invalid.polyph.tsx",
+    "span": {
+      "start": 271,
+      "end": 298,
+      "line": 11,
+      "column": 10
+    },
+    "message": "Query result cannot be assigned into machine ctx.",
+    "why": "Server state lives in the query cache as the single source of truth, never duplicated in machine ctx.",
+    "fix": {
+      "description": "Read the query directly in view with query(endpoint, args).match(...).",
+      "replacement": "const data = query(endpoint, args);",
+      "target": "todos: query(listTodos, {})"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  },
+  {
+    "code": "POLYPH408",
+    "severity": "error",
+    "file": "POLYPH408.invalid.polyph.tsx",
+    "span": {
+      "start": 448,
+      "end": 456,
+      "line": 18,
+      "column": 22
+    },
+    "message": "Query result cannot be assigned into machine ctx.",
+    "why": "Server state lives in the query cache as the single source of truth, never duplicated in machine ctx.",
+    "fix": {
+      "description": "Read the query directly in view with query(endpoint, args).match(...).",
+      "replacement": "const data = query(endpoint, args);",
+      "target": "todos: q"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

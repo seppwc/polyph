@@ -1,0 +1,21 @@
+[
+  {
+    "code": "POLYPH510",
+    "severity": "error",
+    "file": "POLYPH510.invalid.polyph.tsx",
+    "span": {
+      "start": 301,
+      "end": 381,
+      "line": 12,
+      "column": 22
+    },
+    "message": "Incomplete query .match(): missing error.",
+    "why": "All query consumers must exhaustively handle loading, error, and ready states.",
+    "fix": {
+      "description": "Add missing handler(s): error.",
+      "replacement": "{ loading: () => ..., error: (err, retry) => ..., ready: (data) => ... }",
+      "target": "{\n      loading: () => <p>Loading</p>,\n      ready: (val) => <p>{val}</p>,\n    }"
+    },
+    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+  }
+]

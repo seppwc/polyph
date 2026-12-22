@@ -5,9 +5,11 @@
       "breadcrumb": false
     }
   },
-  "schema": "Schema",
-  "machine": "Machine",
-  "query": "Query",
-  "components": "Components",
-  "compiler": "Compiler"
+  "why-polyph": "Why Polyph",
+  "getting-started": "Getting Started",
+  "core": "Core",
+  "stores": "Stores",
+  "router": "Router",
+  "compiler": "Compiler",
+  "cli": "CLI"
 }

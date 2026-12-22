@@ -22,6 +22,7 @@ export interface DiagnosticSpec {
 export interface DiagnosticContext {
   readonly sourceFile: ts.SourceFile;
   readonly typeChecker: ts.TypeChecker;
+  isLocalReadEndpoint(name: string): boolean;
   isLocalWriteEndpoint(name: string): boolean;
   isLocalQueryVar(name: string): boolean;
   report(node: ts.Node, spec: DiagnosticSpec): void;

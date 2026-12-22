@@ -18,19 +18,6 @@ export default defineConfig({
 - The plugin compiles `*.polyph.tsx` files and emits source maps.
 - Errors stop the transform and report `POLYPHxxx` diagnostics.
 
-## CLI (`polyph check`)
-
-Run `polyph check` to validate `*.polyph.tsx` files from the terminal.
-
-```bash
-polyph check src/
-polyph check src/ --json
-polyph check src/ --strict
-```
-
-- `--json`: Prints an array of structured `PolyphDiagnostic` JSON objects to `stdout`.
-- `--strict`: Treats warnings as errors.
-
 ## Diagnostic Format
 
 Every compiler error and warning uses a stable `POLYPHxxx` code and structured JSON schema.
@@ -41,8 +28,8 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
   severity: "error",
   file: "/abs/path/to/Counter.polyph.tsx",
   span: { start: 120, end: 130, line: 5, column: 30 },
-  message: '"send(...)" cannot be evaluated directly in a JSX expression.',
-  why: "Calling send() directly in a JSX prop fires immediately during view setup instead of on user interaction.",
+  message: '"send(...)" cannot be evaluated outside an event-handler body.',
+  why: "Calling send() directly during view setup fires immediately instead of on user interaction.",
   fix: {
     description: 'Use on("event") or wrap send(...) in an arrow function.',
     replacement: 'on("inc")',
@@ -62,12 +49,28 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 | --- | --- |
 | `POLYPH100` | TypeScript or TSX syntax error |
 | `POLYPH101` | Babel JSX-to-DOM transform error |
+| `POLYPH310` | Invalid route params or raw URL string in `<Link>` / `nav.go()` |
+| `POLYPH402` | Side effect or API call inside `view` or outside `invoke` |
 | `POLYPH404` | Direct mutation of `ctx` or `stores` outside `assign` |
 | `POLYPH405` | Raw `fetch` call outside `defineApi` `run` |
-| `POLYPH406` | `send(...)` called directly in a JSX expression |
+| `POLYPH406` | `send(...)` evaluated outside an event-handler body |
+| `POLYPH408` | Query result assigned into machine `ctx` |
 | `POLYPH410` | `invoke` block missing required `onError` transition |
 | `POLYPH510` | Incomplete `query(...).match(...)` handlers |
 | `POLYPH511` | `defineApi.write` endpoint passed to `query(...)` |
-| `POLYPH560` | React or XState habit detected (hooks, `.map()` JSX, `cond`, `services`, `actions`, `target`, `context`) |
+| `POLYPH560` | React or XState habit detected (hooks, `setState`, async JSX handlers, `.map()` JSX, `cond`, `services`, `actions`, `target`, `context`) |
 | `POLYPH610` | `<Each>` missing required `key` prop |
+| `POLYPH710` | Store mirrors query results |
+| `POLYPH720` | Route guard redirect loop detected |
 | `POLYPH730` | `routes(...)` missing required `notFound` route |
+
+## `POLYPH560` Habit-Trap List
+
+`@polyph/compiler` flags common React and XState patterns that break Polyph's run-once and statechart model:
+
+- **React imports and hooks:** `import ... from "react"`, `useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useReducer`, `useContext`, `createContext`, and `setState()`.
+- **Async JSX handlers:** `async` event handlers in `view` (use `on("event")` and machine `invoke`).
+- **Array `.map()` returning JSX:** Replace `.map(...)` in `view` with `<Each items={...} key={...}>`.
+- **XState v4/v5 habits:** `createMachine(...)`, `assign(...)` helper calls, `cond`, `services`, `actions`, `target`, and `context`.
+
+For terminal and CI usage, see [CLI (`/docs/cli`)](/docs/cli).

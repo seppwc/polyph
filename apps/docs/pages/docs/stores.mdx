@@ -1,0 +1,73 @@
+# Stores (`store`, `uses`, `<Scope>`)
+
+App-level client state uses `store(name, def)`, which follows the same statechart syntax as `machine()`.
+
+## Define a Store
+
+A store holds shared client state such as auth sessions, UI preferences, or active filters.
+
+```ts
+import { store } from "@polyph/core";
+
+export const SessionStore = store("Session", {
+  initial: "guest",
+  ctx: { userId: null as string | null, token: null as string | null },
+  persist: ["token"],
+  states: {
+    guest: {
+      on: {
+        login: {
+          to: "authenticated",
+          assign: (_, env) => ({
+            userId: env.event.userId,
+            token: env.event.token,
+          }),
+        },
+      },
+    },
+    authenticated: {
+      on: {
+        logout: {
+          to: "guest",
+          assign: () => ({ userId: null, token: null }),
+        },
+      },
+    },
+  },
+});
+```
+
+- `persist` lists the `ctx` keys that persist automatically across reloads.
+- Stores never mirror query results (`POLYPH710`); server data stays in `query()`.
+- Direct mutation of `stores` outside `assign` fails at compile time (`POLYPH404`).
+
+## Bind Stores in Components (`uses`)
+
+Components declare store dependencies with `uses`, then read `stores.<key>` in `view` and `env`.
+
+```tsx
+import { component } from "@polyph/core";
+
+export const AccountMenu = component("AccountMenu", {
+  uses: { session: SessionStore },
+  view: ({ stores }) => (
+    <div>
+      {stores.session.state === "authenticated" ? (
+        <button onClick={stores.session.on("logout")}>Log out</button>
+      ) : (
+        <span>Guest</span>
+      )}
+    </div>
+  ),
+});
+```
+
+## Subtree Overrides with `<Scope>`
+
+Wrap a component tree in `<Scope>` to inject isolated store instances for tests or component `examples`.
+
+```tsx
+<Scope stores={{ session: mockSessionStore }}>
+  <AccountMenu />
+</Scope>
+```
