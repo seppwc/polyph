@@ -1,0 +1,156 @@
+import * as ts from "typescript";
+import {
+  functionReturnsJsx,
+  getPropertyNameText,
+  isInsideMachineDefinition,
+  isInsideViewCallback,
+} from "../ast-predicates";
+import type { DiagnosticRule } from "./types";
+
+const REACT_HABIT_HOOKS = new Set([
+  "useState",
+  "useEffect",
+  "useMemo",
+  "useCallback",
+  "useRef",
+  "useReducer",
+  "useContext",
+  "createContext",
+]);
+
+const XSTATE_HABIT_KEYS = new Set([
+  "cond",
+  "services",
+  "actions",
+  "target",
+  "context",
+]);
+
+const XSTATE_KEY_SUGGESTIONS: Record<string, string> = {
+  cond: "guard",
+  services: "invoke",
+  actions: "assign / enter / exit",
+  target: "to",
+  context: "ctx",
+};
+
+export const reactAndXStateHabitsRule: DiagnosticRule = {
+  id: "POLYPH560",
+  visit(node, ctx) {
+    if (
+      ts.isImportDeclaration(node) &&
+      ts.isStringLiteral(node.moduleSpecifier) &&
+      node.moduleSpecifier.text === "react"
+    ) {
+      ctx.report(node, {
+        code: "POLYPH560",
+        severity: "error",
+        message: "React import detected in Polyph file.",
+        why: "Polyph uses its own signal-based component runtime from @polyph/core, not React.",
+        fix: {
+          description: "Remove React import and use @polyph/core primitives.",
+          replacement: 'import { component, t } from "@polyph/core";',
+        },
+      });
+      return;
+    }
+
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
+
+      if (ts.isIdentifier(callee) && REACT_HABIT_HOOKS.has(callee.text)) {
+        ctx.report(node, {
+          code: "POLYPH560",
+          severity: "error",
+          message: `React hook "${callee.text}()" is not supported in Polyph.`,
+          why: "Polyph views run once without React hooks; use machine ctx, states, and invoke instead.",
+        });
+      }
+
+      if (ts.isIdentifier(callee) && callee.text === "createMachine") {
+        ctx.report(node, {
+          code: "POLYPH560",
+          severity: "error",
+          message: 'XState "createMachine()" is not supported in Polyph.',
+          why: "Use component(), machine(), or store() from @polyph/core.",
+          fix: {
+            description:
+              "Replace createMachine(...) with machine(...) or component(...).",
+            replacement: "machine({ initial: ..., ctx: ..., states: ... })",
+          },
+        });
+      }
+
+      if (
+        ts.isIdentifier(callee) &&
+        callee.text === "assign" &&
+        isInsideMachineDefinition(node)
+      ) {
+        ctx.report(node, {
+          code: "POLYPH560",
+          severity: "error",
+          message:
+            'XState "assign(...)" helper call is not supported in Polyph.',
+          why: "Polyph transitions use an assign property callback: assign: (ctx, env) => ({ ... }).",
+          fix: {
+            description: "Use an assign callback property on the transition object.",
+            replacement: "assign: (ctx, env) => ({ ... })",
+          },
+        });
+      }
+
+      if (
+        ts.isPropertyAccessExpression(callee) &&
+        callee.name.text === "map" &&
+        node.arguments.length >= 1 &&
+        isInsideViewCallback(node)
+      ) {
+        const callback = node.arguments[0];
+        if (
+          callback &&
+          (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback)) &&
+          functionReturnsJsx(callback)
+        ) {
+          ctx.report(node, {
+            code: "POLYPH560",
+            severity: "error",
+            message:
+              "Array .map() returning JSX is not allowed in Polyph views.",
+            why: "Polyph views run once and require <Each items={...} key={...}> for keyed reactive lists.",
+            fix: {
+              description: "Replace .map(...) with <Each items={...} key={...}>.",
+              replacement:
+                "<Each items={items} key={(item) => item.id}>{(item) => ...}</Each>",
+            },
+          });
+        }
+      }
+      return;
+    }
+
+    if (ts.isPropertyAssignment(node)) {
+      const propName = getPropertyNameText(node.name);
+      if (
+        propName &&
+        XSTATE_HABIT_KEYS.has(propName) &&
+        isInsideMachineDefinition(node)
+      ) {
+        const replacement = XSTATE_KEY_SUGGESTIONS[propName] ?? propName;
+        ctx.report(node.name, {
+          code: "POLYPH560",
+          severity: "error",
+          message: `XState key "${propName}" is not valid in Polyph.`,
+          why: `Polyph uses "${replacement}" instead of XState's "${propName}".`,
+          fix: {
+            description: `Rename "${propName}" to "${replacement}".`,
+            replacement,
+          },
+        });
+      }
+    }
+  },
+};
+
+export const habitRules: ReadonlyArray<DiagnosticRule> = [
+  reactAndXStateHabitsRule,
+];

@@ -1,0 +1,82 @@
+{
+  "name": "@polyph/compiler",
+  "description": "TypeScript Compiler API diagnostics and Vite plugin for *.polyph.tsx",
+  "author": "Sepp Wikramaratna-Clarke <phl3bas87@gmail.com>",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/seppwc/polyph#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/seppwc/polyph.git"
+  },
+  "type": "module",
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "polyph": "./dist/cli.mjs"
+  },
+  "exports": {
+    ".": {
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      },
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.mjs"
+    },
+    "./vite": {
+      "require": {
+        "types": "./dist/vite.d.cts",
+        "default": "./dist/vite.cjs"
+      },
+      "import": {
+        "types": "./dist/vite.d.mts",
+        "default": "./dist/vite.mjs"
+      },
+      "types": "./dist/vite.d.ts",
+      "default": "./dist/vite.mjs"
+    }
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint \"src/**/*.ts*\"",
+    "build": "unbuild",
+    "dev": "unbuild --stub"
+  },
+  "dependencies": {
+    "@babel/core": "^7.29.21",
+    "@babel/preset-typescript": "^7.29.17",
+    "babel-plugin-jsx-dom-expressions": "^0.40.14",
+    "typescript": "^5.9.3"
+  },
+  "peerDependencies": {
+    "vite": "^5.0.0 || ^6.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@polyph/core": "workspace:*",
+    "@polyph/eslint-config": "workspace:*",
+    "@polyph/typescript-config": "workspace:*",
+    "eslint": "^8.57.1",
+    "happy-dom": "^21.0.4",
+    "unbuild": "^2.0.0",
+    "vite": "^5.4.21"
+  }
+}

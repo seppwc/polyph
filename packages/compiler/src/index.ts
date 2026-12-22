@@ -1,0 +1,47 @@
+export const version = "0.1.0";
+
+export {
+  collectDiagnostics,
+  defaultDiagnosticRules,
+} from "./analysis/diagnostics";
+export {
+  clearCompilerCache,
+  createAnalyzer,
+  createSingleFileAnalysis,
+  type PolyphAnalyzer,
+  type SingleFileAnalysis,
+} from "./analysis/program";
+export type {
+  DiagnosticContext,
+  DiagnosticRule,
+  DiagnosticSpec,
+} from "./analysis/rules/types";
+export {
+  transformTsxToDom,
+  type CodegenOptions,
+  type CodegenResult,
+} from "./codegen/transform";
+export {
+  checkCode,
+  checkFile,
+  compileCode,
+  compileFile,
+  type InternalCheckOptions,
+  type InternalCompileOptions,
+} from "./core/compile";
+export { formatDiagnostic, formatDiagnostics } from "./core/format";
+export {
+  isPolyphFile,
+  POLYPH_FILE_EXTENSION,
+  PolyphCompileError,
+  type CheckOptions,
+  type CheckResult,
+  type CompileOptions,
+  type CompileResult,
+  type PolyphDiagnostic,
+  type PolyphDiagnosticCode,
+  type PolyphDiagnosticFix,
+  type PolyphDiagnosticSeverity,
+  type PolyphDiagnosticSpan,
+  type RawSourceMap,
+} from "./core/types";

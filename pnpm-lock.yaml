@@ -67,6 +67,43 @@ importers:
         specifier: ^4.9.5
         version: 4.9.5
 
+  packages/compiler:
+    dependencies:
+      '@babel/core':
+        specifier: ^7.29.21
+        version: 7.29.21
+      '@babel/preset-typescript':
+        specifier: ^7.29.17
+        version: 7.29.17(@babel/core@7.29.21)
+      babel-plugin-jsx-dom-expressions:
+        specifier: ^0.40.14
+        version: 0.40.14(@babel/core@7.29.21)
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+    devDependencies:
+      '@polyph/core':
+        specifier: workspace:*
+        version: link:../core
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../typescript-config
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      happy-dom:
+        specifier: ^21.0.4
+        version: 21.0.4
+      unbuild:
+        specifier: ^2.0.0
+        version: 2.0.0(typescript@5.9.3)
+      vite:
+        specifier: ^5.4.21
+        version: 5.4.21(@types/node@20.19.43)
+
   packages/core:
     dependencies:
       '@polyph/machine':
