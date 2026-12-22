@@ -1,3 +1,1 @@
-# core
-
-main package for polyph
+# @polyph/core

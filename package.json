@@ -1,41 +1,29 @@
 {
-  "name": "polyph",
-  "description": "Template for setting up a TypeScript monorepo",
   "private": true,
-  "workspaces": [
-    "packages/*",
-    "playground/*"
-  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "clean": "pnpm run -r clean",
-    "build": "node ./scripts/build.mjs",
-    "dev" : "node ./scripts/dev.mjs",
-    "test": "pnpm run -r test",
-    "lint": "eslint --ext js,ts,tsx",
-    "example:next": "pnpm run -r example:next",
-    "example:react":"pnpm run -r example:react",
-    "example:preact": "pnpm run -r example:preact",
-    "example:ts":"pnpm run -r example:ts",
-    "example:solid":"pnpm run -r example:solid"
+    "test": "turbo run test",
+    "test:watch": "turbo run test:watch",
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish",
+    "release:tag": "node scripts/release-tag.mjs"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^0.25.2",
-    "@rollup/plugin-json": "^4.1.0",
-    "chalk": "^5.0.1",
-    "eslint": "~8.22.0",
-    "eslint-plugin-import": "~2.26.0",
-    "execa": "^6.1.0",
-    "minimist": "^1.2.6",
-    "rollup": "^2.78.0",
-    "rollup-plugin-terser": "^7.0.2",
-    "rollup-plugin-ts": "^3.0.2",
-    "typescript": "~4.7.0"
+    "@changesets/cli": "^3.1.0",
+    "@polyph/eslint-config": "workspace:*",
+    "@types/node": "^20.19.43",
+    "eslint": "^8.57.1",
+    "prettier": "^3.10.2",
+    "tslib": "^2.9.1",
+    "turbo": "^1.13.4",
+    "vitest": "^1.6.1"
   },
-  "pnpm": {
-    "peerDependencyRules": {
-      "allowedVersions": {
-        "react-scripts": "^5.0.0"
-      }
-    }
-  }
+  "packageManager": "pnpm@10.34.5"
 }

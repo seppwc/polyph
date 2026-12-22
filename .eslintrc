@@ -1,7 +1,0 @@
-{
-  "extends": "@antfu",
-  "rules": {
-    "no-console" : 0,
-    "quote-props" : ["error","as-needed"]
-  }
-}
