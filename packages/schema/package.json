@@ -3,7 +3,9 @@
   "description": "Thin schema builder and Standard Schema v1 adapter for Polyph",
   "author": "Sepp Wikramaratna-Clarke <phl3bas87@gmail.com>",
   "version": "0.1.0",
-  "private": true,
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=20"
   },

@@ -2,7 +2,15 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
-const PACKAGE_JSON_PATHS = ["packages/core/package.json"];
+const PACKAGE_JSON_PATHS = [
+  "packages/core/package.json",
+  "packages/cli/package.json",
+  "packages/compiler/package.json",
+  "packages/machine/package.json",
+  "packages/query/package.json",
+  "packages/router/package.json",
+  "packages/schema/package.json",
+];
 
 const GROUP_ORDER = [
   ["feat", "Features"],
