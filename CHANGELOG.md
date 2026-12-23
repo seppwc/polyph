@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.1.2 (2026-12-23)
+
+### Features
+
+- feat(machine,router): replace env.nav.go with declarative state.redirect and add benchmark dev shells (`a8df1a1`)
+- feat(benchmark): add AI-authorability benchmark harness, metrics, and v1 report (#17) (`6f30909`)
+
+### Bug Fixes
+
+- fix(machine,compiler): harden state.redirect typing, runtime guards, and POLYPH310 checks (`b328cbe`)
+
+### Documentation
+
+- docs: enhance machine demo with statechart, trace inspection, and fix docs:dev script (`5a42113`)
+- docs: lower dark mode watermark opacity (`fee167f`)
+- docs: add hero API definition, rotate animation, background watermark, and root docs script (`365cec7`)
+- docs: update query docs for declarative queries and center hero tagline (`95067de`)
+
 ## v0.1.1 (2026-12-23)
 
 ### Features

@@ -2,7 +2,7 @@
   "name": "@polyph/compiler",
   "description": "TypeScript Compiler API diagnostics and Vite plugin for *.polyph.tsx",
   "author": "Sepp Wikramaratna-Clarke <phl3bas87@gmail.com>",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "publishConfig": {
     "access": "public"
   },
