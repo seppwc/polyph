@@ -17,11 +17,12 @@
   },
   "type": "module",
   "files": [
+    "bin",
     "dist",
     "README.md"
   ],
   "bin": {
-    "polyph": "./dist/cli.mjs"
+    "polyph": "./bin/polyph.mjs"
   },
   "exports": {
     ".": {
