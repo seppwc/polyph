@@ -43,29 +43,25 @@ export const Counter = component("Counter", {
 You can also define a stateless component without `initial`, `ctx`, or `states`.
 
 ```tsx
-import { component, Each, query } from "polyph";
+import { component, Each, t } from "polyph";
+
+const Todo = t.object({ id: t.string(), title: t.string() });
 
 export const TodoList = component("TodoList", {
-  view: () => {
-    const todos = query(listTodos, {});
-    return todos.match({
-      loading: () => <p>Loading...</p>,
-      error: (err, retry) => <button onClick={retry}>{err.message}</button>,
-      ready: (items) => (
-        <ul>
-          <Each items={items} key={(item) => item.id}>
-            {(item) => <li>{item.title}</li>}
-          </Each>
-        </ul>
-      ),
-    });
+  props: {
+    items: t.array(Todo),
   },
+  view: ({ props }) => (
+    <ul>
+      <Each items={props.items} key={(item) => item.id}>
+        {(item) => <li>{item.title}</li>}
+      </Each>
+    </ul>
+  ),
 });
 ```
 
-## Declarative Queries (`queries`) _(Unreleased)_
-
-> Available on `main`; not yet included in a published release.
+## Declarative Queries (`queries`)
 
 Bind `defineApi` read and write endpoints in `queries` on stateful components.
 
@@ -154,7 +150,7 @@ Use `<Boundary>` to catch thrown render errors and show optional loading UI.
     </div>
   )}
 >
-  <TodoList />
+  <HabitDetailPage id="1" />
 </Boundary>
 ```
 

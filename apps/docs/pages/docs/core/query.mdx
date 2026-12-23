@@ -1,6 +1,6 @@
 # Data & Queries (`@polyph/query`)
 
-`@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `polyph` also exports `defineApi`, `query`, `createQueryCache`, and all query types.
+`@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `polyph` also exports `defineApi`, `createQueryCache`, and all query types.
 
 ## Define Read and Write Endpoints
 
@@ -45,34 +45,75 @@ export const createTodo = defineApi.write({
 - `defineApi.read` validates `args` and `returns` at runtime with any Standard Schema v1 validator.
 - `defineApi.write` validates `args` and `returns` and runs `invalidates` after success.
 
-## Read Queries and `.match()`
+## Declarative Queries on Components (`queries`)
 
-Call `query(endpoint, args)` in `view` with a `read` endpoint. Passing a `write` endpoint to `query()` fails at compile time and runtime (`POLYPH511`).
-
-Never assign `query()` results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
+Bind `defineApi` read and write endpoints in `queries` on stateful components.
 
 ```tsx
-import { component, query } from "polyph";
+import { component, t } from "polyph";
 
-export const TodoCount = component("TodoCount", {
-  view: () => {
-    const todos = query(listTodos, {});
-    return todos.match({
-      loading: () => <p>Loading...</p>,
-      error: (err, retry) => (
-        <button type="button" onClick={retry}>
-          {err.message}
-        </button>
-      ),
-      ready: (items) => <p>{items.length} todos</p>,
-    });
+export const TodoDetailPage = component("TodoDetailPage", {
+  props: { id: t.string() },
+  queries: {
+    todo: getTodo,
+    toggle: toggleTodo,
   },
+  initial: "loading",
+  states: {
+    loading: {
+      invoke: {
+        src: (_, env) => env.queries.todo({ id: env.props.id }),
+        onDone: { to: "ready" },
+        onError: { to: "error" },
+      },
+    },
+    ready: {
+      on: {
+        toggle: { to: "toggling" },
+      },
+    },
+    toggling: {
+      invoke: {
+        src: (_, env) => env.queries.toggle({ id: env.props.id }),
+        onDone: { to: "ready" },
+        onError: { to: "error" },
+      },
+    },
+    error: {
+      on: {
+        retry: { to: "loading" },
+      },
+    },
+  },
+  view: ({ queries, on }) => (
+    <div>
+      {queries.todo.match({
+        loading: () => <p>Loading...</p>,
+        error: (err) => (
+          <div>
+            <p>{err.message}</p>
+            <button type="button" onClick={on("retry")}>
+              Retry
+            </button>
+          </div>
+        ),
+        ready: (item) => (
+          <button type="button" onClick={on("toggle")}>
+            {item.title}
+          </button>
+        ),
+      })}
+    </div>
+  ),
 });
 ```
 
-- `query()` returns `{ status: "loading" | "error" | "ready", data, error, retry }`.
+- For `defineApi.read` endpoints, `env.queries.<alias>(args)` subscribes to the query cache and fetches data.
+- `queries.<alias>` in `view` exposes `{ status: "loading" | "error" | "ready", data, error, retry }` and `.match({ loading, error, ready })`.
 - `.match({ loading, error, ready })` requires all three handlers (`POLYPH510`).
-- Concurrent `query()` calls with the same endpoint and normalized `args` share one request.
+- Concurrent reads for the same endpoint and normalized `args` share one request.
+- Never copy query results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
+- For `defineApi.write` endpoints, `env.queries.<alias>(args)` calls `endpoint.run(args)` (including optimistic updates and invalidation).
 
 ## Invalidation
 
@@ -133,9 +174,7 @@ const cache = createQueryCache();
 setDefaultQueryCache(cache);
 ```
 
-### Invalidation Policy _(Unreleased)_
-
-> Available on `main`; not yet included in a published release.
+### Invalidation Policy
 
 Pass `invalidationPolicy` to `createQueryCache` to control how `invalidate` handles inactive cached queries:
 

@@ -10,11 +10,11 @@
 | Stores & Scopes | `store`, `Scope` | App-scoped state machines, `persist`, and subtree overrides |
 | Schema (`@polyph/schema`) | `t`, `SchemaError`, `adaptStandardSchema` | Runtime validation, static types, and AST metadata |
 | Machine (`@polyph/machine`) | `machine` | Finite statecharts, immutable `ctx`, `invoke`, and timers |
-| Query (`@polyph/query`) | `defineApi`, `query`, `createQueryCache` | Cached server reads, writes, invalidation, and rollback |
+| Query (`@polyph/query`) | `defineApi`, `createQueryCache` | Cached server reads, writes, invalidation, and rollback |
 
 ## Sections in Core
 
 - [Components (`/docs/core/components`)](/docs/core/components) — `component()`, pure `view`, `<Each>`, `<Boundary>`, `mount()`, and `verify`.
 - [Schema (`t`) (`/docs/core/schema`)](/docs/core/schema) — `t` schema builders, `t.event()`, AST inspection, and Standard Schema v1.
 - [State Machines (`/docs/core/machine`)](/docs/core/machine) — States, `{ to, guard, assign }`, `(ctx, env)`, `invoke`, and `after`.
-- [Data & Queries (`/docs/core/query`)](/docs/core/query) — `defineApi.read`, `defineApi.write`, `query().match()`, invalidation, and optimistic updates.
+- [Data & Queries (`/docs/core/query`)](/docs/core/query) — `defineApi.read`, `defineApi.write`, `queries`, `.match()`, invalidation, and optimistic updates.
