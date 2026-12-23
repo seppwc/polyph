@@ -64,6 +64,10 @@ html.dark .polyph-bg-watermark svg {
     filter: saturate(0.7);
 }
 
+html.dark .polyph-nav-logo .polyph-logo-text {
+    fill: #ffffff;
+}
+
 .polyph-hero-editor-scene {
     margin: 2rem 0 2.75rem;
 }

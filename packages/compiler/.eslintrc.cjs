@@ -6,4 +6,13 @@ module.exports = {
   parserOptions: {
     project: true,
   },
+  ignorePatterns: ["src/__tests__/golden/**"],
+  overrides: [
+    {
+      files: ["src/__tests__/**/*.test.ts?(x)"],
+      env: {
+        browser: true,
+      },
+    },
+  ],
 };

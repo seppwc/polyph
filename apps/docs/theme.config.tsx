@@ -7,7 +7,7 @@ const DEFAULT_DESCRIPTION =
   "Polyph is a TypeScript frontend framework built for AI to write.";
 
 const config: DocsThemeConfig = {
-  logo: <Logo strokeWidth={8} />,
+  logo: <Logo strokeWidth={8} className="polyph-nav-logo" />,
   logoLink: "/docs",
   project: {
     link: "https://github.com/seppwc/polyph",
