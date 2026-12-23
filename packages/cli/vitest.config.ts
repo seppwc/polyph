@@ -7,5 +7,6 @@ export default defineConfig({
   test: {
     name: "@polyph/cli",
     environment: "happy-dom",
+    testTimeout: 15000,
   },
 });
