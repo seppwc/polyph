@@ -1,6 +1,8 @@
 import { createNotFoundMatch, matchRouteUrl } from "../domain/route-matcher";
 import { createRouteRef, isRouteRef } from "../domain/route-ref";
+import { buildRouteRefForNode } from "../domain/route-table";
 import type {
+  RouteGuardRedirect,
   RouteMatch,
   RouteRef,
   RouteTableMetadata,
@@ -21,6 +23,16 @@ export function resolveNavigation(
   let targetUrl = rawUrl;
   let redirected = false;
   const visited = new Set<string>();
+
+  const redirect: RouteGuardRedirect = (routeName, input) => {
+    const targetNode = meta.byName.get(routeName);
+    if (!targetNode) {
+      throw new Error(
+        `POLYPH310: Unknown route "${routeName}" in guard redirect().`,
+      );
+    }
+    return buildRouteRefForNode(targetNode, input);
+  };
 
   for (let step = 0; step <= MAX_GUARD_REDIRECTS; step += 1) {
     const candidate = matchRouteUrl(meta, targetUrl);
@@ -50,6 +62,7 @@ export function resolveNavigation(
         search: candidate.search,
         stores,
         to: toRef,
+        redirect,
       });
       if (guardResult === false) {
         blocked = true;

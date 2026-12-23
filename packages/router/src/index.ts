@@ -17,6 +17,7 @@ export {
   type RouteDefinition,
   type RouteGuard,
   type RouteGuardContext,
+  type RouteGuardRedirect,
   type RouteGuardResult,
   type RouteHelperFn,
   type RouteMatch,

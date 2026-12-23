@@ -13,14 +13,14 @@ export const appRoutes = routes({
       filter: t.default(t.string(), "all"),
       q: t.default(t.string(), ""),
     }),
-    guard: ({ stores }) =>
-      stores.session.state === "authenticated" ? true : appRoutes.login(),
+    guard: ({ stores, redirect }) =>
+      stores.session.state === "authenticated" ? true : redirect("login"),
     component: TodoListPage,
   }),
   editTodo: route("/todos/:id/edit", {
     params: t.object({ id: t.string() }),
-    guard: ({ stores }) =>
-      stores.session.state === "authenticated" ? true : appRoutes.login(),
+    guard: ({ stores, redirect }) =>
+      stores.session.state === "authenticated" ? true : redirect("login"),
     component: TodoEditPage,
   }),
   notFound: route("*", {

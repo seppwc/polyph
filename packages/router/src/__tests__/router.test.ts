@@ -229,6 +229,48 @@ describe("@polyph/router", () => {
       expect(router.current.pathname).toBe("/login");
     });
 
+    it("redirects via the guard context redirect(routeName, params?) helper", () => {
+      const session = { state: "guest" };
+      const appRoutes = routes({
+        secret: route("/secret", {
+          component: TodoDetail,
+          guard: ({ stores, redirect }) =>
+            stores.session.state === "authenticated"
+              ? true
+              : redirect("detail", { id: "42" }),
+        }),
+        detail: route("/todos/:id", {
+          params: t.object({ id: t.string() }),
+          component: TodoDetail,
+        }),
+        notFound: route("*", { component: NotFoundPage }),
+      });
+
+      const router = createRouter(appRoutes, {
+        initialPath: "/secret",
+        stores: { session },
+      });
+
+      expect(router.current.name).toBe("detail");
+      expect(router.current.pathname).toBe("/todos/42");
+    });
+
+    it("throws POLYPH310 when guard redirect() references an unknown route", () => {
+      const appRoutes = routes({
+        secret: route("/secret", {
+          component: TodoDetail,
+          guard: ({ redirect }) => redirect("missing"),
+        }),
+        notFound: route("*", { component: NotFoundPage }),
+      });
+
+      expect(() =>
+        createRouter(appRoutes, {
+          initialPath: "/secret",
+        }),
+      ).toThrow(/POLYPH310/);
+    });
+
     it("allows navigation when a guard returns true after store state changes", () => {
       const session = { state: "guest" };
       // eslint-disable-next-line @typescript-eslint/no-explicit-any

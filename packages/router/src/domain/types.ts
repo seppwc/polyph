@@ -19,6 +19,11 @@ export interface RouteRef<
   readonly search: Search;
 }
 
+export type RouteGuardRedirect = (
+  routeName: string,
+  input?: Record<string, unknown>,
+) => RouteRef<any, any, any>;
+
 export interface RouteGuardContext<
   Params extends Record<string, unknown> = Record<string, unknown>,
   Search extends Record<string, unknown> = Record<string, unknown>,
@@ -28,6 +33,7 @@ export interface RouteGuardContext<
   readonly search: Search;
   readonly stores: Stores;
   readonly to: RouteRef<string, Params, Search>;
+  readonly redirect: RouteGuardRedirect;
 }
 
 export type RouteGuardResult = boolean | RouteRef<any, any, any>;

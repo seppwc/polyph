@@ -427,4 +427,46 @@ export const C = component("C", {
       "POLYPH310",
     ]);
   });
+
+  it("validates guard redirect(routeName, params?) for unknown routes, missing params, and redirect loops", () => {
+    const code = `
+import { component, route, routes, t } from "polyph";
+
+const Page = component("Page", {
+  view: () => <span>Page</span>,
+});
+
+export const appRoutes = routes({
+  a: route("/a", {
+    component: Page,
+    guard: ({ redirect }) => redirect("b"),
+  }),
+  b: route("/b", {
+    component: Page,
+    guard: ({ redirect }) => redirect("a"),
+  }),
+  c: route("/c", {
+    component: Page,
+    guard: ({ redirect }) => redirect("missing"),
+  }),
+  d: route("/d", {
+    component: Page,
+    guard: ({ redirect }) => redirect("detail"),
+  }),
+  detail: route("/todos/:id", {
+    params: t.object({ id: t.string() }),
+    component: Page,
+  }),
+  notFound: route("*", { component: Page }),
+});
+`;
+
+    const { diagnostics } = checkCode(code, "GuardRedirectValidation.polyph.tsx");
+
+    expect(diagnostics.map((d) => d.code)).toEqual([
+      "POLYPH720",
+      "POLYPH310",
+      "POLYPH310",
+    ]);
+  });
 });

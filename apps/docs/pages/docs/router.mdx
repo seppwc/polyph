@@ -16,8 +16,8 @@ export const appRoutes = routes({
   todoDetail: route("/todos/:id", {
     params: t.object({ id: t.string() }),
     component: TodoDetailPage,
-    guard: ({ stores }) =>
-      stores.session.state === "authenticated" ? true : appRoutes.home(),
+    guard: ({ stores, redirect }) =>
+      stores.session.state === "authenticated" ? true : redirect("home"),
   }),
   notFound: route("*", {
     component: NotFoundPage,

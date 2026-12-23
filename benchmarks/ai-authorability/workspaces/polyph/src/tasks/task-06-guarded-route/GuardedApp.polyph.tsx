@@ -1,4 +1,4 @@
-import { component, createRouter, route, Router, routes, t, type RouteGuardResult } from "polyph";
+import { component, createRouter, route, Router, routes, t } from "polyph";
 import { loginUser } from "../../shared/api";
 import { createSessionStore, SessionStore } from "../../shared/session";
 import styles from "./GuardedApp.module.css";
@@ -157,15 +157,15 @@ export const appRoutes = routes({
     component: LoginView,
   }),
   dashboard: route("/dashboard", {
-    guard: ({ stores }): RouteGuardResult =>
-      stores.session.state === "authenticated" ? true : appRoutes.login(),
+    guard: ({ stores, redirect }) =>
+      stores.session.state === "authenticated" ? true : redirect("login"),
     component: DashboardView,
   }),
   home: route("/", {
-    guard: ({ stores }): RouteGuardResult =>
+    guard: ({ stores, redirect }) =>
       stores.session.state === "authenticated"
-        ? appRoutes.dashboard()
-        : appRoutes.login(),
+        ? redirect("dashboard")
+        : redirect("login"),
     component: DashboardView,
   }),
   notFound: route("*", {

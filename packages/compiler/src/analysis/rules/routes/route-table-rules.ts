@@ -64,6 +64,21 @@ export const routeGuardLoopRule: DiagnosticRule = {
             ) {
               targets.add(targetRoute);
             }
+          } else if (
+            ts.isIdentifier(n.expression) &&
+            n.expression.text === "redirect" &&
+            n.arguments.length >= 1
+          ) {
+            const firstArg = n.arguments[0]!;
+            if (
+              ts.isStringLiteral(firstArg) ||
+              ts.isNoSubstitutionTemplateLiteral(firstArg)
+            ) {
+              const targetRoute = firstArg.text;
+              if (routeMap.has(targetRoute)) {
+                targets.add(targetRoute);
+              }
+            }
           }
         }
         ts.forEachChild(n, scanGuard);

@@ -66,33 +66,39 @@ function compileRouteNode(
   return node;
 }
 
+export function buildRouteRefForNode(
+  node: CompiledRouteNode,
+  input?: Record<string, unknown>,
+): RouteRef {
+  const rawInput = input ?? {};
+  const { search: rawSearchInput, ...rawParamsInput } = rawInput;
+
+  const validatedParams = parseParamsWithSchemas(
+    node.paramSchemas,
+    rawParamsInput,
+  );
+  const validatedSearch = parseSearchWithSchema(
+    node.searchSchema,
+    rawSearchInput,
+  );
+
+  const routePattern = new RoutePattern(node.fullPattern);
+  const pathname = routePattern.format(validatedParams);
+  const searchStr = buildSearchString(validatedSearch);
+  const path = `${pathname}${searchStr}`;
+
+  return createRouteRef({
+    name: node.name,
+    path,
+    pathname,
+    params: validatedParams,
+    search: validatedSearch,
+  });
+}
+
 function createRouteHelper(node: CompiledRouteNode): any {
-  const fn = (input?: Record<string, unknown>): RouteRef => {
-    const rawInput = input ?? {};
-    const { search: rawSearchInput, ...rawParamsInput } = rawInput;
-
-    const validatedParams = parseParamsWithSchemas(
-      node.paramSchemas,
-      rawParamsInput,
-    );
-    const validatedSearch = parseSearchWithSchema(
-      node.searchSchema,
-      rawSearchInput,
-    );
-
-    const routePattern = new RoutePattern(node.fullPattern);
-    const pathname = routePattern.format(validatedParams);
-    const searchStr = buildSearchString(validatedSearch);
-    const path = `${pathname}${searchStr}`;
-
-    return createRouteRef({
-      name: node.name,
-      path,
-      pathname,
-      params: validatedParams,
-      search: validatedSearch,
-    });
-  };
+  const fn = (input?: Record<string, unknown>): RouteRef =>
+    buildRouteRefForNode(node, input);
 
   for (const childNode of node.children) {
     const childKey = childNode.name.slice(node.name.length + 1);
