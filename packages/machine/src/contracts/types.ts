@@ -70,6 +70,8 @@ export interface InvokeConfig<
   >;
 }
 
+export type RedirectTarget = { readonly path: string } | string;
+
 export interface StateConfig<
   Ctx extends Record<string, unknown>,
   StateName extends string = string,
@@ -89,8 +91,8 @@ export interface StateConfig<
     | ((
         ctx: Ctx,
         env: MachineEnv<Props, any, Error | undefined, Stores, Queries>,
-      ) => unknown)
-    | unknown;
+      ) => RedirectTarget | null | undefined | false | void)
+    | RedirectTarget;
   readonly on?: Record<
     string,
     TransitionConfig<Ctx, StateName, Props, any, undefined, Stores, Queries>

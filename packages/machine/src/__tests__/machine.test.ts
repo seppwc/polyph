@@ -103,6 +103,30 @@ describe("@polyph/machine", () => {
     expect(goSpy).toHaveBeenCalledWith("/done");
   });
 
+  it.each([false, "", null, undefined] as const)(
+    "skips nav.go when state.redirect returns %s",
+    (value) => {
+      const goSpy = vi.fn();
+      const m = machine(
+        {
+          initial: "idle",
+          ctx: { ready: false },
+          states: {
+            idle: { on: { go: { to: "done" } } },
+            done: {
+              redirect: (ctx) => (ctx.ready ? "/done" : value),
+            },
+          },
+        },
+        { nav: { go: goSpy } },
+      );
+
+      m.send("go");
+
+      expect(goSpy).not.toHaveBeenCalled();
+    },
+  );
+
   it("updates ctx on internal transition without calling exit or re-entering", () => {
     const enterSpy = vi.fn();
     const exitSpy = vi.fn();

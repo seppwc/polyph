@@ -6,6 +6,7 @@ export type {
   MachineNav,
   MachineOptions,
   MachineSnapshot,
+  RedirectTarget,
   StateConfig,
   TransitionConfig,
 } from "./contracts/types";

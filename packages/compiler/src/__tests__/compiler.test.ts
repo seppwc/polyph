@@ -343,4 +343,88 @@ export const ReactAttrs = component("ReactAttrs", {
       "fill-rule",
     ]);
   });
+
+  it("does not report POLYPH310 for redirect properties outside machine states", () => {
+    const code = `
+import { component } from "polyph";
+
+export const Page = component("Page", {
+  initial: "idle",
+  ctx: { redirect: "/home" },
+  states: {
+    idle: {
+      on: {
+        reset: { assign: () => ({ redirect: "/reset" }) },
+      },
+    },
+  },
+  view: ({ ctx }) => <span>{ctx.redirect}</span>,
+});
+`;
+
+    const { diagnostics } = checkCode(code, "NonStateRedirect.polyph.tsx");
+
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("reports POLYPH310 for raw URL strings in state.redirect method shorthand, nested returns, and ternaries", () => {
+    const code = `
+import { component, route, routes } from "polyph";
+
+const Home = component("Home", {
+  view: () => <span>Home</span>,
+});
+
+export const appRoutes = routes({
+  home: route("/", { component: Home }),
+  notFound: route("*", { component: Home }),
+});
+
+export const A = component("A", {
+  initial: "idle",
+  ctx: { ok: true },
+  states: {
+    idle: {
+      redirect() {
+        return "/home";
+      },
+    },
+  },
+  view: () => <span>A</span>,
+});
+
+export const B = component("B", {
+  initial: "idle",
+  ctx: { ok: true },
+  states: {
+    idle: {
+      redirect: (ctx) => {
+        if (ctx.ok) return "/home";
+        return appRoutes.home();
+      },
+    },
+  },
+  view: () => <span>B</span>,
+});
+
+export const C = component("C", {
+  initial: "idle",
+  ctx: { ok: true },
+  states: {
+    idle: {
+      redirect: (ctx) => (ctx.ok ? "/home" : appRoutes.home()),
+    },
+  },
+  view: () => <span>C</span>,
+});
+`;
+
+    const { diagnostics } = checkCode(code, "StateRedirectStrings.polyph.tsx");
+
+    expect(diagnostics.map((d) => d.code)).toEqual([
+      "POLYPH310",
+      "POLYPH310",
+      "POLYPH310",
+    ]);
+  });
 });

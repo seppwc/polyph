@@ -211,7 +211,12 @@ export class StateMachineRuntime<
               ) => unknown
             )(this.currentCtx, env)
           : stateDef.redirect;
-      if (target !== undefined && target !== null) {
+      if (
+        target !== undefined &&
+        target !== null &&
+        target !== false &&
+        target !== ""
+      ) {
         this.nav.go(target);
         if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
       }

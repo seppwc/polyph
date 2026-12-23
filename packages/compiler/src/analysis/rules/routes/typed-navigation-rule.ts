@@ -1,4 +1,5 @@
 import * as ts from "typescript";
+import { isInsideMachineDefinition } from "../../ast/polyph-scopes";
 import {
   getPropertyChain,
   getPropertyNameText,
@@ -6,6 +7,92 @@ import {
 } from "../../ast/ts-ast";
 import type { CollectedRouteTable } from "../../route-ast";
 import type { DiagnosticContext, DiagnosticRule } from "../types";
+
+function isStateRedirectNode(
+  node: ts.Node,
+): node is ts.PropertyAssignment | ts.MethodDeclaration {
+  if (!ts.isPropertyAssignment(node) && !ts.isMethodDeclaration(node)) {
+    return false;
+  }
+  if (getPropertyNameText(node.name) !== "redirect") {
+    return false;
+  }
+  const stateObj = node.parent;
+  if (!ts.isObjectLiteralExpression(stateObj)) return false;
+  const stateProp = stateObj.parent;
+  if (!ts.isPropertyAssignment(stateProp)) return false;
+  const statesObj = stateProp.parent;
+  if (!ts.isObjectLiteralExpression(statesObj)) return false;
+  const statesProp = statesObj.parent;
+  if (
+    !ts.isPropertyAssignment(statesProp) ||
+    getPropertyNameText(statesProp.name) !== "states"
+  ) {
+    return false;
+  }
+  return isInsideMachineDefinition(statesProp);
+}
+
+function collectReturnExpressions(
+  body: ts.Block,
+): ReadonlyArray<ts.Expression> {
+  const results: ts.Expression[] = [];
+  const visitStmt = (n: ts.Node): void => {
+    if (ts.isFunctionLike(n)) return;
+    if (ts.isReturnStatement(n) && n.expression) {
+      results.push(n.expression);
+      return;
+    }
+    ts.forEachChild(n, visitStmt);
+  };
+  ts.forEachChild(body, visitStmt);
+  return results;
+}
+
+function collectStringLikeRedirectTargets(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+): ReadonlyArray<ts.Expression> {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current)) {
+    current = current.expression;
+  }
+
+  if (ts.isConditionalExpression(current)) {
+    return [
+      ...collectStringLikeRedirectTargets(current.whenTrue, typeChecker),
+      ...collectStringLikeRedirectTargets(current.whenFalse, typeChecker),
+    ];
+  }
+
+  if (
+    ts.isBinaryExpression(current) &&
+    (current.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken ||
+      current.operatorToken.kind === ts.SyntaxKind.BarBarToken ||
+      current.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken)
+  ) {
+    return [
+      ...collectStringLikeRedirectTargets(current.left, typeChecker),
+      ...collectStringLikeRedirectTargets(current.right, typeChecker),
+    ];
+  }
+
+  if (isStringLikeExpression(current, typeChecker)) {
+    return [current];
+  }
+
+  const type = typeChecker.getTypeAtLocation(current);
+  if (
+    type.isUnion() &&
+    type.types.some(
+      (part) => (part.flags & (ts.TypeFlags.String | ts.TypeFlags.StringLiteral)) !== 0,
+    )
+  ) {
+    return [current];
+  }
+
+  return [];
+}
 
 function checkRouteHelperCall(
   node: ts.CallExpression,
@@ -169,40 +256,45 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
     }
 
     // 2. Check state.redirect: <RouteRef> or () => <RouteRef>
-    if (
-      ts.isPropertyAssignment(node) &&
-      ts.isIdentifier(node.name) &&
-      node.name.text === "redirect"
-    ) {
-      let targetExpr: ts.Expression | undefined = node.initializer;
-      if (
-        ts.isArrowFunction(targetExpr) ||
-        ts.isFunctionExpression(targetExpr)
-      ) {
-        if (ts.isBlock(targetExpr.body)) {
-          const ret = targetExpr.body.statements.find((s) =>
-            ts.isReturnStatement(s),
-          );
-          targetExpr =
-            ret && ts.isReturnStatement(ret) ? ret.expression : undefined;
+    if (isStateRedirectNode(node)) {
+      const candidateExprs: ts.Expression[] = [];
+
+      if (ts.isMethodDeclaration(node)) {
+        if (node.body) {
+          candidateExprs.push(...collectReturnExpressions(node.body));
+        }
+      } else {
+        const init = node.initializer;
+        if (ts.isArrowFunction(init) || ts.isFunctionExpression(init)) {
+          if (ts.isBlock(init.body)) {
+            candidateExprs.push(...collectReturnExpressions(init.body));
+          } else {
+            candidateExprs.push(init.body);
+          }
         } else {
-          targetExpr = targetExpr.body;
+          candidateExprs.push(init);
         }
       }
 
-      if (targetExpr && isStringLikeExpression(targetExpr, ctx.typeChecker)) {
-        ctx.report(targetExpr, {
-          code: "POLYPH310",
-          severity: "error",
-          message:
-            'Raw URL string in "redirect" is forbidden; use a typed route helper.',
-          why: "Polyph forbids stringly-typed URLs so broken routes and missing params fail at compile time.",
-          fix: {
-            description: "Replace the raw URL string with a routes() helper call.",
-            replacement: "appRoutes.home()",
-            target: targetExpr.getText(ctx.sourceFile),
-          },
-        });
+      for (const candidate of candidateExprs) {
+        const badTargets = collectStringLikeRedirectTargets(
+          candidate,
+          ctx.typeChecker,
+        );
+        for (const targetExpr of badTargets) {
+          ctx.report(targetExpr, {
+            code: "POLYPH310",
+            severity: "error",
+            message:
+              'Raw URL string in "redirect" is forbidden; use a typed route helper.',
+            why: "Polyph forbids stringly-typed URLs so broken routes and missing params fail at compile time.",
+            fix: {
+              description: "Replace the raw URL string with a routes() helper call.",
+              replacement: "appRoutes.home()",
+              target: targetExpr.getText(ctx.sourceFile),
+            },
+          });
+        }
       }
       return;
     }
