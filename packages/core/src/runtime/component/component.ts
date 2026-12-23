@@ -6,7 +6,6 @@ import {
 } from "solid-js";
 import {
   machine,
-  type MachineInstance,
   type StateConfig,
 } from "@polyph/machine";
 import type { QueryResult, ReadEndpoint, WriteEndpoint } from "@polyph/query";
@@ -319,12 +318,6 @@ export function component<
       };
     };
 
-    let machineInstance: MachineInstance<
-      Ctx,
-      keyof States & string,
-      ExtractEvents<States>
-    > | null = null;
-
     const emit = ((eventName: string, payload?: unknown) => {
       emittedLog.push({
         event: eventName,
@@ -357,8 +350,6 @@ export function component<
           queries: envQueries as InferEnvQueries<Q>,
         },
       );
-      machineInstance = m;
-
       const bridge = createSignalMachineBridge<
         Ctx,
         keyof States & string,

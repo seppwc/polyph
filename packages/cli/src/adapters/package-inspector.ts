@@ -189,7 +189,7 @@ export class PackageInspector {
     const found = new Map<string, string>();
     let current = startDir;
 
-    while (true) {
+    for (;;) {
       const nodeModulesDir = path.join(current, "node_modules");
       await this.scanNodeModulesDir(nodeModulesDir, found);
 
@@ -241,7 +241,7 @@ export class PackageInspector {
       try {
         const entryPath = req.resolve(pkgName);
         let dir = path.dirname(entryPath);
-        while (true) {
+        for (;;) {
           const pkgJson = await this.readJsonSafe(path.join(dir, "package.json"));
           if (pkgJson?.name === pkgName) {
             found.set(pkgName, dir);

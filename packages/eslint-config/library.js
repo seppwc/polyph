@@ -12,6 +12,7 @@ module.exports = {
   },
   env: {
     node: true,
+    es2022: true,
   },
   settings: {
     "import/resolver": {
@@ -35,6 +36,7 @@ module.exports = {
       parser: "@typescript-eslint/parser",
       plugins: ["@typescript-eslint"],
       rules: {
+        "no-redeclare": "off",
         "no-unused-vars": "off",
         "@typescript-eslint/no-unused-vars": [
           "warn",
