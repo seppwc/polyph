@@ -2,7 +2,7 @@
   "name": "@polyph/machine",
   "description": "Declarative statechart runtime for Polyph",
   "author": "Sepp Wikramaratna-Clarke <phl3bas87@gmail.com>",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publishConfig": {
     "access": "public"
   },
