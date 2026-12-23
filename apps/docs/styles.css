@@ -60,7 +60,7 @@ main pre {
 }
 
 html.dark .polyph-bg-watermark svg {
-    opacity: 0.075;
+    opacity: 0.02;
     filter: saturate(0.7);
 }
 
