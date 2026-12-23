@@ -12,5 +12,6 @@
   "router": "Router",
   "testing": "Testing",
   "compiler": "Compiler",
-  "cli": "CLI"
+  "cli": "CLI",
+  "benchmark": "Benchmark"
 }

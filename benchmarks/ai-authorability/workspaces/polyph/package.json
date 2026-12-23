@@ -1,0 +1,28 @@
+{
+  "name": "@polyph/bench-polyph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "polyph check src/tasks --strict",
+    "check:json": "polyph check src/tasks --strict --json",
+    "test:polyph": "polyph test src/tasks",
+    "test:polyph:json": "polyph test src/tasks --json",
+    "digest": "polyph digest src/",
+    "typecheck": "tsc --noEmit",
+    "bench:build": "vite build",
+    "bench:eval": "vitest run ../../eval/polyph.eval.test.tsx"
+  },
+  "dependencies": {
+    "polyph": "workspace:*"
+  },
+  "devDependencies": {
+    "@polyph/cli": "workspace:*",
+    "@polyph/compiler": "workspace:*",
+    "@polyph/typescript-config": "workspace:*",
+    "happy-dom": "^21.0.4",
+    "typescript": "^5.9.3",
+    "vite": "^5.4.21",
+    "vitest": "^1.6.1"
+  }
+}

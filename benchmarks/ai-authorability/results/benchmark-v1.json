@@ -1,0 +1,815 @@
+{
+  "version": "1.0.0",
+  "timestamp": "2026-12-23T15:09:24.267Z",
+  "model": "gemini-4-hydrogen (controlled subagent arms)",
+  "notes": "7 standardized UI tasks with CSS Modules. Polyph arm used polyph digest + polyph check --strict --json + polyph test --json + tsc; React arm used React 18 + TanStack Query v5 + XState v5 + tsc + vite build.",
+  "attempts": [
+    {
+      "taskId": "task-01-list",
+      "taskName": "TodoList",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 2,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 3,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 3,
+        "totalTests": 3,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 118,
+        "cssLoc": 49,
+        "totalLoc": 167
+      },
+      "estimatedReviewSeconds": 172
+    },
+    {
+      "taskId": "task-02-detail",
+      "taskName": "TodoDetail",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 4,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "a11y"
+          ]
+        },
+        {
+          "iteration": 3,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "a11y"
+          ]
+        },
+        {
+          "iteration": 4,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal",
+        "a11y"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 110,
+        "cssLoc": 47,
+        "totalLoc": 157
+      },
+      "estimatedReviewSeconds": 162
+    },
+    {
+      "taskId": "task-03-prefilled-edit",
+      "taskName": "EditTodoForm",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 2,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 3,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 232,
+        "cssLoc": 54,
+        "totalLoc": 286
+      },
+      "estimatedReviewSeconds": 308
+    },
+    {
+      "taskId": "task-04-optimistic-delete",
+      "taskName": "TodoDeleteList",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 5,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "a11y"
+          ]
+        },
+        {
+          "iteration": 3,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "a11y"
+          ]
+        },
+        {
+          "iteration": 4,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "a11y"
+          ]
+        },
+        {
+          "iteration": 5,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal",
+        "a11y"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 202,
+        "cssLoc": 57,
+        "totalLoc": 259
+      },
+      "estimatedReviewSeconds": 272
+    },
+    {
+      "taskId": "task-05-wizard",
+      "taskName": "OnboardingWizard",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 3,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 3,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "runtime"
+          ]
+        },
+        {
+          "iteration": 3,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal",
+        "runtime"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 213,
+        "cssLoc": 58,
+        "totalLoc": 271
+      },
+      "estimatedReviewSeconds": 286
+    },
+    {
+      "taskId": "task-06-guarded-route",
+      "taskName": "GuardedApp",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 2,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 3,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 203,
+        "cssLoc": 59,
+        "totalLoc": 262
+      },
+      "estimatedReviewSeconds": 274
+    },
+    {
+      "taskId": "task-07-search-filter",
+      "taskName": "SearchableList",
+      "arm": "polyph",
+      "firstPassCompile": true,
+      "iterationsToGreen": 2,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "polyph check --strict --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 1,
+          "command": "polyph test --json",
+          "passed": false,
+          "errorCount": 1,
+          "warningCount": 0,
+          "diagnosticCodes": [
+            "TypeError:t.literal"
+          ]
+        },
+        {
+          "iteration": 2,
+          "command": "polyph test --json",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 3,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [
+        "TypeError:t.literal"
+      ],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 238,
+        "cssLoc": 84,
+        "totalLoc": 322
+      },
+      "estimatedReviewSeconds": 316
+    },
+    {
+      "taskId": "task-01-list",
+      "taskName": "TodoList",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 3,
+        "totalTests": 3,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 73,
+        "cssLoc": 64,
+        "totalLoc": 137
+      },
+      "estimatedReviewSeconds": 118
+    },
+    {
+      "taskId": "task-02-detail",
+      "taskName": "TodoDetail",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 70,
+        "cssLoc": 55,
+        "totalLoc": 125
+      },
+      "estimatedReviewSeconds": 114
+    },
+    {
+      "taskId": "task-03-prefilled-edit",
+      "taskName": "EditTodoForm",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 111,
+        "cssLoc": 54,
+        "totalLoc": 165
+      },
+      "estimatedReviewSeconds": 163
+    },
+    {
+      "taskId": "task-04-optimistic-delete",
+      "taskName": "TodoDeleteList",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 111,
+        "cssLoc": 62,
+        "totalLoc": 173
+      },
+      "estimatedReviewSeconds": 163
+    },
+    {
+      "taskId": "task-05-wizard",
+      "taskName": "OnboardingWizard",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 177,
+        "cssLoc": 55,
+        "totalLoc": 232
+      },
+      "estimatedReviewSeconds": 242
+    },
+    {
+      "taskId": "task-06-guarded-route",
+      "taskName": "GuardedApp",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0,
+        "total": 0,
+        "passedTests": 2,
+        "totalTests": 2,
+        "details": []
+      },
+      "codeSize": {
+        "componentLoc": 152,
+        "cssLoc": 54,
+        "totalLoc": 206
+      },
+      "estimatedReviewSeconds": 212
+    },
+    {
+      "taskId": "task-07-search-filter",
+      "taskName": "SearchableList",
+      "arm": "react",
+      "firstPassCompile": true,
+      "iterationsToGreen": 1,
+      "greenInLocalLoop": true,
+      "iterations": [
+        {
+          "iteration": 1,
+          "command": "tsc --noEmit",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        },
+        {
+          "iteration": 2,
+          "command": "vite build",
+          "passed": true,
+          "errorCount": 0,
+          "warningCount": 0,
+          "diagnosticCodes": []
+        }
+      ],
+      "allDiagnosticsSeen": [],
+      "hiddenBugs": {
+        "async": 1,
+        "state": 0,
+        "a11y": 0,
+        "total": 1,
+        "passedTests": 1,
+        "totalTests": 2,
+        "details": [
+          {
+            "testName": " task-07-search-filter task-07-search-filter: [async] debounces search and ignores stale out-of-order responses",
+            "category": "async",
+            "message": "expected 'ClearAllOpenClosedSearching...' to contain 'Beta Match'"
+          }
+        ]
+      },
+      "codeSize": {
+        "componentLoc": 116,
+        "cssLoc": 95,
+        "totalLoc": 211
+      },
+      "estimatedReviewSeconds": 289
+    }
+  ],
+  "summary": {
+    "polyph": {
+      "arm": "polyph",
+      "tasksCount": 7,
+      "firstPassCompileRate": 1,
+      "meanIterationsToGreen": 2.86,
+      "greenInLocalLoopRate": 1,
+      "totalHiddenBugs": 0,
+      "hiddenBugsByCategory": {
+        "async": 0,
+        "state": 0,
+        "a11y": 0
+      },
+      "adversarialPassRate": 1,
+      "meanTotalLoc": 246.3,
+      "meanEstimatedReviewSeconds": 256
+    },
+    "react": {
+      "arm": "react",
+      "tasksCount": 7,
+      "firstPassCompileRate": 1,
+      "meanIterationsToGreen": 1,
+      "greenInLocalLoopRate": 1,
+      "totalHiddenBugs": 1,
+      "hiddenBugsByCategory": {
+        "async": 1,
+        "state": 0,
+        "a11y": 0
+      },
+      "adversarialPassRate": 0.933,
+      "meanTotalLoc": 178.4,
+      "meanEstimatedReviewSeconds": 186
+    }
+  }
+}

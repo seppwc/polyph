@@ -1,0 +1,18 @@
+{
+  "name": "@polyph/benchmark-ai-authorability",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run metrics/",
+    "eval:polyph": "pnpm --filter @polyph/bench-polyph bench:eval",
+    "eval:react": "pnpm --filter @polyph/bench-react bench:eval",
+    "report": "npx tsx metrics/report.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3",
+    "vitest": "^1.6.1"
+  }
+}

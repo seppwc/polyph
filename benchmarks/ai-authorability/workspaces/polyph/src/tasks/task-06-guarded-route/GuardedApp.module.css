@@ -1,0 +1,68 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.heading {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #1c1917;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.input {
+  padding: 0.5rem 0.65rem;
+  border: 1px solid #d6d3d1;
+  border-radius: 6px;
+  font-size: 0.9375rem;
+}
+
+.primaryBtn {
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid #1c1917;
+  background-color: #1c1917;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.primaryBtn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.secondaryBtn {
+  align-self: flex-start;
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid #d6d3d1;
+  background-color: #ffffff;
+  cursor: pointer;
+}
+
+.alert {
+  color: #b91c1c;
+  font-size: 0.9375rem;
+  margin: 0;
+}
+
+.emailText {
+  margin: 0;
+  color: #44403c;
+}

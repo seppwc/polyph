@@ -1,0 +1,55 @@
+.container {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  font-family: system-ui, -apple-system, sans-serif;
+}
+
+.status {
+  color: #57534e;
+  font-size: 0.9375rem;
+}
+
+.errorBox {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.alert {
+  color: #b91c1c;
+  font-size: 0.9375rem;
+  margin: 0;
+}
+
+.retryBtn {
+  padding: 0.4rem 0.85rem;
+  border-radius: 6px;
+  border: 1px solid #d6d3d1;
+  background-color: #ffffff;
+  cursor: pointer;
+}
+
+.article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.25rem;
+  color: #1c1917;
+}
+
+.notes {
+  margin: 0;
+  color: #44403c;
+}
+
+.badge {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #57534e;
+}

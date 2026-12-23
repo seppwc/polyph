@@ -1,4 +1,6 @@
 packages:
   - "apps/*"
   - "apps/examples/*"
+  - "benchmarks/ai-authorability"
+  - "benchmarks/ai-authorability/workspaces/*"
   - "packages/*"

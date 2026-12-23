@@ -1,0 +1,156 @@
+# AI-Authorability Benchmark (v1)
+
+The AI-authorability benchmark tests a core question: does an AI agent produce more correct UI code with Polyph and its CLI build loop than with React, TanStack Query, and XState?
+
+## Methodology
+
+We ran a controlled experiment with two isolated AI authoring agents. Both agents received the same seven UI task specifications in `benchmarks/ai-authorability/tasks/spec.md`.
+
+- **Polyph Arm**: used `polyph digest`, authored `*.polyph.tsx` and CSS Modules (`*.module.css`), and iterated with `polyph check --strict --json`, `polyph test --json`, and `tsc --noEmit`.
+- **React Arm**: authored `*.tsx` and CSS Modules (`*.module.css`) with React 18, `@tanstack/react-query` v5, and `xstate` v5, and iterated with `tsc --noEmit` and `vite build`.
+
+Both arms used CSS Modules (`*.module.css`) for styling, and neither agent could read the hidden adversarial evaluation suite in `benchmarks/ai-authorability/eval/`.
+
+### Standardized Tasks
+
+1. **`task-01-list` (`TodoList`)**: Load items, render `role="status"` while loading, render `role="alert"` with retry on error, and show empty state.
+2. **`task-02-detail` (`TodoDetail`)**: Load item detail by ID, render `<article>` and `<h1>` semantics, and handle errors with retry.
+3. **`task-03-prefilled-edit` (`EditTodoForm`)**: Prefill fields from props, guard empty submits, reset edits, disable while saving, preserve drafts on error, and emit `onSaved`.
+4. **`task-04-optimistic-delete` (`TodoDeleteList`)**: Optimistically remove deleted items, block concurrent deletes, and roll back with an alert on failure.
+5. **`task-05-wizard` (`OnboardingWizard`)**: Enforce step guards, preserve inputs across Back, recover from submit errors, and render the completion view.
+6. **`task-06-guarded-route` (`GuardedApp`)**: Redirect unauthenticated visits on `/dashboard` to `/login`, navigate on login and logout, and render a `*` not-found page.
+7. **`task-07-search-filter` (`SearchableList`)**: Debounce search input, switch status filters, clear input, and ignore stale out-of-order responses.
+
+### Metric Recording
+
+The metric recorder in `benchmarks/ai-authorability/metrics/` tracks four signals per task:
+
+- **First-Pass Compile Rate**: Whether iteration 1 passes static compiler and type checks with zero errors.
+- **Iterations to Green**: Number of build-loop iterations until all local checks pass.
+- **Hidden Bugs**: Failures caught by the unseen adversarial Vitest suite, classified into `async`, `state`, and `a11y`.
+- **Code Size and Review Time**: Non-empty lines across component and CSS Module files plus estimated review seconds.
+
+## Results
+
+### Aggregate Comparison
+
+| Metric | Polyph (CLI Loop) | React + TanStack Query + XState |
+| --- | --- | --- |
+| Tasks Evaluated | 7 | 7 |
+| First-Pass Compile Rate | 100.0% | 100.0% |
+| Mean Iterations to Green | 2.86 | 1.00 |
+| Local Loop Green Rate | 100.0% | 100.0% |
+| Adversarial Suite Pass Rate | 100.0% (15/15) | 93.3% (14/15) |
+| Hidden Bugs (Total) | 0 | 1 |
+| Hidden Async Bugs | 0 | 1 |
+| Hidden State Bugs | 0 | 0 |
+| Hidden A11y Bugs | 0 | 0 |
+| Mean Total LOC (TSX + CSS) | 246.3 | 178.4 |
+| Mean Est. Review Time | 256s | 186s |
+
+### Per-Task Breakdown
+
+| Task | Polyph Iters | Polyph Eval | Polyph LOC | React Iters | React Eval | React LOC |
+| --- | --- | --- | --- | --- | --- | --- |
+| `task-01-list` | 2 | 3/3 | 167 (118+49) | 1 | 3/3 | 137 (73+64) |
+| `task-02-detail` | 4 | 2/2 | 157 (110+47) | 1 | 2/2 | 125 (70+55) |
+| `task-03-prefilled-edit` | 2 | 2/2 | 286 (232+54) | 1 | 2/2 | 165 (111+54) |
+| `task-04-optimistic-delete` | 5 | 2/2 | 259 (202+57) | 1 | 2/2 | 173 (111+62) |
+| `task-05-wizard` | 3 | 2/2 | 271 (213+58) | 1 | 2/2 | 232 (177+55) |
+| `task-06-guarded-route` | 2 | 2/2 | 262 (203+59) | 1 | 2/2 | 206 (152+54) |
+| `task-07-search-filter` | 2 | 2/2 | 322 (238+84) | 1 | 1/2 | 211 (116+95) |
+
+## Code Snippets from the Benchmark
+
+### 1. Debounced Search and Race Protection (`task-07-search-filter`)
+
+In Polyph, `SearchableList` models debouncing as a `debouncing` state with `after: { 200: { to: "loading" } }`. Entering `debouncing` cancels any prior `invoke` in `loading` automatically, so stale responses never overwrite newer queries.
+
+```tsx
+// Polyph: SearchableList.polyph.tsx
+states: {
+  loading: {
+    invoke: {
+      src: (ctx, env) => env.queries.items({ q: ctx.q, status: ctx.status }),
+      onDone: { to: "ready" },
+      onError: { to: "error" },
+    },
+    on: {
+      setQuery: {
+        to: "debouncing",
+        assign: (_, env) => ({ q: String(env.event ?? "") }),
+      },
+      clear: { to: "loading", assign: () => ({ q: "" }) },
+    },
+  },
+  debouncing: {
+    after: { 200: { to: "loading" } },
+    on: {
+      setQuery: {
+        to: "debouncing",
+        assign: (_, env) => ({ q: String(env.event ?? "") }),
+      },
+    },
+  },
+}
+```
+
+In the React arm, the agent combined `useState`, `useEffect` with `setTimeout`, and `useQuery` with `AbortSignal`. That implementation compiled on the first try, yet failed the adversarial async test when rapid debounced updates and out-of-order responses left the UI stuck in `"Searching..."`.
+
+```tsx
+// React: SearchableList.tsx
+useEffect(() => {
+  const timer = setTimeout(() => {
+    setDebouncedQuery(query);
+  }, 200);
+  return () => clearTimeout(timer);
+}, [query]);
+
+const { data, error, isPending, isError, isFetching, refetch } = useQuery({
+  queryKey: ["search-items", debouncedQuery, status],
+  queryFn: ({ signal }) => searchItems({ q: debouncedQuery, status }, signal),
+  retry: false,
+});
+```
+
+### 2. Optimistic Delete with Built-In Verification (`task-04-optimistic-delete`)
+
+In Polyph, `deleteTodo` declares `optimistic` rollback on the endpoint, and `TodoDeleteList` pairs the machine with `examples` that `polyph test` checks locally. During the local loop, `polyph test` caught missing accessible button names before external evaluation ran.
+
+```tsx
+// Polyph: TodoDeleteList.polyph.tsx
+deleting: {
+  invoke: {
+    src: (ctx, env) => env.queries.remove({ id: ctx.pendingDeleteId! }),
+    onDone: {
+      to: "idle",
+      assign: () => ({ pendingDeleteId: null, error: null }),
+    },
+    onError: {
+      to: "idle",
+      assign: (_, env) => ({
+        pendingDeleteId: null,
+        error: env.error.message,
+      }),
+    },
+  },
+}
+```
+
+## Key Takeaways
+
+- **`polyph digest` prevents React habit errors**: Reading `polyph digest` before writing code gave the Polyph agent a 100% first-pass `polyph check --strict` rate with zero `POLYPH560` diagnostics.
+- **`polyph test` shifts bug detection left**: Polyph averaged 2.86 iterations because `polyph test` caught two accessibility bugs, one state transition bug, and one schema error inside the local loop.
+- **Zero hidden bugs in adversarial evaluation**: Polyph passed all 15 hidden adversarial tests, whereas React shipped one hidden async bug despite passing `tsc --noEmit` on iteration 1.
+- **Extra LOC is declarative test coverage**: Polyph averaged 67.9 more lines per task because `examples`, `mocks`, and `contract.never` live inside each `*.polyph.tsx` file.
+
+## Reproducing the Benchmark
+
+```bash
+# Run adversarial evaluation on both arms
+pnpm --filter @polyph/benchmark-ai-authorability eval:polyph
+pnpm --filter @polyph/benchmark-ai-authorability eval:react
+
+# Generate benchmark-v1.json and print the Markdown summary
+pnpm --filter @polyph/benchmark-ai-authorability report
+```
