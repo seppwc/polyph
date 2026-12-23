@@ -129,7 +129,7 @@ export const MyForm = component("MyForm", {
 Rules:
 
 - Transitions are objects `{ to?, guard?, assign? }` (never `cond`, `target`, or `actions`).
-- All callbacks receive `(ctx, env)` where `env = { props, event, error, nav }`.
+- All callbacks receive `(ctx, env)` where `env = { props, event, error, stores, queries }`. Use `redirect` on a state for declarative post-transition navigation.
 - `assign` returns a partial `ctx` object; never mutate `ctx` directly.
 - Every `invoke` block MUST define `onError`.
 - Use `on("event")` for direct JSX event props; use `send("event", payload?)` inside handler bodies. Never write `onClick={send("event")}`.

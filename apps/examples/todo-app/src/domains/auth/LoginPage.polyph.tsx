@@ -63,8 +63,8 @@ export const LoginPage = component("LoginPage", {
         if (result && result.userId) {
           env.stores.session.send("login", result);
         }
-        env.nav?.go(appRoutes.todos());
       },
+      redirect: () => appRoutes.todos(),
     },
   },
   contract: {

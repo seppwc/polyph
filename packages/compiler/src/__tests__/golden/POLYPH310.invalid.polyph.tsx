@@ -14,9 +14,7 @@ const ProfilePage = component("ProfilePage", {
   ctx: {},
   states: {
     idle: {
-      enter: (_, env) => {
-        env.nav.go("/home");
-      },
+      redirect: () => "/home",
     },
   },
   view: () => <span>Profile</span>,

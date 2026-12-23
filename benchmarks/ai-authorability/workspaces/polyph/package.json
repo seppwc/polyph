@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "check": "polyph check src/tasks --strict",
     "check:json": "polyph check src/tasks --strict --json",
     "test:polyph": "polyph test src/tasks",
@@ -11,7 +12,7 @@
     "digest": "polyph digest src/",
     "typecheck": "tsc --noEmit",
     "bench:build": "vite build",
-    "bench:eval": "vitest run ../../eval/polyph.eval.test.tsx"
+    "bench:eval": "vitest run --dir ../../eval polyph.eval.test.tsx"
   },
   "dependencies": {
     "polyph": "workspace:*"

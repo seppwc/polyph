@@ -46,12 +46,13 @@ Every transition is an object `{ to?, guard?, assign? }`.
 
 `guard`, `assign`, `enter`, `exit`, and `invoke.src` all receive `(ctx, env)`.
 
-`env` has four fields: `{ props, event, error, nav }`.
+`env` has five fields: `{ props, event, error, stores, queries }`.
 
 - `props`: initial properties passed in `machine(def, { props })`.
 - `event`: event payload from `send(event, payload)`, or the resolved value in `onDone`.
 - `error`: thrown `Error` in `onError`.
-- `nav`: navigation helper `{ go }` passed in `machine(def, { nav })`.
+- `stores`: bound stores declared in `uses`.
+- `queries`: bound query endpoints declared in `queries`.
 
 ## Dispatch Events
 

@@ -6,7 +6,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "bench:build": "vite build",
-    "bench:eval": "vitest run ../../eval/react.eval.test.tsx"
+    "bench:eval": "vitest run --dir ../../eval react.eval.test.tsx"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.62.0",

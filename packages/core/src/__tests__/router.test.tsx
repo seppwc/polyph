@@ -191,7 +191,7 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
     expect(app.snapshot().route?.name).toBe("login");
   });
 
-  it("navigates via env.nav.go() in state enter hook after async invoke", async () => {
+  it("navigates via state.redirect after async invoke", async () => {
     const LoginPage = component("LoginPage", {
       initial: "idle",
       ctx: {},
@@ -205,9 +205,7 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
           },
         },
         done: {
-          enter: (_, env) => {
-            env.nav.go(appRoutes.dashboard());
-          },
+          redirect: () => appRoutes.dashboard(),
         },
       },
       view: ({ send }) => (

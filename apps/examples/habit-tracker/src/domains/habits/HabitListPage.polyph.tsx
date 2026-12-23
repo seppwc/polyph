@@ -167,16 +167,13 @@ export const HabitListPage = component("HabitListPage", {
       },
     },
     searching: {
-      enter: (ctx, env) => {
-        env.nav?.go(
-          appRoutes.habits({
-            search: {
-              cadence: env.props.search.cadence,
-              q: ctx.searchDraft.trim(),
-            },
-          }),
-        );
-      },
+      redirect: (ctx, env) =>
+        appRoutes.habits({
+          search: {
+            cadence: env.props.search.cadence,
+            q: ctx.searchDraft.trim(),
+          },
+        }),
       after: {
         0: { to: "idle" },
       },

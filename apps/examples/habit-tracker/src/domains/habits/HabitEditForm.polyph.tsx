@@ -90,8 +90,8 @@ export const HabitEditForm = component("HabitEditForm", {
         if (updated) {
           env.props.onSaved?.(updated);
         }
-        env.nav?.go(appRoutes.habits());
       },
+      redirect: () => appRoutes.habits(),
     },
   },
   contract: {

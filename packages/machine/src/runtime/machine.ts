@@ -174,7 +174,6 @@ export class StateMachineRuntime<
       props: this.props,
       event,
       error,
-      nav: this.nav,
       stores: this.stores,
       queries: this.queries,
     };
@@ -200,6 +199,22 @@ export class StateMachineRuntime<
     if (stateDef.enter) {
       stateDef.enter(this.currentCtx, env);
       if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
+    }
+
+    if (stateDef.redirect !== undefined) {
+      const target =
+        typeof stateDef.redirect === "function"
+          ? (
+              stateDef.redirect as (
+                ctx: Ctx,
+                env: MachineEnv<Props, any, any, Stores, Queries>,
+              ) => unknown
+            )(this.currentCtx, env)
+          : stateDef.redirect;
+      if (target !== undefined && target !== null) {
+        this.nav.go(target);
+        if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
+      }
     }
 
     if (stateDef.after) {

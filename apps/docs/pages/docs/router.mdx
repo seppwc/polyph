@@ -29,13 +29,33 @@ export const appRoutes = routes({
 - `params` validates dynamic path segments with `t` or any Standard Schema v1 validator.
 - Route guards cannot form redirect loops (`POLYPH720`).
 
-## Navigate with `<Link>` and `nav.go()`
+## Navigate with `<Link>` and State `redirect`
 
-Use typed route helpers with `<Link>` in `view` and `nav.go()` in machine `enter` or `invoke` callbacks.
+Each navigation pattern has one role:
+
+- **User-initiated navigation in `view`**: Use `<Link to={...} />`.
+- **Automatic redirect after a state transition or `invoke`**: Declare `redirect` on the target state.
 
 ```tsx
+// 1. User-initiated navigation in view
 <Link to={appRoutes.todoDetail({ id: "42" })}>Open Todo</Link>
 ```
 
-- Passing raw URL strings or invalid params to `<Link>` or `nav.go()` fails at compile time (`POLYPH310`).
-- Calling `nav.go()` inside `view` is forbidden (`POLYPH402`); restrict `nav.go()` to `enter` and `invoke`.
+```tsx
+// 2. Redirect after an async machine transition
+states: {
+  submitting: {
+    invoke: {
+      src: (ctx, env) => env.queries.login(ctx),
+      onDone: { to: "authenticated" },
+      onError: { to: "idle" },
+    },
+  },
+  authenticated: {
+    redirect: () => appRoutes.home(),
+  },
+}
+```
+
+- Passing raw URL strings or invalid params to `<Link>` or `redirect` fails at compile time (`POLYPH310`).
+- Calling `nav.go()` in `view` or machine callbacks is forbidden (`POLYPH402`); use `<Link>` or `redirect` instead.

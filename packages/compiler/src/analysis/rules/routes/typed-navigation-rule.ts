@@ -168,49 +168,47 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
       return;
     }
 
-    if (!ts.isCallExpression(node)) return;
-    const callee = node.expression;
-
-    // 2. Check nav.go(...) / env.nav.go(...)
+    // 2. Check state.redirect: <RouteRef> or () => <RouteRef>
     if (
-      ts.isPropertyAccessExpression(callee) &&
-      callee.name.text === "go" &&
-      ((ts.isIdentifier(callee.expression) && callee.expression.text === "nav") ||
-        (ts.isPropertyAccessExpression(callee.expression) &&
-          callee.expression.name.text === "nav"))
+      ts.isPropertyAssignment(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "redirect"
     ) {
-      const arg = node.arguments[0];
-      if (!arg) {
-        ctx.report(node, {
-          code: "POLYPH310",
-          severity: "error",
-          message: '"nav.go()" requires a typed RouteRef argument.',
-          why: "Imperative navigation must pass a typed route helper from routes().",
-          fix: {
-            description: "Pass a typed route helper to nav.go().",
-            replacement: "nav.go(appRoutes.home())",
-            target: node.getText(ctx.sourceFile),
-          },
-        });
-        return;
+      let targetExpr: ts.Expression | undefined = node.initializer;
+      if (
+        ts.isArrowFunction(targetExpr) ||
+        ts.isFunctionExpression(targetExpr)
+      ) {
+        if (ts.isBlock(targetExpr.body)) {
+          const ret = targetExpr.body.statements.find((s) =>
+            ts.isReturnStatement(s),
+          );
+          targetExpr =
+            ret && ts.isReturnStatement(ret) ? ret.expression : undefined;
+        } else {
+          targetExpr = targetExpr.body;
+        }
       }
-      if (isStringLikeExpression(arg, ctx.typeChecker)) {
-        ctx.report(arg, {
+
+      if (targetExpr && isStringLikeExpression(targetExpr, ctx.typeChecker)) {
+        ctx.report(targetExpr, {
           code: "POLYPH310",
           severity: "error",
           message:
-            'Raw URL string in "nav.go()" is forbidden; use a typed route helper.',
+            'Raw URL string in "redirect" is forbidden; use a typed route helper.',
           why: "Polyph forbids stringly-typed URLs so broken routes and missing params fail at compile time.",
           fix: {
             description: "Replace the raw URL string with a routes() helper call.",
             replacement: "appRoutes.home()",
-            target: arg.getText(ctx.sourceFile),
+            target: targetExpr.getText(ctx.sourceFile),
           },
         });
-        return;
       }
       return;
     }
+
+    if (!ts.isCallExpression(node)) return;
+    const callee = node.expression;
 
     // 3. Check route helper calls against local routes(...) tables
     if (ctx.routeTables.length > 0) {

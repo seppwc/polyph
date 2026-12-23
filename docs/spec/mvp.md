@@ -117,7 +117,7 @@ Every stateful component and store uses a declarative statechart with plain, ser
 
 - **Object-only transitions.** Every transition is an object `{ to?, guard?, assign? }`.
 - **Unified callback signature.** `guard`, `assign`, `enter`, `exit`, and `invoke.src` all receive `(ctx, env)`.
-- **`env` shape:** `{ props, event, error, nav }`.
+- **`env` shape:** `{ props, event, error, stores, queries }`.
   - In `onDone`, `env.event` holds the resolved value from `invoke.src`.
   - In `onError`, `env.error` holds the thrown error.
 - **Required `onError`.** Every `invoke` block MUST define `onError` (`POLYPH410`).
@@ -304,7 +304,7 @@ export const appRoutes = routes({
 - `<Link to={appRoutes.detail({ id: "1" })} />` requires typed route helpers. Raw URL strings or invalid params fail (`POLYPH310`).
 - Nested routes use `children` and render via `<Outlet />`.
 - Guard redirect loops are rejected (`POLYPH720`).
-- `nav.go(routeRef)` is allowed only inside `enter` and `invoke` (`onDone` / `onError`).
+- `state.redirect` navigates declaratively on state entry (e.g. `redirect: () => appRoutes.home()`).
 - Router state is exposed as a built-in store in `snapshot()` and `log()`.
 
 ---
@@ -360,7 +360,7 @@ Every compiler diagnostic emits a structured JSON object:
 | ----------- | ------------------------------------------------------------------------------------------ |
 | `POLYPH100` | TypeScript or TSX syntax error                                                             |
 | `POLYPH101` | Babel JSX-to-DOM codegen transform failure                                                 |
-| `POLYPH310` | Invalid route params or raw URL string in `<Link>` / `nav.go()`                            |
+| `POLYPH310` | Invalid route params or raw URL string in `<Link>` / `state.redirect`                            |
 | `POLYPH402` | Side effect or API call inside `view` or outside `invoke`                                  |
 | `POLYPH404` | Direct mutation of `ctx` or store state outside `assign`                                   |
 | `POLYPH405` | Raw `fetch` outside `defineApi` `run`                                                      |

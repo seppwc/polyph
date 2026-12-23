@@ -60,8 +60,8 @@ const LoginView = component("LoginView", {
         if (result && result.userId) {
           env.stores.session.send("login", result);
         }
-        env.nav?.go(appRoutes.dashboard());
       },
+      redirect: () => appRoutes.dashboard(),
     },
   },
   view: (v) => (
@@ -123,8 +123,8 @@ const DashboardView = component("DashboardView", {
     loggedOut: {
       enter: (_, env) => {
         env.stores.session.send("logout");
-        env.nav?.go(appRoutes.login());
       },
+      redirect: () => appRoutes.login(),
     },
   },
   view: ({ stores, on }) => (

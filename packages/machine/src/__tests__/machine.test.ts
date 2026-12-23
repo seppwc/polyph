@@ -82,7 +82,7 @@ describe("@polyph/machine", () => {
     expect(seenStores).toEqual(["enter:main", "guard:main", "assign:main"]);
   });
 
-  it("passes nav in env to enter hooks", () => {
+  it("executes state.redirect using nav option on enter", () => {
     const goSpy = vi.fn();
     const m = machine(
       {
@@ -91,9 +91,7 @@ describe("@polyph/machine", () => {
         states: {
           idle: { on: { go: { to: "done" } } },
           done: {
-            enter: (_, env) => {
-              env.nav.go("/done");
-            },
+            redirect: () => "/done",
           },
         },
       },

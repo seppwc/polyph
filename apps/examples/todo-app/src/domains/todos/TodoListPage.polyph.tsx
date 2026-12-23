@@ -235,16 +235,13 @@ export const TodoListPage = component("TodoListPage", {
       },
     },
     searching: {
-      enter: (ctx, env) => {
-        env.nav?.go(
-          appRoutes.todos({
-            search: {
-              filter: env.props.search.filter,
-              q: ctx.searchDraft.trim(),
-            },
-          }),
-        );
-      },
+      redirect: (ctx, env) =>
+        appRoutes.todos({
+          search: {
+            filter: env.props.search.filter,
+            q: ctx.searchDraft.trim(),
+          },
+        }),
       after: {
         0: { to: "loading" },
       },
@@ -309,8 +306,8 @@ export const TodoListPage = component("TodoListPage", {
     loggedOut: {
       enter: (_, env) => {
         env.stores.session.send("logout");
-        env.nav?.go(appRoutes.login());
       },
+      redirect: () => appRoutes.login(),
     },
   },
   contract: {

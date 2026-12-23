@@ -2,7 +2,6 @@ import * as ts from "typescript";
 import { isApiEndpointNode, isUnresolvedType } from "../ast/api-query-types";
 import {
   isInsideDefineApiRun,
-  isInsideEnterOrInvokeCallback,
   isInsideInvokeSrc,
   isInsideMachineDefinition,
   isInsideViewBodyWithoutHandler,
@@ -85,30 +84,27 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
           code: "POLYPH402",
           severity: "error",
           message: '"nav.go()" cannot be called inside view.',
-          why: "view must be pure; navigation side effects belong in machine enter or invoke transitions, or declarative <Link>.",
+          why: "view must be pure; use <Link to={...} /> for user navigation or state.redirect for post-transition redirects.",
           fix: {
             description:
-              "Move nav.go() into a state enter/invoke callback or use <Link to={...} />.",
+              "Use <Link to={...} /> in view or state.redirect on a machine state.",
             replacement: "<Link to={...} />",
             target: node.getText(ctx.sourceFile),
           },
         });
         return;
       }
-      if (
-        isInsideMachineDefinition(node) &&
-        !isInsideEnterOrInvokeCallback(node)
-      ) {
+      if (isInsideMachineDefinition(node)) {
         ctx.report(node, {
           code: "POLYPH402",
           severity: "error",
           message:
-            '"nav.go()" can only be called inside state "enter" or "invoke" callbacks.',
-          why: "Navigation side effects are restricted to enter and invoke (src, onDone, onError) so transitions stay predictable.",
+            '"nav.go()" is not supported in machine callbacks; use "redirect" on the state instead.',
+          why: "Polyph uses declarative state.redirect instead of imperative nav.go() calls.",
           fix: {
             description:
-              "Move nav.go() into a state enter or invoke callback.",
-            replacement: "enter: (_, env) => env.nav.go(...)",
+              "Replace env.nav.go(...) with a declarative redirect on the state.",
+            replacement: "redirect: () => appRoutes.home()",
             target: node.getText(ctx.sourceFile),
           },
         });

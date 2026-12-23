@@ -90,8 +90,8 @@ export const TodoEditForm = component("TodoEditForm", {
         if (updated) {
           env.props.onSaved?.(updated);
         }
-        env.nav?.go(appRoutes.todos());
       },
+      redirect: () => appRoutes.todos(),
     },
   },
   contract: {

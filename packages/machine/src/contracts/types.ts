@@ -14,7 +14,6 @@ export interface MachineEnv<
   readonly props: Props;
   readonly event: EventPayload;
   readonly error: ErrorValue;
-  readonly nav: MachineNav;
   readonly stores: Stores;
   readonly queries: Queries;
 }
@@ -86,6 +85,12 @@ export interface StateConfig<
     ctx: Ctx,
     env: MachineEnv<Props, any, Error | undefined, Stores, Queries>,
   ) => void;
+  readonly redirect?:
+    | ((
+        ctx: Ctx,
+        env: MachineEnv<Props, any, Error | undefined, Stores, Queries>,
+      ) => unknown)
+    | unknown;
   readonly on?: Record<
     string,
     TransitionConfig<Ctx, StateName, Props, any, undefined, Stores, Queries>

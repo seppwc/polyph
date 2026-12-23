@@ -61,12 +61,12 @@
     "severity": "error",
     "file": "POLYPH310.invalid.polyph.tsx",
     "span": {
-      "start": 411,
-      "end": 418,
-      "line": 18,
-      "column": 20
+      "start": 387,
+      "end": 394,
+      "line": 17,
+      "column": 23
     },
-    "message": "Raw URL string in \"nav.go()\" is forbidden; use a typed route helper.",
+    "message": "Raw URL string in \"redirect\" is forbidden; use a typed route helper.",
     "why": "Polyph forbids stringly-typed URLs so broken routes and missing params fail at compile time.",
     "fix": {
       "description": "Replace the raw URL string with a routes() helper call.",
