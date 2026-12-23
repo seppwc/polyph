@@ -29,7 +29,7 @@ Execute component `examples`, validate endpoint-keyed `mocks` against `returns` 
 
 ### `polyph digest [paths...] [options]`
 
-Emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and the app's `defineApi` endpoints and `routes`.
+Emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and the app's `defineApi` endpoints, `routes`, and components grouped by directory.
 
 - `--json`: Output a `PolyphDigest` JSON object instead of Markdown.
 

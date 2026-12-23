@@ -1,8 +1,8 @@
 import { route, routes, t } from "polyph";
-import { LoginPage } from "./components/LoginPage.polyph";
-import { NotFoundPage } from "./components/NotFoundPage.polyph";
-import { TodoEditPage } from "./components/TodoEditPage.polyph";
-import { TodoListPage } from "./components/TodoListPage.polyph";
+import { LoginPage } from "../domains/auth/LoginPage.polyph";
+import { NotFoundPage } from "./NotFoundPage.polyph";
+import { TodoEditPage } from "../domains/todos/TodoEditPage.polyph";
+import { TodoListPage } from "../domains/todos/TodoListPage.polyph";
 
 export const appRoutes = routes({
   login: route("/login", {

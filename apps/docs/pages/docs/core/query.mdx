@@ -52,14 +52,21 @@ Call `query(endpoint, args)` in `view` with a `read` endpoint. Passing a `write`
 Never assign `query()` results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
 
 ```tsx
-import { query } from "polyph";
+import { component, query } from "polyph";
 
-const todos = query(listTodos, {});
-
-return todos.match({
-  loading: () => <p>Loading...</p>,
-  error: (err, retry) => <button onClick={retry}>{err.message}</button>,
-  ready: (items) => <p>{items.length} todos</p>,
+export const TodoCount = component("TodoCount", {
+  view: () => {
+    const todos = query(listTodos, {});
+    return todos.match({
+      loading: () => <p>Loading...</p>,
+      error: (err, retry) => (
+        <button type="button" onClick={retry}>
+          {err.message}
+        </button>
+      ),
+      ready: (items) => <p>{items.length} todos</p>,
+    });
+  },
 });
 ```
 
@@ -117,11 +124,27 @@ export const deleteTodo = defineApi.write({
 
 ## Isolated Cache Instances
 
-Use `createQueryCache()` to create an isolated `TanStackQueryCache` instance for tests or custom lifecycles.
+Use `createQueryCache(options?)` to create an isolated `TanStackQueryCache` instance for tests or custom lifecycles.
 
 ```ts
 import { createQueryCache, setDefaultQueryCache } from "@polyph/query";
 
 const cache = createQueryCache();
 setDefaultQueryCache(cache);
+```
+
+### Invalidation Policy _(Unreleased)_
+
+> Available on `main`; not yet included in a published release.
+
+Pass `invalidationPolicy` to `createQueryCache` to control how `invalidate` handles inactive cached queries:
+
+| Policy | Behavior |
+| --- | --- |
+| `"remove-inactive"` _(default)_ | Refetches active queries and removes inactive matching queries so stale data does not appear on revisit. |
+| `"refetch-all"` | Refetches both active and inactive matching queries in the background. |
+| `"stale-while-revalidate"` | Refetches active queries and marks inactive matching queries as stale. |
+
+```ts
+const cache = createQueryCache({ invalidationPolicy: "refetch-all" });
 ```

@@ -7,16 +7,6 @@ export default defineConfig({
   plugins: [
     todoApiDevPlugin(),
     vaporcss(),
-    {
-      name: "vaporcss:dev-entry",
-      apply: "serve",
-      transform(code, id) {
-        if (id.endsWith("/src/main.ts")) {
-          return `${code}\nimport "virtual:vapor-dev.css";\n`;
-        }
-        return null;
-      },
-    },
     polyph(),
   ],
 });

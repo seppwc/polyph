@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createResource, createSignal } from "solid-js";
+import { createMemo, createResource, createSignal, untrack } from "solid-js";
 import {
   Boundary,
   Each,
@@ -10,6 +10,7 @@ import {
   mount,
   query,
   setDefaultQueryCache,
+  store,
   t,
   type MountedApp,
   type QueryCachePort,
@@ -552,6 +553,418 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     await app.flush();
 
     expect(textOf(app, "count")).toBe("2");
+  });
+
+  it("keeps ready child mounted when write() invalidates parent query mid-invoke", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    setDefaultQueryCache(createQueryCache());
+    let current = { id: "1", title: "Draft", done: false };
+    const TodoSchema = t.object({
+      id: t.string(),
+      title: t.string(),
+      done: t.boolean(),
+    });
+    const getTodo = defineApi.read({
+      args: t.object({ id: t.string() }),
+      returns: TodoSchema,
+      run: async () => ({ ...current }),
+    });
+    const updateTodo = defineApi.write({
+      args: t.object({ id: t.string(), title: t.string() }),
+      returns: TodoSchema,
+      invalidates: [{ query: getTodo, args: ({ id }) => ({ id }) }],
+      run: async ({ title }) => {
+        current = { ...current, title };
+        return { ...current };
+      },
+    });
+    let childMounts = 0;
+    const EditChild = component("EditChild", {
+      props: { todo: TodoSchema },
+      initial: "editing",
+      ctx: (props) => ({ title: props.todo.title }),
+      states: {
+        editing: {
+          on: { save: { to: "saving" } },
+        },
+        saving: {
+          invoke: {
+            src: (_, env) =>
+              updateTodo.run({ id: env.props.todo.id, title: "Updated" }),
+            onDone: {
+              to: "saved",
+              assign: (_, env) => ({
+                title: (env.event as { title: string }).title,
+              }),
+            },
+            onError: {
+              to: "editing",
+            },
+          },
+        },
+        saved: {},
+      },
+      view: (v) => {
+        childMounts += 1;
+        return (
+          <button
+            data-testid="save"
+            data-state={v.state}
+            onClick={() => v.send("save")}
+          >
+            {v.state}
+          </button>
+        );
+      },
+    });
+    const Parent = component("Parent", {
+      view: () => {
+        const todo = query(getTodo, { id: "1" });
+        return todo.match({
+          loading: () => <p>Loading</p>,
+          error: (err) => <p>{err.message}</p>,
+          ready: (item) => <EditChild todo={item} />,
+        });
+      },
+    });
+    const app = trackApp(mount(() => <Parent />, { verify: true }));
+    await flushMicrotasks();
+    await app.flush();
+
+    button(app, "save").click();
+    await flushMicrotasks(20);
+    await app.flush();
+
+    expect(childMounts).toBe(1);
+    expect(textOf(app, "save")).toBe("saved");
+  });
+
+  it("triggers component queries via env.queries in invoke and renders queries.match in view", async () => {
+    const deferred = createDeferred<{ id: string; title: string }>();
+    const getItem = defineApi.read({
+      args: t.object({ id: t.string() }),
+      returns: t.object({ id: t.string(), title: t.string() }),
+      run: () => deferred.promise,
+    });
+    const ItemView = component("ItemView", {
+      props: { id: t.string() },
+      queries: { item: getItem },
+      initial: "loading",
+      states: {
+        loading: {
+          invoke: {
+            src: (_, env) => env.queries.item({ id: env.props.id }),
+            onDone: { to: "ready" },
+            onError: { to: "error" },
+          },
+        },
+        ready: {},
+        error: {},
+      },
+      view: ({ queries }) => (
+        <div data-testid="item">
+          {queries.item.match({
+            loading: () => "loading",
+            error: (err) => `error:${err.message}`,
+            ready: (data) => `ready:${data.title}`,
+          })}
+        </div>
+      ),
+    });
+
+    const app = trackApp(mount(() => <ItemView id="42" />));
+    expect(textOf(app, "item")).toBe("loading");
+
+    deferred.resolve({ id: "42", title: "Ship queries" });
+    await flushMicrotasks(20);
+    await app.flush();
+
+    expect(textOf(app, "item")).toBe("ready:Ship queries");
+  });
+
+  it("updates child component props inside <Each> when query cache invalidates", async () => {
+    let completed = false;
+    const ItemSchema = t.object({
+      id: t.string(),
+      title: t.string(),
+      done: t.boolean(),
+    });
+    const listItems = defineApi.read({
+      args: t.object({}),
+      returns: t.array(ItemSchema),
+      run: async () => [{ id: "1", title: "Walk", done: completed }],
+    });
+    const toggleItem = defineApi.write({
+      args: t.object({ id: t.string(), done: t.boolean() }),
+      returns: ItemSchema,
+      invalidates: [listItems],
+      run: async ({ id, done }) => {
+        completed = done;
+        return { id, title: "Walk", done };
+      },
+    });
+    const ChildRow = component("ChildRow", {
+      props: {
+        item: ItemSchema,
+        onToggle: t.event(ItemSchema),
+      },
+      view: ({ props, emit }) => (
+        <button
+          data-testid="toggle"
+          onClick={() => emit("onToggle", props.item)}
+        >
+          {props.item.done ? "done" : "todo"}
+        </button>
+      ),
+    });
+    const ListParent = component("ListParent", {
+      initial: "idle",
+      ctx: { pending: null as { id: string; done: boolean } | null },
+      states: {
+        idle: {
+          on: {
+            toggle: {
+              to: "toggling",
+              assign: (_, env) => ({
+                pending: env.event as { id: string; done: boolean },
+              }),
+            },
+          },
+        },
+        toggling: {
+          invoke: {
+            src: (ctx) => {
+              const item = ctx.pending!;
+              return toggleItem.run({ id: item.id, done: !item.done });
+            },
+            onDone: { to: "idle" },
+            onError: { to: "idle" },
+          },
+        },
+      },
+      view: ({ send }) => {
+        const items = query(listItems, {});
+        return (
+          <div>
+            {items.match({
+              loading: () => "loading",
+              error: () => "error",
+              ready: (list) => (
+                <Each items={list} key={(x) => x.id}>
+                  {(x) => (
+                    <ChildRow
+                      item={x}
+                      onToggle={(it) => send("toggle", it)}
+                    />
+                  )}
+                </Each>
+              ),
+            })}
+          </div>
+        );
+      },
+    });
+
+    const app = trackApp(mount(() => <ListParent />));
+    await flushMicrotasks(20);
+    await app.flush();
+    expect(textOf(app, "toggle")).toBe("todo");
+
+    button(app, "toggle").click();
+    await flushMicrotasks(30);
+    await app.flush();
+    expect(textOf(app, "toggle")).toBe("done");
+  });
+
+  it("reproduces habit-tracker optimistic + invalidates + hideCompleted + Each", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    const cache = createQueryCache();
+    setDefaultQueryCache(cache);
+
+    const HabitSchema = t.object({
+      id: t.string(),
+      name: t.string(),
+      completedToday: t.boolean(),
+      streak: t.int(),
+    });
+
+    let serverHabits = [
+      { id: "1", name: "Morning walk", completedToday: false, streak: 4 },
+    ];
+
+    const listHabits = defineApi.read({
+      args: t.object({ cadence: t.default(t.string(), "all") }),
+      returns: t.array(HabitSchema),
+      run: async () => serverHabits.map((h) => ({ ...h })),
+    });
+
+    const toggleHabitCheckIn = defineApi.write({
+      args: t.object({
+        id: t.string(),
+        completedToday: t.boolean(),
+        cadence: t.default(t.string(), "all"),
+      }),
+      returns: HabitSchema,
+      invalidates: [listHabits],
+      optimistic: {
+        query: listHabits,
+        args: ({ cadence }) => ({ cadence }),
+        apply: (items, { id, completedToday }) =>
+          items.map((item) =>
+            item.id === id
+              ? {
+                  ...item,
+                  completedToday,
+                  streak: completedToday ? item.streak + 1 : item.streak - 1,
+                }
+              : item,
+          ),
+      },
+      run: async ({ id, completedToday }) => {
+        serverHabits = serverHabits.map((h) =>
+          h.id === id
+            ? {
+                ...h,
+                completedToday,
+                streak: completedToday ? h.streak + 1 : h.streak - 1,
+              }
+            : h,
+        );
+        return { ...serverHabits[0]! };
+      },
+    });
+
+    const Prefs = store("Prefs", {
+      initial: "ready",
+      ctx: { hideCompleted: false },
+      states: {
+        ready: {
+          on: {
+            toggleHideCompleted: {
+              assign: (ctx) => ({ hideCompleted: !ctx.hideCompleted }),
+            },
+          },
+        },
+      },
+    });
+
+    const Card = component("Card", {
+      props: {
+        habit: HabitSchema,
+        onToggle: t.event(HabitSchema),
+      },
+      initial: "idle",
+      states: { idle: {} },
+      view: ({ props, emit }) => (
+        <li>
+          <button
+            data-testid="check"
+            type="button"
+            onClick={() => emit("onToggle", props.habit)}
+          >
+            {props.habit.completedToday ? "done" : "todo"}
+          </button>
+          <span data-testid="streak">{props.habit.streak}</span>
+        </li>
+      ),
+    });
+
+    const hmrWrap = <P extends Record<string, unknown>>(impl: (p: P) => any) => {
+      const [getImpl] = createSignal(impl);
+      return (p: P) =>
+        createMemo(() => {
+          const fn = getImpl();
+          return untrack(() => fn(p));
+        });
+    };
+
+    const HmrCard = hmrWrap(Card);
+    const Page = component("Page", {
+        uses: { prefs: Prefs },
+        initial: "idle",
+        ctx: { pending: null as { id: string; completedToday: boolean } | null },
+        states: {
+          idle: {
+            on: {
+              toggle: {
+                to: "toggling",
+                assign: (_, env) => ({
+                  pending: env.event as { id: string; completedToday: boolean },
+                }),
+              },
+              toggleHide: {
+                assign: (_, env) => {
+                  env.stores.prefs.send("toggleHideCompleted");
+                  return {};
+                },
+              },
+            },
+          },
+          toggling: {
+            invoke: {
+              src: (ctx) =>
+                toggleHabitCheckIn.run({
+                  id: ctx.pending!.id,
+                  completedToday: !ctx.pending!.completedToday,
+                  cadence: "all",
+                }),
+              onDone: { to: "idle", assign: () => ({ pending: null }) },
+              onError: { to: "idle", assign: () => ({ pending: null }) },
+            },
+          },
+        },
+        view: ({ stores, send, on }) => {
+          const habits = query(listHabits, { cadence: "all" });
+          return (
+            <div>
+              <button data-testid="hide" type="button" onClick={on("toggleHide")}>
+                {stores.prefs.ctx.hideCompleted ? "Show" : "Hide"}
+              </button>
+              {habits.match({
+                loading: () => "loading",
+                error: () => "error",
+                ready: (items) => {
+                  const visible = () =>
+                    stores.prefs.ctx.hideCompleted
+                      ? items.filter((i) => !i.completedToday)
+                      : items;
+                  return (
+                    <ul>
+                      <Each items={visible()} key={(i) => i.id}>
+                        {(item) => (
+                          <HmrCard
+                            habit={item}
+                            onToggle={(h) => send("toggle", h)}
+                          />
+                        )}
+                      </Each>
+                    </ul>
+                  );
+                },
+              })}
+            </div>
+          );
+        },
+      });
+
+    const app = trackApp(mount(() => <Page />, { stores: [Prefs], verify: true }));
+    await flushMicrotasks(20);
+    await app.flush();
+    expect(textOf(app, "check")).toBe("todo");
+    expect(textOf(app, "streak")).toBe("4");
+
+    button(app, "check").click();
+    await flushMicrotasks(30);
+    await app.flush();
+    expect(serverHabits[0]!.completedToday).toBe(true);
+    expect(textOf(app, "check")).toBe("done");
+    expect(textOf(app, "streak")).toBe("5");
+
+    button(app, "hide").click();
+    await flushMicrotasks(20);
+    await app.flush();
+    expect(textOf(app, "hide")).toBe("Show");
+    expect(app.container.querySelectorAll("li").length).toBe(0);
   });
 
   function trackApp(app: MountedApp): MountedApp {

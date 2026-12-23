@@ -12,14 +12,14 @@
   },
   "dependencies": {
     "polyph": "workspace:*",
-    "vaporcss": "^0.3.1"
+    "vaporcss": "^0.3.3"
   },
   "devDependencies": {
     "@polyph/cli": "workspace:*",
     "@polyph/compiler": "workspace:*",
     "@polyph/eslint-config": "workspace:*",
     "@polyph/typescript-config": "workspace:*",
-    "@vaporcss/plugin": "^0.3.1",
+    "@vaporcss/plugin": "^0.3.3",
     "eslint": "^8.57.1",
     "typescript": "^5.9.3",
     "vite": "^5.4.21"

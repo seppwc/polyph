@@ -19,9 +19,21 @@ import {
   type QueryResult,
 } from "../domain/query-result";
 
+/**
+ * Controls how `invalidate` handles inactive queries matching the target key:
+ * - `"remove-inactive"` (default): refetches active queries and removes inactive ones so stale data is not shown on revisit.
+ * - `"refetch-all"`: refetches both active and inactive matching queries in the background.
+ * - `"stale-while-revalidate"`: refetches active queries and marks inactive ones stale.
+ */
+export type InvalidationPolicy =
+  | "remove-inactive"
+  | "refetch-all"
+  | "stale-while-revalidate";
+
 export interface TanStackQueryCacheOptions {
   readonly queryClient?: QueryClient;
   readonly defaultOptions?: DefaultOptions;
+  readonly invalidationPolicy?: InvalidationPolicy;
 }
 
 export interface TanStackQueryCache extends QueryCachePort {
@@ -74,6 +86,8 @@ export function toQueryResult<TData>(
 export function createTanStackQueryCache(
   options: TanStackQueryCacheOptions = {},
 ): TanStackQueryCache {
+  const invalidationPolicy: InvalidationPolicy =
+    options.invalidationPolicy ?? "remove-inactive";
   const client =
     options.queryClient ??
     new QueryClient({
@@ -238,16 +252,30 @@ export function createTanStackQueryCache(
 
     async invalidate(endpoint, args) {
       assertReadEndpoint(endpoint);
-      if (args === undefined) {
+      const exact = args !== undefined;
+      const queryKey = exact ? buildQueryKey(endpoint, args).queryKey : [endpoint.id];
+      const baseFilter = exact ? { queryKey, exact: true as const } : { queryKey };
+
+      if (invalidationPolicy === "refetch-all") {
         await client.invalidateQueries({
-          queryKey: [endpoint.id],
+          ...baseFilter,
+          refetchType: "all",
         });
         return;
       }
-      const { queryKey } = buildQueryKey(endpoint, args);
+
+      if (invalidationPolicy === "stale-while-revalidate") {
+        await client.invalidateQueries(baseFilter);
+        return;
+      }
+
+      client.removeQueries({
+        ...baseFilter,
+        type: "inactive",
+      });
       await client.invalidateQueries({
-        queryKey,
-        exact: true,
+        ...baseFilter,
+        refetchType: "active",
       });
     },
 

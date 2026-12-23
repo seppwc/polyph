@@ -166,23 +166,36 @@ export class DigestFormatter {
     if (digest.app.components.length > 0) {
       lines.push("");
       lines.push("## App Components");
+      const byDir = new Map<string, AppComponentDigest[]>();
       for (const comp of digest.app.components) {
-        const details: string[] = [];
-        if (comp.initial) details.push(`initial=${comp.initial}`);
-        if (comp.states.length > 0) {
-          details.push(`states=[${comp.states.join(",")}]`);
+        const lastSlash = comp.file.lastIndexOf("/");
+        const dir = lastSlash > 0 ? comp.file.slice(0, lastSlash) : ".";
+        const group = byDir.get(dir) ?? [];
+        group.push(comp);
+        byDir.set(dir, group);
+      }
+      for (const [dir, comps] of byDir.entries()) {
+        lines.push(`### \`${dir}\``);
+        for (const comp of comps) {
+          const details: string[] = [];
+          if (comp.initial) details.push(`initial=${comp.initial}`);
+          if (comp.states.length > 0) {
+            details.push(`states=[${comp.states.join(",")}]`);
+          }
+          if (comp.props.length > 0) {
+            details.push(`props=[${comp.props.join(",")}]`);
+          }
+          const meta = details.length > 0 ? ` (${details.join("; ")})` : "";
+          lines.push(`- \`${comp.name}\`${meta} (\`${comp.file}\`)`);
         }
-        if (comp.props.length > 0) {
-          details.push(`props=[${comp.props.join(",")}]`);
-        }
-        const meta = details.length > 0 ? ` (${details.join("; ")})` : "";
-        lines.push(`- \`${comp.name}\`${meta} (\`${comp.file}\`)`);
       }
     }
 
     lines.push("");
     lines.push("## Verification");
-    lines.push("- Scaffold component: `polyph new <Name>`");
+    lines.push(
+      "- Scaffold component: `polyph new <Name> --dir src/domains/<domain>` (or `polyph new src/domains/<domain>/<Name>`)",
+    );
     lines.push("- Static check: `polyph check --strict --json`");
     lines.push(
       "- Run examples & contracts: `polyph test --json` (use `mocks: new Map([[endpoint, value]])`, `expect: { state, ctx, emitted, a11y }`)",

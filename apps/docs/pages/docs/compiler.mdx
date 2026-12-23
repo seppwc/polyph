@@ -71,6 +71,7 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 `@polyph/compiler` flags common React and XState patterns that break Polyph's run-once and statechart model:
 
 - **React imports and hooks:** `import ... from "react"`, `useState`, `useEffect`, `useMemo`, `useCallback`, `useRef`, `useReducer`, `useContext`, `createContext`, and `setState()`.
+- **React JSX attributes:** `dangerouslySetInnerHTML` (error; use `innerHTML`), `className`/`htmlFor`/`defaultValue`/`defaultChecked` (warning; use `class`/`for`/`value`/`checked`), `onChange` on text inputs/`<textarea>` (warning; use `onInput`), and camelCase SVG attributes such as `fillRule` or `stopColor` (warning; use kebab-case `fill-rule`, `stop-color`).
 - **Async JSX handlers:** `async` event handlers in `view` (use `on("event")` and machine `invoke`).
 - **Array `.map()` returning JSX:** Replace `.map(...)` in `view` with `<Each items={...} key={...}>`.
 - **XState v4/v5 habits:** `createMachine(...)`, `assign(...)` helper calls, `cond`, `services`, `actions`, `target`, and `context`.

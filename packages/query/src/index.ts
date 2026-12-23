@@ -28,6 +28,7 @@ export type {
 export {
   createQueryCache,
   createTanStackQueryCache,
+  type InvalidationPolicy,
   type TanStackQueryCache,
   type TanStackQueryCacheOptions,
 } from "./cache/tanstack-cache";

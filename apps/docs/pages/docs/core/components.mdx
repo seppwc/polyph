@@ -63,6 +63,69 @@ export const TodoList = component("TodoList", {
 });
 ```
 
+## Declarative Queries (`queries`) _(Unreleased)_
+
+> Available on `main`; not yet included in a published release.
+
+Bind `defineApi` read and write endpoints in `queries` on stateful components.
+
+```tsx
+import { component, defineApi, t } from "polyph";
+
+const Habit = t.object({ id: t.string(), name: t.string() });
+
+export const getHabit = defineApi.read({
+  args: t.object({ id: t.string() }),
+  returns: Habit,
+  run: async ({ id }) => {
+    const res = await fetch(`/api/habits/${encodeURIComponent(id)}`);
+    if (!res.ok) throw new Error("Habit not found");
+    return res.json();
+  },
+});
+
+export const HabitDetailPage = component("HabitDetailPage", {
+  props: { id: t.string() },
+  queries: { habit: getHabit },
+  initial: "loading",
+  states: {
+    loading: {
+      invoke: {
+        src: (_, env) => env.queries.habit({ id: env.props.id }),
+        onDone: { to: "ready" },
+        onError: { to: "error" },
+      },
+    },
+    ready: {},
+    error: {
+      on: {
+        retry: { to: "loading" },
+      },
+    },
+  },
+  view: ({ queries, on }) => (
+    <div>
+      {queries.habit.match({
+        loading: () => <p>Loading...</p>,
+        error: (err) => (
+          <div>
+            <p>{err.message}</p>
+            <button type="button" onClick={on("retry")}>
+              Retry
+            </button>
+          </div>
+        ),
+        ready: (item) => <h1>{item.name}</h1>,
+      })}
+    </div>
+  ),
+});
+```
+
+- For read endpoints, `env.queries.<alias>(args)` subscribes to the query cache and fetches data.
+- `queries.<alias>` in `view` exposes the reactive `QueryResult` (`.match({ loading, error, ready })`).
+- For write endpoints, `env.queries.<alias>(args)` calls `endpoint.run(args)`.
+
 ## Keyed Lists with `<Each>`
 
 Use `<Each items={...} key={...}>` to render lists with stable DOM reconciliation.

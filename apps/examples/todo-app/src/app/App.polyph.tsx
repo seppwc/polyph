@@ -1,6 +1,6 @@
 import { component, createRouter, Router } from "polyph";
-import { appRoutes } from "../routes";
-import { createSessionStore, SessionStore } from "../stores/session";
+import { appRoutes } from "./routes";
+import { createSessionStore, SessionStore } from "../shared/stores/session";
 
 export const App = component("App", {
   uses: { session: SessionStore },

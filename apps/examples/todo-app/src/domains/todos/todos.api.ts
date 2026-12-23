@@ -89,7 +89,7 @@ export const updateTodo = defineApi.write({
     done: t.boolean(),
   }),
   returns: TodoSchema,
-  invalidates: [listTodos],
+  invalidates: [listTodos, { query: getTodo, args: ({ id }) => ({ id }) }],
   run: async ({ id, title, done }) => {
     const res = await fetch(`/api/todos/${encodeURIComponent(id)}`, {
       method: "PATCH",

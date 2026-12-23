@@ -1,4 +1,4 @@
-import { component, Each, Link, query, t } from "polyph";
+import { component, Each, Link, t } from "polyph";
 import { defineStyles } from "vaporcss";
 import {
   createTodo,
@@ -6,11 +6,11 @@ import {
   listTodos,
   updateTodo,
   type Todo,
-} from "../api/todos";
-import { appRoutes } from "../routes";
-import { createSessionStore, SessionStore } from "../stores/session";
-import { sharedStyles } from "../styles";
-import { PolyphLogo } from "./PolyphLogo.polyph";
+} from "./todos.api";
+import { appRoutes } from "../../app/routes";
+import { createSessionStore, SessionStore } from "../../shared/stores/session";
+import { sharedStyles } from "../../app/styles";
+import { PolyphLogo } from "../../shared/components/PolyphLogo.polyph";
 
 const styles = defineStyles({
   headerBar: {
@@ -156,7 +156,13 @@ export const TodoListPage = component("TodoListPage", {
     ),
   },
   uses: { session: SessionStore },
-  initial: "idle",
+  queries: {
+    todos: listTodos,
+    create: createTodo,
+    update: updateTodo,
+    remove: deleteTodo,
+  },
+  initial: "loading",
   ctx: (props) => ({
     newTitle: "",
     searchDraft: props.search.q,
@@ -165,6 +171,26 @@ export const TodoListPage = component("TodoListPage", {
     error: null as string | null,
   }),
   states: {
+    loading: {
+      invoke: {
+        src: (_, env) =>
+          env.queries.todos({
+            filter: env.props.search.filter,
+            q: env.props.search.q,
+          }),
+        onDone: { to: "idle" },
+        onError: { to: "error" },
+      },
+      on: {
+        logout: { to: "loggedOut" },
+      },
+    },
+    error: {
+      on: {
+        retry: { to: "loading" },
+        logout: { to: "loggedOut" },
+      },
+    },
     idle: {
       on: {
         setNewTitle: {
@@ -220,12 +246,12 @@ export const TodoListPage = component("TodoListPage", {
         );
       },
       after: {
-        0: { to: "idle" },
+        0: { to: "loading" },
       },
     },
     creating: {
       invoke: {
-        src: (ctx) => createTodo.run({ title: ctx.newTitle.trim() }),
+        src: (ctx, env) => env.queries.create({ title: ctx.newTitle.trim() }),
         onDone: {
           to: "idle",
           assign: () => ({ newTitle: "", error: null }),
@@ -238,9 +264,9 @@ export const TodoListPage = component("TodoListPage", {
     },
     toggling: {
       invoke: {
-        src: (ctx) => {
+        src: (ctx, env) => {
           const item = ctx.pendingTodo!;
-          return updateTodo.run({
+          return env.queries.update({
             id: item.id,
             title: item.title,
             done: !item.done,
@@ -262,7 +288,7 @@ export const TodoListPage = component("TodoListPage", {
     deleting: {
       invoke: {
         src: (ctx, env) =>
-          deleteTodo.run({
+          env.queries.remove({
             id: ctx.pendingDeleteId!,
             filter: env.props.search.filter,
             q: env.props.search.q,
@@ -295,11 +321,7 @@ export const TodoListPage = component("TodoListPage", {
       (snap) => snap.state === "deleting" && snap.ctx.pendingDeleteId === null,
     ],
   },
-  view: ({ ctx, props, stores, state, send, on }) => {
-    const todos = query(listTodos, {
-      filter: props.search.filter,
-      q: props.search.q,
-    });
+  view: ({ ctx, props, stores, queries, state, send, on }) => {
     const isBusy =
       state === "creating" || state === "toggling" || state === "deleting";
 
@@ -414,13 +436,13 @@ export const TodoListPage = component("TodoListPage", {
           </p>
         ) : null}
 
-        {todos.match({
+        {queries.todos.match({
           loading: () => (
             <p class={sharedStyles.statusText} role="status" aria-label="Loading todos...">
               Loading todos...
             </p>
           ),
-          error: (err, retry) => (
+          error: (err) => (
             <div>
               <p class={sharedStyles.alert} role="alert" aria-label={err.message}>
                 {err.message}
@@ -428,7 +450,7 @@ export const TodoListPage = component("TodoListPage", {
               <button
                 class={`${sharedStyles.button} ${sharedStyles.buttonPrimary}`}
                 type="button"
-                onClick={retry}
+                onClick={on("retry")}
               >
                 Retry
               </button>
@@ -501,7 +523,7 @@ export const TodoListPage = component("TodoListPage", {
       stores: [createSessionStore()],
       mocks: new Map([[listTodos, () => new Promise(() => {})]]),
       expect: {
-        state: "idle",
+        state: "loading",
         a11y: [{ role: "status", name: "Loading todos...", exists: true }],
       },
     },
@@ -517,7 +539,7 @@ export const TodoListPage = component("TodoListPage", {
         ],
       ]),
       expect: {
-        state: "idle",
+        state: "error",
         a11y: [
           { role: "alert", name: "Network down" },
           { role: "button", name: "Retry" },

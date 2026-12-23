@@ -36,6 +36,7 @@ describe("optimistic updates", () => {
         return d.promise;
       },
     });
+    const unsub = cache.subscribe(listTodos, {}, () => {});
     await cache.fetchQuery(listTodos, {});
 
     const writePromise = deleteTodo.run({ id: "2" }, { cache });
@@ -52,6 +53,7 @@ describe("optimistic updates", () => {
     expect(cache.getQueryData(listTodos, {})).toEqual([
       { id: "1", title: "Keep me", done: false },
     ]);
+    unsub();
   });
 
   it("rolls back optimistic update when the write fails", async () => {

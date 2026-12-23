@@ -67,14 +67,14 @@ importers:
         specifier: ^4.9.5
         version: 4.9.5
 
-  apps/examples/todo-app:
+  apps/examples/habit-tracker:
     dependencies:
       polyph:
         specifier: workspace:*
         version: link:../../../packages/core
       vaporcss:
-        specifier: ^0.3.1
-        version: 0.3.1(typescript@5.9.3)
+        specifier: ^0.3.3
+        version: 0.3.3(typescript@5.9.3)
     devDependencies:
       '@polyph/cli':
         specifier: workspace:*
@@ -89,8 +89,42 @@ importers:
         specifier: workspace:*
         version: link:../../../packages/typescript-config
       '@vaporcss/plugin':
-        specifier: ^0.3.1
-        version: 0.3.1(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))
+        specifier: ^0.3.3
+        version: 0.3.3(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))
+      eslint:
+        specifier: ^8.57.1
+        version: 8.57.1
+      typescript:
+        specifier: ^5.9.3
+        version: 5.9.3
+      vite:
+        specifier: ^5.4.21
+        version: 5.4.21(@types/node@20.19.43)
+
+  apps/examples/todo-app:
+    dependencies:
+      polyph:
+        specifier: workspace:*
+        version: link:../../../packages/core
+      vaporcss:
+        specifier: ^0.3.3
+        version: 0.3.3(typescript@5.9.3)
+    devDependencies:
+      '@polyph/cli':
+        specifier: workspace:*
+        version: link:../../../packages/cli
+      '@polyph/compiler':
+        specifier: workspace:*
+        version: link:../../../packages/compiler
+      '@polyph/eslint-config':
+        specifier: workspace:*
+        version: link:../../../packages/eslint-config
+      '@polyph/typescript-config':
+        specifier: workspace:*
+        version: link:../../../packages/typescript-config
+      '@vaporcss/plugin':
+        specifier: ^0.3.3
+        version: 0.3.3(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))
       eslint:
         specifier: ^8.57.1
         version: 8.57.1
@@ -1818,8 +1852,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@vaporcss/plugin@0.3.1':
-    resolution: {integrity: sha512-nck5oo5dfA4C99ZpnNCbo0RtQkFCuXnynZgQhcREA+aaTz2bDfHlQAS/dobYnvFqkinDU9RY6VLFkgRs9vUCNQ==}
+  '@vaporcss/plugin@0.3.3':
+    resolution: {integrity: sha512-Q0Pv+w2hRbF2mjWCPUHs0civ7/41HMXDih+YyDRGVTFMVO2nSTsEmA38E7B96x1N00p3Cturl9xp5xQmckxWBA==}
     engines: {node: '>=20'}
     peerDependencies:
       lightningcss: ^1.33.0
@@ -4967,8 +5001,8 @@ packages:
   validate-npm-package-license@3.0.4:
     resolution: {integrity: sha512-DpKm2Ui/xN7/HQKCtpZxoRWBhZ9Z0kqtygG8XCgNQ8ZlDnxuQmWhj566j8fN4Cu3/JmbhsDo7fcAJq4s9h27Ew==}
 
-  vaporcss@0.3.1:
-    resolution: {integrity: sha512-JLUOPbosJAf+HcXCtRd/xZCxr8+OcK/Oct39HBN6/gzcl//QE8Il/B5iqCrviOAN7bC4fFvfBBLbqAKMDnpv5g==}
+  vaporcss@0.3.3:
+    resolution: {integrity: sha512-C/VRa+HBF0Vh4uggSSWD+vkg9rmDVfZ2T0uwzhf+nVbZjvtuUU4Da1GeFv01VgNiEjNfVrqCmXGFQKPyfOmoxA==}
     engines: {node: '>=20'}
     peerDependencies:
       typescript: '>=4.4'
@@ -6450,7 +6484,7 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vaporcss/plugin@0.3.1(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))':
+  '@vaporcss/plugin@0.3.3(esbuild@0.24.2)(rollup@4.71.1)(typescript@5.9.3)(vite@5.4.21(@types/node@20.19.43))':
     dependencies:
       '@babel/core': 7.29.21
       '@babel/helper-plugin-utils': 7.29.17
@@ -10428,7 +10462,7 @@ snapshots:
       spdx-correct: 3.2.0
       spdx-expression-parse: 3.0.1
 
-  vaporcss@0.3.1(typescript@5.9.3):
+  vaporcss@0.3.3(typescript@5.9.3):
     dependencies:
       csstype: 3.2.4
     optionalDependencies:

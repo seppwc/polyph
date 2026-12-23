@@ -233,4 +233,67 @@ describe("TanStackQueryCache", () => {
 
     expect(snapshots).toHaveLength(countBeforeUnsub);
   });
+
+  it("removes inactive queries on invalidate by default (remove-inactive)", async () => {
+    const cache = createQueryCache();
+    let version = 1;
+    let fetches = 0;
+    const listItems = defineApi.read({
+      args: t.object({ filter: t.string() }),
+      returns: t.int(),
+      run: async () => {
+        fetches += 1;
+        return version;
+      },
+    });
+    const unsubDaily = cache.subscribe(listItems, { filter: "daily" }, () => {});
+    await flushPromises();
+    unsubDaily();
+    const fetchesBeforeInvalidate = fetches;
+
+    version = 2;
+    await cache.invalidate(listItems);
+
+    expect(fetches).toBe(fetchesBeforeInvalidate);
+    expect(cache.getQueryData(listItems, { filter: "daily" })).toBeUndefined();
+  });
+
+  it("refetches inactive queries on invalidate when invalidationPolicy is refetch-all", async () => {
+    const cache = createQueryCache({ invalidationPolicy: "refetch-all" });
+    let version = 1;
+    const listItems = defineApi.read({
+      args: t.object({ filter: t.string() }),
+      returns: t.int(),
+      run: async () => version,
+    });
+    const unsubDaily = cache.subscribe(listItems, { filter: "daily" }, () => {});
+    await flushPromises();
+    unsubDaily();
+
+    version = 2;
+    await cache.invalidate(listItems);
+    await flushPromises();
+
+    expect(cache.getQueryData(listItems, { filter: "daily" })).toBe(2);
+  });
+
+  it("keeps stale inactive data on invalidate when invalidationPolicy is stale-while-revalidate", async () => {
+    const cache = createQueryCache({
+      invalidationPolicy: "stale-while-revalidate",
+    });
+    let version = 1;
+    const listItems = defineApi.read({
+      args: t.object({ filter: t.string() }),
+      returns: t.int(),
+      run: async () => version,
+    });
+    const unsubDaily = cache.subscribe(listItems, { filter: "daily" }, () => {});
+    await flushPromises();
+    unsubDaily();
+
+    version = 2;
+    await cache.invalidate(listItems);
+
+    expect(cache.getQueryData(listItems, { filter: "daily" })).toBe(1);
+  });
 });

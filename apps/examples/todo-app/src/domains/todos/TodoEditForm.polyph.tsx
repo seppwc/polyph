@@ -1,8 +1,8 @@
 import { component, Link, t } from "polyph";
 import { defineStyles } from "vaporcss";
-import { TodoSchema, updateTodo } from "../api/todos";
-import { appRoutes } from "../routes";
-import { sharedStyles } from "../styles";
+import { TodoSchema, updateTodo } from "./todos.api";
+import { appRoutes } from "../../app/routes";
+import { sharedStyles } from "../../app/styles";
 
 const styles = defineStyles({
   checkboxField: {
@@ -19,6 +19,9 @@ export const TodoEditForm = component("TodoEditForm", {
   props: {
     todo: TodoSchema,
     onSaved: t.event(TodoSchema),
+  },
+  queries: {
+    update: updateTodo,
   },
   initial: "editing",
   ctx: (props) => ({
@@ -51,7 +54,7 @@ export const TodoEditForm = component("TodoEditForm", {
     saving: {
       invoke: {
         src: (ctx, env) =>
-          updateTodo.run({
+          env.queries.update({
             id: env.props.todo.id,
             title: ctx.title.trim(),
             done: ctx.done,

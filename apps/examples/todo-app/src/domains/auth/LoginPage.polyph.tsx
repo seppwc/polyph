@@ -1,12 +1,15 @@
 import { component } from "polyph";
-import { loginUser } from "../api/todos";
-import { appRoutes } from "../routes";
-import { createSessionStore, SessionStore } from "../stores/session";
-import { sharedStyles } from "../styles";
-import { PolyphLogo } from "./PolyphLogo.polyph";
+import { loginUser } from "../todos/todos.api";
+import { appRoutes } from "../../app/routes";
+import { createSessionStore, SessionStore } from "../../shared/stores/session";
+import { sharedStyles } from "../../app/styles";
+import { PolyphLogo } from "../../shared/components/PolyphLogo.polyph";
 
 export const LoginPage = component("LoginPage", {
   uses: { session: SessionStore },
+  queries: {
+    login: loginUser,
+  },
   initial: "editing",
   ctx: {
     email: "",
@@ -37,8 +40,8 @@ export const LoginPage = component("LoginPage", {
     },
     submitting: {
       invoke: {
-        src: (ctx) =>
-          loginUser.run({
+        src: (ctx, env) =>
+          env.queries.login({
             email: ctx.email.trim(),
             password: ctx.password,
           }),
@@ -103,7 +106,6 @@ export const LoginPage = component("LoginPage", {
             required
             value={ctx.email}
             onInput={(e) => send("setEmail", e.currentTarget.value)}
-            onChange={(e) => send("setEmail", e.currentTarget.value)}
           />
         </label>
         <label class={sharedStyles.field}>
@@ -117,7 +119,6 @@ export const LoginPage = component("LoginPage", {
             minLength={4}
             value={ctx.password}
             onInput={(e) => send("setPassword", e.currentTarget.value)}
-            onChange={(e) => send("setPassword", e.currentTarget.value)}
           />
         </label>
         <button

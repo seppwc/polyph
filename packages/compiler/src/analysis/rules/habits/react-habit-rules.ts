@@ -15,6 +15,87 @@ const REACT_HABIT_HOOKS = new Set([
   "setState",
 ]);
 
+const REACT_JSX_ATTR_REPLACEMENTS: ReadonlyMap<string, string> = new Map([
+  ["className", "class"],
+  ["htmlFor", "for"],
+  ["defaultValue", "value"],
+  ["defaultChecked", "checked"],
+]);
+
+const SVG_CAMEL_ATTR_REPLACEMENTS: ReadonlyMap<string, string> = new Map([
+  ["fillRule", "fill-rule"],
+  ["fillOpacity", "fill-opacity"],
+  ["clipRule", "clip-rule"],
+  ["clipPath", "clip-path"],
+  ["strokeWidth", "stroke-width"],
+  ["strokeLinecap", "stroke-linecap"],
+  ["strokeLinejoin", "stroke-linejoin"],
+  ["strokeDasharray", "stroke-dasharray"],
+  ["strokeDashoffset", "stroke-dashoffset"],
+  ["strokeOpacity", "stroke-opacity"],
+  ["stopColor", "stop-color"],
+  ["stopOpacity", "stop-opacity"],
+  ["textAnchor", "text-anchor"],
+  ["dominantBaseline", "dominant-baseline"],
+  ["fontFamily", "font-family"],
+  ["fontSize", "font-size"],
+  ["fontWeight", "font-weight"],
+]);
+
+const SVG_TAG_NAMES = new Set([
+  "svg",
+  "path",
+  "circle",
+  "rect",
+  "line",
+  "polygon",
+  "polyline",
+  "ellipse",
+  "g",
+  "defs",
+  "linearGradient",
+  "radialGradient",
+  "stop",
+  "clipPath",
+  "mask",
+  "pattern",
+  "text",
+  "tspan",
+  "use",
+  "symbol",
+  "marker",
+  "filter",
+]);
+
+const NON_TEXT_INPUT_TYPES = new Set([
+  "checkbox",
+  "radio",
+  "file",
+  "range",
+  "color",
+  "hidden",
+  "submit",
+  "button",
+  "reset",
+]);
+
+function getInputTypeLiteral(
+  element: ts.JsxOpeningElement | ts.JsxSelfClosingElement,
+): string | undefined {
+  for (const prop of element.attributes.properties) {
+    if (
+      ts.isJsxAttribute(prop) &&
+      ts.isIdentifier(prop.name) &&
+      prop.name.text === "type" &&
+      prop.initializer &&
+      ts.isStringLiteral(prop.initializer)
+    ) {
+      return prop.initializer.text.toLowerCase();
+    }
+  }
+  return undefined;
+}
+
 export const reactHabitsRule: DiagnosticRule = {
   id: "POLYPH560",
   visit(node, ctx) {
@@ -107,6 +188,100 @@ export const reactHabitsRule: DiagnosticRule = {
           target: node.getText(ctx.sourceFile),
         },
       });
+      return;
+    }
+
+    if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
+      const attrName = node.name.text;
+      const element = node.parent?.parent;
+      if (
+        !element ||
+        (!ts.isJsxOpeningElement(element) &&
+          !ts.isJsxSelfClosingElement(element)) ||
+        !ts.isIdentifier(element.tagName)
+      ) {
+        return;
+      }
+
+      const tagName = element.tagName.text;
+      const isIntrinsic = /^[a-z]/.test(tagName) || SVG_TAG_NAMES.has(tagName);
+      if (!isIntrinsic) {
+        return;
+      }
+
+      if (attrName === "dangerouslySetInnerHTML") {
+        ctx.report(node.name, {
+          code: "POLYPH560",
+          severity: "error",
+          message:
+            'React prop "dangerouslySetInnerHTML" is not supported in Polyph.',
+          why: 'Polyph compiles JSX with dom-expressions; use "innerHTML" instead of React\'s dangerouslySetInnerHTML.',
+          fix: {
+            description: "Replace dangerouslySetInnerHTML with innerHTML.",
+            replacement: "innerHTML",
+            target: attrName,
+          },
+        });
+        return;
+      }
+
+      const reactAttrReplacement = REACT_JSX_ATTR_REPLACEMENTS.get(attrName);
+      if (reactAttrReplacement) {
+        ctx.report(node.name, {
+          code: "POLYPH560",
+          severity: "warning",
+          message: `React JSX attribute "${attrName}" used; prefer "${reactAttrReplacement}" in Polyph.`,
+          why: `Polyph uses native DOM attribute names ("${reactAttrReplacement}") instead of React aliases.`,
+          fix: {
+            description: `Replace "${attrName}" with "${reactAttrReplacement}".`,
+            replacement: reactAttrReplacement,
+            target: attrName,
+          },
+        });
+        return;
+      }
+
+      if (attrName === "onChange") {
+        const inputType =
+          tagName === "input" ? getInputTypeLiteral(element) : undefined;
+        const isTextInput =
+          tagName === "textarea" ||
+          (tagName === "input" &&
+            (!inputType || !NON_TEXT_INPUT_TYPES.has(inputType)));
+
+        if (isTextInput) {
+          ctx.report(node.name, {
+            code: "POLYPH560",
+            severity: "warning",
+            message:
+              'Use "onInput" instead of "onChange" on text inputs in Polyph.',
+            why: 'Polyph uses native DOM event semantics where "onChange" fires only on blur/commit, whereas "onInput" fires on every keystroke.',
+            fix: {
+              description: 'Replace "onChange" with "onInput".',
+              replacement: "onInput",
+              target: attrName,
+            },
+          });
+          return;
+        }
+      }
+
+      if (SVG_TAG_NAMES.has(tagName)) {
+        const svgAttrReplacement = SVG_CAMEL_ATTR_REPLACEMENTS.get(attrName);
+        if (svgAttrReplacement) {
+          ctx.report(node.name, {
+            code: "POLYPH560",
+            severity: "warning",
+            message: `CamelCase SVG attribute "${attrName}" used; use "${svgAttrReplacement}" in Polyph.`,
+            why: "dom-expressions expects kebab-case SVG presentation attributes so they apply reliably to SVG DOM elements.",
+            fix: {
+              description: `Replace "${attrName}" with "${svgAttrReplacement}".`,
+              replacement: svgAttrReplacement,
+              target: attrName,
+            },
+          });
+        }
+      }
     }
   },
 };

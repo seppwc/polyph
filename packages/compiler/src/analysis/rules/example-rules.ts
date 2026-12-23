@@ -122,6 +122,41 @@ function collectQueriedEndpoints(viewNode: ts.Node): string[] {
   return Array.from(endpoints);
 }
 
+function isReadEndpointNode(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+): boolean {
+  const type = typeChecker.getTypeAtLocation(expr);
+  const kindSym = type.getProperty("kind");
+  if (!kindSym) return false;
+  const kindType = typeChecker.getTypeOfSymbolAtLocation(kindSym, expr);
+  return kindType.isStringLiteral() && kindType.value === "read";
+}
+
+function collectRegisteredReadEndpoints(
+  defObj: ts.ObjectLiteralExpression,
+  typeChecker: ts.TypeChecker,
+): string[] {
+  const endpoints = new Set<string>();
+  const queriesExpr = getPropertyValue(defObj, "queries");
+  if (!queriesExpr) return [];
+  const queriesObj = unwrapParens(queriesExpr);
+  if (!ts.isObjectLiteralExpression(queriesObj)) return [];
+
+  for (const prop of queriesObj.properties) {
+    let valExpr: ts.Expression | undefined;
+    if (ts.isPropertyAssignment(prop)) {
+      valExpr = unwrapParens(prop.initializer);
+    } else if (ts.isShorthandPropertyAssignment(prop)) {
+      valExpr = prop.name;
+    }
+    if (valExpr && ts.isIdentifier(valExpr) && isReadEndpointNode(valExpr, typeChecker)) {
+      endpoints.add(valExpr.text);
+    }
+  }
+  return Array.from(endpoints);
+}
+
 function expressionCanThrowOrReject(expr: ts.Expression): boolean {
   let found = false;
   const visit = (n: ts.Node): void => {
@@ -169,7 +204,12 @@ export const queryStatusCoverageRule: DiagnosticRule = {
     );
     if (!viewProp) return;
 
-    const queriedEndpoints = collectQueriedEndpoints(viewProp);
+    const queriedEndpoints = Array.from(
+      new Set([
+        ...collectQueriedEndpoints(viewProp),
+        ...collectRegisteredReadEndpoints(defArg, ctx.typeChecker),
+      ]),
+    );
     if (queriedEndpoints.length === 0) return;
 
     const coverage = new Map<string, { ready: boolean; error: boolean }>();

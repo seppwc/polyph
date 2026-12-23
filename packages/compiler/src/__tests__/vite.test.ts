@@ -335,6 +335,127 @@ export const appRoutes = routes({
     expect(hook("<html></html>", {})).toBeUndefined();
   });
 
+  it("injects HMR registration and import.meta.hot.accept() in Vite dev mode", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-hmr-");
+    await fs.writeFile(
+      path.join(tmpDir, "Counter.polyph.tsx"),
+      VALID_COUNTER_SOURCE,
+      "utf8",
+    );
+    const server = await createViteTestServer(tmpDir, servers);
+
+    const transformed = await server.transformRequest("/Counter.polyph.tsx");
+
+    expect(transformed?.code).toContain("virtual:polyph-hmr");
+    expect(transformed?.code).toContain("import.meta.hot.accept()");
+    expect(transformed?.code).toContain("__polyph_hmr_reg");
+  });
+
+  it("hot-swaps mounted Polyph components in place via virtual:polyph-hmr", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-hmr-swap-");
+    const server = await createViteTestServer(tmpDir, servers);
+    const coreMod = (await server.ssrLoadModule("polyph")) as typeof CoreModule;
+    const hmrMod = (await server.ssrLoadModule("virtual:polyph-hmr")) as {
+      registerComponent: (
+        moduleId: string,
+        exportName: string,
+        impl: ReturnType<typeof coreMod.component>,
+      ) => ReturnType<typeof coreMod.component>;
+    };
+
+    const V1 = coreMod.component("Greeting", {
+      view: () => {
+        const el = document.createElement("span");
+        el.textContent = "Hello v1";
+        return el as unknown as never;
+      },
+    });
+    const V2 = coreMod.component("Greeting", {
+      view: () => {
+        const el = document.createElement("span");
+        el.textContent = "Hello v2";
+        return el as unknown as never;
+      },
+    });
+
+    const Greeting = hmrMod.registerComponent("/Greeting.polyph.tsx", "Greeting", V1);
+    const app = coreMod.mount(() => Greeting({}) as never, { verify: true });
+    expect(app.container.textContent).toBe("Hello v1");
+
+    const GreetingReloaded = hmrMod.registerComponent(
+      "/Greeting.polyph.tsx",
+      "Greeting",
+      V2,
+    );
+    await app.flush();
+
+    expect(GreetingReloaded).toBe(Greeting);
+    expect(app.container.textContent).toBe("Hello v2");
+    app.unmount();
+  });
+
+  it("does not re-run HMR wrapper memo when component props update", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-hmr-props-");
+    const server = await createViteTestServer(tmpDir, servers);
+    const coreMod = (await server.ssrLoadModule("polyph")) as typeof CoreModule;
+    const hmrMod = (await server.ssrLoadModule("virtual:polyph-hmr")) as {
+      registerComponent: (
+        moduleId: string,
+        exportName: string,
+        impl: ReturnType<typeof coreMod.component>,
+      ) => ReturnType<typeof coreMod.component>;
+    };
+
+    const LabelStore = coreMod.store("LabelStore", {
+      initial: "ready",
+      ctx: { label: "first" },
+      states: {
+        ready: {
+          on: {
+            set: {
+              assign: (_, env) => ({ label: String(env.event ?? "") }),
+            },
+          },
+        },
+      },
+    });
+
+    let viewRuns = 0;
+    const Item = coreMod.component("Item", {
+      props: { label: coreMod.t.string() },
+      view: () => {
+        viewRuns += 1;
+        const el = document.createElement("span");
+        el.textContent = "item";
+        return el as unknown as never;
+      },
+    });
+
+    const HmrItem = hmrMod.registerComponent("/Item.polyph.tsx", "Item", Item);
+    const Parent = coreMod.component("Parent", {
+      uses: { labels: LabelStore },
+      view: ({ stores }) =>
+        HmrItem({
+          get label() {
+            return stores.labels.ctx.label;
+          },
+        }) as never,
+    });
+
+    const app = coreMod.mount(() => Parent({}) as never, {
+      stores: [LabelStore],
+      verify: true,
+    });
+
+    expect(viewRuns).toBe(1);
+
+    LabelStore.send("set", "second");
+    await app.flush();
+
+    expect(viewRuns).toBe(1);
+    app.unmount();
+  });
+
   async function createTempDir(
     registry: string[],
     prefix: string,

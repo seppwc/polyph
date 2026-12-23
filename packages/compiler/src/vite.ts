@@ -148,11 +148,81 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
   });
 }
 
+const VIRTUAL_HMR_ID = "virtual:polyph-hmr";
+const RESOLVED_VIRTUAL_HMR_ID = "\0virtual:polyph-hmr";
+
+const HMR_RUNTIME_CODE = `import { createMemo, createSignal, untrack } from "solid-js";
+
+const registry = new Map();
+
+export function registerComponent(moduleId, exportName, impl) {
+  const key = moduleId + "::" + exportName;
+  let entry = registry.get(key);
+  if (!entry) {
+    const [getImpl, setImpl] = createSignal(impl);
+    const wrapper = (props) =>
+      createMemo(() => {
+        const implFn = getImpl();
+        return untrack(() => implFn(props));
+      });
+    Object.defineProperty(wrapper, "displayName", {
+      value: impl.displayName || exportName,
+      configurable: true,
+    });
+    if ("examples" in impl) {
+      wrapper.examples = impl.examples;
+    }
+    entry = { wrapper, setImpl };
+    registry.set(key, entry);
+  } else {
+    if ("examples" in impl) {
+      entry.wrapper.examples = impl.examples;
+    }
+    entry.setImpl(() => impl);
+  }
+  return entry.wrapper;
+}
+`;
+
+function wrapComponentsForHmr(code: string, filePath: string): string {
+  const exportedNames: string[] = [];
+  const rewritten = code.replace(
+    /^export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*(component\s*\()/gm,
+    (_match, name: string, callPrefix: string) => {
+      exportedNames.push(name);
+      return `const __polyph_hmr_raw_${name} = ${callPrefix}`;
+    },
+  );
+
+  if (exportedNames.length === 0) {
+    return code;
+  }
+
+  const moduleId = JSON.stringify(filePath);
+  const exportsBlock = exportedNames
+    .map(
+      (name) =>
+        `export const ${name} = import.meta.hot ? __polyph_hmr_reg(${moduleId}, ${JSON.stringify(name)}, __polyph_hmr_raw_${name}) : __polyph_hmr_raw_${name};`,
+    )
+    .join("\n");
+
+  return (
+    `${rewritten}\n` +
+    `import { registerComponent as __polyph_hmr_reg } from "${VIRTUAL_HMR_ID}";\n` +
+    `${exportsBlock}\n` +
+    `if (import.meta.hot) {\n` +
+    `  import.meta.hot.accept();\n` +
+    `}\n`
+  );
+}
+
 export function polyph(options: PolyphViteOptions = {}): Plugin {
   const include = options.include ?? isPolyphFile;
   const exclude = options.exclude ?? /\/node_modules\//;
   const analyzer = createAnalyzer();
   const staticByFile = new Map<string, StaticFileMetadata>();
+  let isDevServer = false;
+  let rootDir = process.cwd();
   let liveState: LiveIntrospectionPayload | null = null;
   let lastReportTimestamp: number | null = null;
 
@@ -175,6 +245,32 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
   return {
     name: "polyph",
     enforce: "pre",
+    configResolved(config) {
+      isDevServer = config.command === "serve";
+      rootDir = config.root;
+    },
+    async resolveId(id, importer) {
+      if (id === VIRTUAL_HMR_ID) {
+        return RESOLVED_VIRTUAL_HMR_ID;
+      }
+      if (importer === RESOLVED_VIRTUAL_HMR_ID && id === "solid-js") {
+        const polyphEntry = await this.resolve(
+          "polyph",
+          path.join(rootDir, "index.html"),
+          { skipSelf: true },
+        );
+        if (polyphEntry) {
+          return this.resolve("solid-js", polyphEntry.id, { skipSelf: true });
+        }
+      }
+      return null;
+    },
+    load(id) {
+      if (id === RESOLVED_VIRTUAL_HMR_ID) {
+        return HMR_RUNTIME_CODE;
+      }
+      return null;
+    },
     configureServer(server) {
       scanProjectSourceFiles(server.config.root, staticByFile);
 
@@ -262,7 +358,7 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
       ];
       return tags;
     },
-    async transform(code, id) {
+    async transform(code, id, transformOptions) {
       const [filePath] = id.split("?");
       if (!filePath) return null;
       if (matchesFilter(exclude, filePath)) return null;
@@ -292,8 +388,13 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
           }
         }
 
+        const outputCode =
+          isDevServer && !transformOptions?.ssr
+            ? wrapComponentsForHmr(result.code, filePath)
+            : result.code;
+
         return {
-          code: result.code,
+          code: outputCode,
           map: result.map ?? undefined,
         };
       } catch (err) {

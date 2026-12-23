@@ -301,4 +301,46 @@ export const Bad = component("Bad", {
     expect(formatted).toContain("fix:");
     expect(formatted).toContain('on("go")');
   });
+
+  it("flags React JSX attribute habits (dangerouslySetInnerHTML, className, htmlFor, onChange, camelCase SVG)", () => {
+    const code = `import { component } from "polyph";
+export const ReactAttrs = component("ReactAttrs", {
+  initial: "idle",
+  states: { idle: { on: { update: {}, toggle: {} } } },
+  view: ({ send, on }) => (
+    <form className="box">
+      <label htmlFor="name">Name</label>
+      <input id="name" type="text" onChange={(e) => send("update", e.currentTarget.value)} />
+      <input type="checkbox" onChange={on("toggle")} />
+      <div dangerouslySetInnerHTML={{ __html: "<p>hi</p>" }} />
+      <svg viewBox="0 0 10 10">
+        <path fillRule="evenodd" d="M0 0h10v10H0z" />
+      </svg>
+    </form>
+  ),
+});
+`;
+    const { diagnostics } = checkCode(code, "/virtual/ReactAttrs.polyph.tsx");
+    expect(diagnostics.map((d) => d.code)).toEqual([
+      "POLYPH560",
+      "POLYPH560",
+      "POLYPH560",
+      "POLYPH560",
+      "POLYPH560",
+    ]);
+    expect(diagnostics.map((d) => d.severity)).toEqual([
+      "warning",
+      "warning",
+      "warning",
+      "error",
+      "warning",
+    ]);
+    expect(diagnostics.map((d) => d.fix?.replacement)).toEqual([
+      "class",
+      "for",
+      "onInput",
+      "innerHTML",
+      "fill-rule",
+    ]);
+  });
 });

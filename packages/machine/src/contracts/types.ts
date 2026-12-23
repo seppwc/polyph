@@ -9,12 +9,14 @@ export interface MachineEnv<
   EventPayload = any,
   ErrorValue = Error | undefined,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > {
   readonly props: Props;
   readonly event: EventPayload;
   readonly error: ErrorValue;
   readonly nav: MachineNav;
   readonly stores: Stores;
+  readonly queries: Queries;
 }
 
 export interface TransitionConfig<
@@ -24,15 +26,16 @@ export interface TransitionConfig<
   EventPayload = any,
   ErrorValue = Error | undefined,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > {
   readonly to?: StateName;
   readonly guard?: (
     ctx: Ctx,
-    env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
+    env: MachineEnv<Props, EventPayload, ErrorValue, Stores, Queries>,
   ) => boolean;
   readonly assign?: (
     ctx: Ctx,
-    env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
+    env: MachineEnv<Props, EventPayload, ErrorValue, Stores, Queries>,
   ) => Partial<Ctx> | void;
 }
 
@@ -42,10 +45,11 @@ export interface InvokeConfig<
   Props = Record<string, unknown>,
   Result = any,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > {
   readonly src: (
     ctx: Ctx,
-    env: MachineEnv<Props, undefined, undefined, Stores>,
+    env: MachineEnv<Props, undefined, undefined, Stores, Queries>,
   ) => Promise<Result> | Result;
   readonly onDone: TransitionConfig<
     Ctx,
@@ -53,7 +57,8 @@ export interface InvokeConfig<
     Props,
     Result,
     undefined,
-    Stores
+    Stores,
+    Queries
   >;
   readonly onError: TransitionConfig<
     Ctx,
@@ -61,7 +66,8 @@ export interface InvokeConfig<
     Props,
     undefined,
     Error,
-    Stores
+    Stores,
+    Queries
   >;
 }
 
@@ -70,23 +76,24 @@ export interface StateConfig<
   StateName extends string = string,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > {
   readonly enter?: (
     ctx: Ctx,
-    env: MachineEnv<Props, any, Error | undefined, Stores>,
+    env: MachineEnv<Props, any, Error | undefined, Stores, Queries>,
   ) => void;
   readonly exit?: (
     ctx: Ctx,
-    env: MachineEnv<Props, any, Error | undefined, Stores>,
+    env: MachineEnv<Props, any, Error | undefined, Stores, Queries>,
   ) => void;
   readonly on?: Record<
     string,
-    TransitionConfig<Ctx, StateName, Props, any, undefined, Stores>
+    TransitionConfig<Ctx, StateName, Props, any, undefined, Stores, Queries>
   >;
-  readonly invoke?: InvokeConfig<Ctx, StateName, Props, any, Stores>;
+  readonly invoke?: InvokeConfig<Ctx, StateName, Props, any, Stores, Queries>;
   readonly after?: Record<
     number,
-    TransitionConfig<Ctx, StateName, Props, undefined, undefined, Stores>
+    TransitionConfig<Ctx, StateName, Props, undefined, undefined, Stores, Queries>
   >;
 }
 
@@ -94,10 +101,11 @@ export interface MachineDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Props, Stores>
-  > = Record<string, StateConfig<Ctx, string, any, any>>,
+    StateConfig<Ctx, string, Props, Stores, Queries>
+  > = Record<string, StateConfig<Ctx, string, any, any, any>>,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > {
   readonly initial: keyof States & string;
   readonly ctx: Ctx | ((props: Props) => Ctx);
@@ -107,10 +115,12 @@ export interface MachineDefinition<
 export interface MachineOptions<
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > {
   readonly props?: Props;
   readonly nav?: MachineNav;
   readonly stores?: Stores;
+  readonly queries?: Queries;
   readonly onTrace?: (event: TraceEvent<any, any>) => void;
   readonly maxTraceLength?: number;
   readonly clock?: () => number;

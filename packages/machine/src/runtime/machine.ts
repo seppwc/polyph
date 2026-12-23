@@ -20,16 +20,27 @@ const DEFAULT_NAV: MachineNav = {
 
 export class StateMachineRuntime<
   Ctx extends Record<string, unknown>,
-  States extends Record<string, StateConfig<Ctx, string, Props, Stores>>,
+  States extends Record<
+    string,
+    StateConfig<Ctx, string, Props, Stores, Queries>
+  >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 > implements
     MachineInstance<Ctx, keyof States & string, ExtractEvents<States>>
 {
-  private readonly def: MachineDefinition<Ctx, States, Props, Stores>;
+  private readonly def: MachineDefinition<
+    Ctx,
+    States,
+    Props,
+    Stores,
+    Queries
+  >;
   private readonly props: Props;
   private readonly nav: MachineNav;
   private readonly stores: Stores;
+  private readonly queries: Queries;
   private readonly timers = new TimerRegistry();
   private readonly traceLog: TraceLog<Ctx, keyof States & string>;
   private readonly onHandlers = new Map<string, (payload?: unknown) => void>();
@@ -42,14 +53,15 @@ export class StateMachineRuntime<
   private stopped = false;
 
   constructor(
-    def: MachineDefinition<Ctx, States, Props, Stores>,
-    options: MachineOptions<Props, Stores> = {},
+    def: MachineDefinition<Ctx, States, Props, Stores, Queries>,
+    options: MachineOptions<Props, Stores, Queries> = {},
   ) {
     validateDefinition(def);
     this.def = def;
     this.props = (options.props ?? {}) as Props;
     this.nav = options.nav ?? DEFAULT_NAV;
     this.stores = (options.stores ?? {}) as Stores;
+    this.queries = (options.queries ?? {}) as Queries;
     this.traceLog = new TraceLog<Ctx, keyof States & string>({
       maxLength: options.maxTraceLength,
       clock: options.clock,
@@ -157,13 +169,14 @@ export class StateMachineRuntime<
   private createEnv<EventPayload, ErrorValue>(
     event: EventPayload,
     error: ErrorValue,
-  ): MachineEnv<Props, EventPayload, ErrorValue, Stores> {
+  ): MachineEnv<Props, EventPayload, ErrorValue, Stores, Queries> {
     return {
       props: this.props,
       event,
       error,
       nav: this.nav,
       stores: this.stores,
+      queries: this.queries,
     };
   }
 
@@ -176,7 +189,7 @@ export class StateMachineRuntime<
 
   private enterState(
     stateName: keyof States & string,
-    env: MachineEnv<Props, any, any, Stores>,
+    env: MachineEnv<Props, any, any, Stores, Queries>,
   ): void {
     if (this.stopped) return;
     const stateDef = this.def.states[stateName];
@@ -249,10 +262,11 @@ export class StateMachineRuntime<
       Props,
       any,
       any,
-      Stores
+      Stores,
+      Queries
     >,
     payload: unknown,
-    env: MachineEnv<Props, any, any, Stores>,
+    env: MachineEnv<Props, any, any, Stores, Queries>,
   ): boolean {
     if (transition.guard && !transition.guard(this.currentCtx, env)) {
       this.traceLog.recordBlocked(this.currentState, eventName, payload);
@@ -295,12 +309,16 @@ export class StateMachineRuntime<
 
 export function machine<
   Ctx extends Record<string, unknown>,
-  States extends Record<string, StateConfig<Ctx, string, Props, Stores>>,
+  States extends Record<
+    string,
+    StateConfig<Ctx, string, Props, Stores, Queries>
+  >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Queries = Record<string, any>,
 >(
-  def: MachineDefinition<Ctx, States, Props, Stores>,
-  options: MachineOptions<Props, Stores> = {},
+  def: MachineDefinition<Ctx, States, Props, Stores, Queries>,
+  options: MachineOptions<Props, Stores, Queries> = {},
 ): MachineInstance<Ctx, keyof States & string, ExtractEvents<States>> {
   return new StateMachineRuntime(def, options);
 }

@@ -1,7 +1,7 @@
 import { mount } from "polyph";
-import "./styles";
-import { App } from "./components/App.polyph";
-import { SessionStore } from "./stores/session";
+import "./app/styles";
+import { App } from "./app/App.polyph";
+import { SessionStore } from "./shared/stores/session";
 
 const target = document.getElementById("app");
 if (!target) {
