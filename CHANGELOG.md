@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.1.3 (2026-12-23)
+
+### Features
+
+- feat(router,compiler): pass redirect helper into route guard context (`c5d93bc`)
+
+### Documentation
+
+- docs(router): remove obsolete nav.go() reference (`c0439ca`)
+
+### Maintenance
+
+- chore(lint): resolve eslint warnings in core, cli, and eslint-config (`ef723da`)
+
 ## v0.1.2 (2026-12-23)
 
 ### Features
