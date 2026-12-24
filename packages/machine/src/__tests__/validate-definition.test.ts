@@ -10,7 +10,7 @@ describe("validateDefinition", () => {
         states: {
           loading: {
             invoke: {
-              src: async () => "ok",
+              run: async () => "ok",
               onDone: { to: "loading" },
             } as never,
           },
@@ -47,7 +47,7 @@ describe("validateDefinition", () => {
         states: {
           loading: {
             invoke: {
-              src: async () => "ok",
+              run: async () => "ok",
               onDone: { to: "ghost" },
               onError: { to: "loading" },
             },
@@ -64,7 +64,7 @@ describe("validateDefinition", () => {
         states: {
           loading: {
             invoke: {
-              src: async () => "ok",
+              run: async () => "ok",
               onDone: { to: "loading" },
               onError: { to: "ghost" },
             },
@@ -101,21 +101,21 @@ describe("validateDefinition", () => {
       pattern: /Invalid after delay "abc"/,
     },
     {
-      label: "non-function invoke.src",
+      label: "non-function invoke.run",
       def: {
         initial: "loading",
         ctx: {},
         states: {
           loading: {
             invoke: {
-              src: "not-a-fn",
+              run: "not-a-fn",
               onDone: { to: "loading" },
               onError: { to: "loading" },
             },
           },
         },
       } as never,
-      pattern: /invoke\.src" must be a function/,
+      pattern: /invoke\.run" must be a function/,
     },
     {
       label: "missing invoke.onDone",
@@ -125,7 +125,7 @@ describe("validateDefinition", () => {
         states: {
           loading: {
             invoke: {
-              src: async () => "ok",
+              run: async () => "ok",
               onError: { to: "loading" },
             },
           },

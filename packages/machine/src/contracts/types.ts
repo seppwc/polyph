@@ -46,7 +46,7 @@ export interface InvokeConfig<
   Stores = Record<string, any>,
   Queries = Record<string, any>,
 > {
-  readonly src: (
+  readonly run: (
     ctx: Ctx,
     env: MachineEnv<Props, undefined, undefined, Stores, Queries>,
   ) => Promise<Result> | Result;

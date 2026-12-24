@@ -180,7 +180,7 @@ export const HabitListPage = component("HabitListPage", {
     },
     creating: {
       invoke: {
-        src: (ctx) =>
+        run: (ctx) =>
           createHabit.run({
             name: ctx.newName.trim(),
             cadence: ctx.newCadence,
@@ -197,7 +197,7 @@ export const HabitListPage = component("HabitListPage", {
     },
     toggling: {
       invoke: {
-        src: (ctx, env) => {
+        run: (ctx, env) => {
           const item = ctx.pendingHabit!;
           return toggleHabitCheckIn.run({
             id: item.id,
@@ -221,7 +221,7 @@ export const HabitListPage = component("HabitListPage", {
     },
     deleting: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           deleteHabit.run({
             id: ctx.pendingDeleteId!,
             cadence: env.props.search.cadence,

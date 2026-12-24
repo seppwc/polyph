@@ -40,7 +40,7 @@ export const LoginPage = component("LoginPage", {
     },
     submitting: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           env.queries.login({
             email: ctx.email.trim(),
             password: ctx.password,

@@ -13,7 +13,7 @@
     "why": "view must be pure and run-once; move side effects into machine invoke or enter.",
     "fix": {
       "description": "Move the side effect into a machine invoke or enter callback.",
-      "replacement": "invoke: { src: async () => { ... }, onDone: ..., onError: ... }",
+      "replacement": "invoke: { run: async () => { ... }, onDone: ..., onError: ... }",
       "target": "setTimeout(() => {}, 100)"
     },
     "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
@@ -31,8 +31,8 @@
     "message": "API endpoint \".run()\" cannot be called outside machine \"invoke\".",
     "why": "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
     "fix": {
-      "description": "Move the API call into a state's invoke: { src, onDone, onError } block.",
-      "replacement": "invoke: { src: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
+      "description": "Move the API call into a state's invoke: { run, onDone, onError } block.",
+      "replacement": "invoke: { run: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
       "target": "saveTodo.run({ title: ctx.title })"
     },
     "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"

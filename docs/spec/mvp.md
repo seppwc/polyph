@@ -93,7 +93,7 @@ Every stateful component and store uses a declarative statechart with plain, ser
       enter: (ctx, env) => { /* optional entry action */ },
       exit: (ctx, env) => { /* optional exit action */ },
       invoke: {
-        src: (ctx, env) => api.save.run(ctx),
+        run: (ctx, env) => api.save.run(ctx),
         onDone: {
           to: "idle",
           assign: (ctx, env) => ({ count: env.event.count }),
@@ -116,9 +116,9 @@ Every stateful component and store uses a declarative statechart with plain, ser
 ### Rules
 
 - **Object-only transitions.** Every transition is an object `{ to?, guard?, assign? }`.
-- **Unified callback signature.** `guard`, `assign`, `enter`, `exit`, and `invoke.src` all receive `(ctx, env)`.
+- **Unified callback signature.** `guard`, `assign`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
 - **`env` shape:** `{ props, event, error, stores, queries }`.
-  - In `onDone`, `env.event` holds the resolved value from `invoke.src`.
+  - In `onDone`, `env.event` holds the resolved value from `invoke.run`.
   - In `onError`, `env.error` holds the thrown error.
 - **Required `onError`.** Every `invoke` block MUST define `onError` (`POLYPH410`).
 - **Immutability.** `assign` returns a partial `ctx` object merged with structural sharing. Direct mutation of `ctx` outside `assign` is forbidden (`POLYPH404`).
@@ -218,7 +218,7 @@ export const createTodo = query.write({
 - `query(readEndpoint, args)` is called in `view` and returns `{ status: "loading" | "error" | "ready", data, error, retry }`.
 - Passing a `write` endpoint to `query()` fails at compile time (`POLYPH511`) and runtime.
 - Consumers MUST use exhaustive `.match({ loading, error, ready })` (`POLYPH510`, `POLYPH540`).
-- `write` endpoints run inside `machine` `invoke.src` via `endpoint.run(args)`.
+- `write` endpoints run inside `machine` `invoke.run` via `endpoint.run(args)`.
 - `invalidates` refreshes matching cached `read` queries when a `write` succeeds.
 - `optimistic: { query, args, apply }` updates the cache immediately and rolls back automatically if `invoke` enters `onError`.
 
@@ -568,7 +568,7 @@ export const EditTodoForm = component("EditTodoForm", {
     },
     saving: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           updateTodo.run({ id: env.props.todo.id, title: ctx.title }),
         onDone: {
           to: "saved",
@@ -649,7 +649,7 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
     },
     deleting: {
       invoke: {
-        src: (_, env) => deleteTodo.run({ id: env.props.id }),
+        run: (_, env) => deleteTodo.run({ id: env.props.id }),
         onDone: { to: "idle", assign: () => ({ error: null }) },
         onError: {
           to: "idle",
@@ -711,7 +711,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
     },
     submitting: {
       invoke: {
-        src: (ctx) => submitProfile.run({ name: ctx.name, role: ctx.role }),
+        run: (ctx) => submitProfile.run({ name: ctx.name, role: ctx.role }),
         onDone: { to: "done" },
         onError: {
           to: "step2",

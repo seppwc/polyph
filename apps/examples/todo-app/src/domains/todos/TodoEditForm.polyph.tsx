@@ -53,7 +53,7 @@ export const TodoEditForm = component("TodoEditForm", {
     },
     saving: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           env.queries.update({
             id: env.props.todo.id,
             title: ctx.title.trim(),

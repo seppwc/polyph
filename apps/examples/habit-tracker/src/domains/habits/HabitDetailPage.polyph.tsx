@@ -15,7 +15,7 @@ export const HabitDetailPage = component("HabitDetailPage", {
   states: {
     loading: {
       invoke: {
-        src: (_, env) => env.queries.habit({ id: env.props.id }),
+        run: (_, env) => env.queries.habit({ id: env.props.id }),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

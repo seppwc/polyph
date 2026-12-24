@@ -588,7 +588,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         },
         saving: {
           invoke: {
-            src: (_, env) =>
+            run: (_, env) =>
               updateTodo.run({ id: env.props.todo.id, title: "Updated" }),
             onDone: {
               to: "saved",
@@ -652,7 +652,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       states: {
         loading: {
           invoke: {
-            src: (_, env) => env.queries.item({ id: env.props.id }),
+            run: (_, env) => env.queries.item({ id: env.props.id }),
             onDone: { to: "ready" },
             onError: { to: "error" },
           },
@@ -732,7 +732,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         },
         toggling: {
           invoke: {
-            src: (ctx) => {
+            run: (ctx) => {
               const item = ctx.pending!;
               return toggleItem.run({ id: item.id, done: !item.done });
             },
@@ -901,7 +901,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
           },
           toggling: {
             invoke: {
-              src: (ctx) =>
+              run: (ctx) =>
                 toggleHabitCheckIn.run({
                   id: ctx.pending!.id,
                   completedToday: !ctx.pending!.completedToday,

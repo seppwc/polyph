@@ -5,7 +5,7 @@ export const InvalidInvoke = component("InvalidInvoke", {
   states: {
     loading: {
       invoke: {
-        src: async () => 1,
+        run: async () => 1,
         onDone: { to: "ready" },
       },
     },

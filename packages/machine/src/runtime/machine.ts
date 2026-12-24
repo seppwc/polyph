@@ -230,7 +230,7 @@ export class StateMachineRuntime<
       let resultPromise: Promise<unknown>;
       try {
         resultPromise = Promise.resolve(
-          invokeConfig.src(this.currentCtx, invokeEnv),
+          invokeConfig.run(this.currentCtx, invokeEnv),
         );
       } catch (err) {
         resultPromise = Promise.reject(err);

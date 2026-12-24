@@ -49,7 +49,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
     },
     submitting: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           env.queries.submit({
             name: ctx.name.trim(),
             role: ctx.role.trim(),

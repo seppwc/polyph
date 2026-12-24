@@ -44,7 +44,7 @@ Every transition is an object `{ to?, guard?, assign? }`.
 
 ## Unified `(ctx, env)` Signature
 
-`guard`, `assign`, `enter`, `exit`, and `invoke.src` all receive `(ctx, env)`.
+`guard`, `assign`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
 
 `env` has five fields: `{ props, event, error, stores, queries }`.
 
@@ -84,7 +84,7 @@ const form = machine({
     },
     saving: {
       invoke: {
-        src: (ctx) => saveItem.run({ title: ctx.title }),
+        run: (ctx) => saveItem.run({ title: ctx.title }),
         onDone: {
           to: "saved",
         },

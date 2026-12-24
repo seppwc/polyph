@@ -48,7 +48,7 @@ export const HabitEditForm = component("HabitEditForm", {
     },
     saving: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           env.queries.update({
             id: env.props.habit.id,
             name: ctx.name.trim(),

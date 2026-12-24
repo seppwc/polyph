@@ -2,7 +2,7 @@ import * as ts from "typescript";
 import { isApiEndpointNode, isUnresolvedType } from "../ast/api-query-types";
 import {
   isInsideQueryEndpointRun,
-  isInsideInvokeSrc,
+  isInsideInvokeRun,
   isInsideMachineDefinition,
   isInsideViewBodyWithoutHandler,
   isInsideViewCallback,
@@ -40,7 +40,7 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
     const callee = node.expression;
 
     if (ts.isPropertyAccessExpression(callee) && callee.name.text === "run") {
-      if (!isInsideInvokeSrc(node) && !isInsideQueryEndpointRun(node)) {
+      if (!isInsideInvokeRun(node) && !isInsideQueryEndpointRun(node)) {
         const target = callee.expression;
         const isApi = isApiEndpointNode(
           target,
@@ -61,9 +61,9 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
             why: "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
             fix: {
               description:
-                "Move the API call into a state's invoke: { src, onDone, onError } block.",
+                "Move the API call into a state's invoke: { run, onDone, onError } block.",
               replacement:
-                "invoke: { src: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
+                "invoke: { run: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
               target: node.getText(ctx.sourceFile),
             },
           });
@@ -130,13 +130,13 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
           severity: "error",
           message: `Side effect "${callee.getText(ctx.sourceFile)}()" is forbidden inside view.`,
           why: "view must be pure and run-once; move side effects into machine invoke or enter.",
-          fix: {
-            description:
-              "Move the side effect into a machine invoke or enter callback.",
-            replacement:
-              "invoke: { src: async () => { ... }, onDone: ..., onError: ... }",
-            target: node.getText(ctx.sourceFile),
-          },
+            fix: {
+              description:
+                "Move the side effect into a machine invoke or enter callback.",
+              replacement:
+                "invoke: { run: async () => { ... }, onDone: ..., onError: ... }",
+              target: node.getText(ctx.sourceFile),
+            },
         });
       }
     }
@@ -239,7 +239,7 @@ export const invokeOnErrorRule: DiagnosticRule = {
     if (
       propName === "invoke" &&
       ts.isObjectLiteralExpression(node.initializer) &&
-      (hasObjectProperty(node.initializer, "src") ||
+      (hasObjectProperty(node.initializer, "run") ||
         hasObjectProperty(node.initializer, "onDone")) &&
       !hasObjectProperty(node.initializer, "onError")
     ) {

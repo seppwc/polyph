@@ -63,9 +63,9 @@ export function validateDefinition<
       if (!isPlainObject(stateDef.invoke)) {
         throw new Error(`State "${stateName}.invoke" must be a plain object`);
       }
-      if (typeof stateDef.invoke.src !== "function") {
+      if (typeof stateDef.invoke.run !== "function") {
         throw new Error(
-          `State "${stateName}.invoke.src" must be a function`,
+          `State "${stateName}.invoke.run" must be a function`,
         );
       }
       if (!stateDef.invoke.onError) {

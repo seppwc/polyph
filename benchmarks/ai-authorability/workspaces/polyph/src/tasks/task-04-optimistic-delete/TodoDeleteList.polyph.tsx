@@ -15,7 +15,7 @@ export const TodoDeleteList = component("TodoDeleteList", {
   states: {
     loading: {
       invoke: {
-        src: (_, env) => env.queries.todos({}),
+        run: (_, env) => env.queries.todos({}),
         onDone: { to: "idle" },
         onError: { to: "error" },
       },
@@ -51,7 +51,7 @@ export const TodoDeleteList = component("TodoDeleteList", {
     },
     deleting: {
       invoke: {
-        src: (ctx, env) => env.queries.remove({ id: ctx.pendingDeleteId! }),
+        run: (ctx, env) => env.queries.remove({ id: ctx.pendingDeleteId! }),
         onDone: {
           to: "idle",
           assign: () => ({ pendingDeleteId: null, error: null }),

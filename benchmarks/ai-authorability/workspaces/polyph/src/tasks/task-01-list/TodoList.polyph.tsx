@@ -10,7 +10,7 @@ export const TodoList = component("TodoList", {
   states: {
     loading: {
       invoke: {
-        src: (_, env) => env.queries.todos({}),
+        run: (_, env) => env.queries.todos({}),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

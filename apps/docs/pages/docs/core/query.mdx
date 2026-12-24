@@ -62,7 +62,7 @@ export const TodoDetailPage = component("TodoDetailPage", {
   states: {
     loading: {
       invoke: {
-        src: (_, env) => env.queries.todo({ id: env.props.id }),
+        run: (_, env) => env.queries.todo({ id: env.props.id }),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },
@@ -74,7 +74,7 @@ export const TodoDetailPage = component("TodoDetailPage", {
     },
     toggling: {
       invoke: {
-        src: (_, env) => env.queries.toggle({ id: env.props.id }),
+        run: (_, env) => env.queries.toggle({ id: env.props.id }),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

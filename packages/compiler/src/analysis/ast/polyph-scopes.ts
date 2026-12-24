@@ -84,12 +84,12 @@ export function isInsideViewBodyWithoutHandler(node: ts.Node): boolean {
   return false;
 }
 
-export function isInsideInvokeSrc(node: ts.Node): boolean {
+export function isInsideInvokeRun(node: ts.Node): boolean {
   let current: ts.Node | undefined = node.parent;
   while (current) {
     if (
       (ts.isPropertyAssignment(current) || ts.isMethodDeclaration(current)) &&
-      getPropertyNameText(current.name) === "src"
+      getPropertyNameText(current.name) === "run"
     ) {
       const invokeObj = current.parent;
       if (
@@ -115,7 +115,7 @@ export function isInsideEnterOrInvokeCallback(node: ts.Node): boolean {
         return true;
       }
       if (
-        (propName === "src" || propName === "onDone" || propName === "onError") &&
+        (propName === "run" || propName === "onDone" || propName === "onError") &&
         ts.isObjectLiteralExpression(current.parent) &&
         ts.isPropertyAssignment(current.parent.parent) &&
         getPropertyNameText(current.parent.parent.name) === "invoke" &&

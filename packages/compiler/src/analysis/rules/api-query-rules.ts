@@ -61,12 +61,12 @@ export const queryWriteEndpointRule: DiagnosticRule = {
           code: "POLYPH511",
           severity: "error",
           message: "Cannot pass a query.write endpoint to query().",
-          why: "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.src.",
+          why: "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.run.",
           fix: {
             description:
-              "Use a query.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
+              "Use a query.read endpoint in query(), or call writeEndpoint.run(...) in invoke.run.",
             replacement:
-              "invoke: { src: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
+              "invoke: { run: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
             target: firstArg.getText(ctx.sourceFile),
           },
         });

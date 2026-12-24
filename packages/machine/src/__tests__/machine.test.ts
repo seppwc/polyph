@@ -316,7 +316,7 @@ describe("@polyph/machine", () => {
         },
         saving: {
           invoke: {
-            src: (ctx) => saveSpy(ctx.title),
+            run: (ctx) => saveSpy(ctx.title),
             onDone: {
               to: "saved",
               assign: (_, env) => ({ savedId: env.event.id }),
@@ -339,14 +339,14 @@ describe("@polyph/machine", () => {
     expect(m.ctx.savedId).toBe("todo-1");
   });
 
-  it("transitions to onDone when invoke.src returns a synchronous value", async () => {
+  it("transitions to onDone when invoke.run returns a synchronous value", async () => {
     const m = machine({
       initial: "loading",
       ctx: { result: "" },
       states: {
         loading: {
           invoke: {
-            src: () => "sync-ok",
+            run: () => "sync-ok",
             onDone: {
               to: "done",
               assign: (_, env) => ({ result: env.event }),
@@ -368,19 +368,19 @@ describe("@polyph/machine", () => {
   it.each([
     {
       label: "rejects with an Error",
-      src: async () => {
+      run: async () => {
         throw new Error("Network failure");
       },
       expectedError: "Network failure",
     },
     {
       label: "throws a non-Error synchronously",
-      src: () => {
+      run: () => {
         throw "Sync boom";
       },
       expectedError: "Sync boom",
     },
-  ])("transitions to onError when invoke $label", async ({ src, expectedError }) => {
+  ])("transitions to onError when invoke $label", async ({ run, expectedError }) => {
     const m = machine({
       initial: "idle",
       ctx: { error: null as string | null },
@@ -388,7 +388,7 @@ describe("@polyph/machine", () => {
         idle: { on: { run: { to: "loading" } } },
         loading: {
           invoke: {
-            src,
+            run,
             onDone: { to: "idle" },
             onError: {
               to: "idle",
@@ -415,7 +415,7 @@ describe("@polyph/machine", () => {
         loading: {
           on: { cancel: { to: "cancelled" } },
           invoke: {
-            src: () =>
+            run: () =>
               new Promise<string>((resolve) => {
                 resolveFetch = resolve;
               }),
@@ -448,7 +448,7 @@ describe("@polyph/machine", () => {
         loading: {
           on: { cancel: { to: "cancelled" } },
           invoke: {
-            src: () =>
+            run: () =>
               new Promise<string>((_, reject) => {
                 rejectFetch = reject;
               }),
@@ -484,7 +484,7 @@ describe("@polyph/machine", () => {
         states: {
           loading: {
             invoke: {
-              src: () =>
+              run: () =>
                 new Promise<string>((resolve, reject) => {
                   resolveFetch = resolve;
                   rejectFetch = reject;
@@ -598,7 +598,7 @@ describe("@polyph/machine", () => {
           on: { bypass: { to: "final" } },
           after: { 50: { to: "timedOut" } },
           invoke: {
-            src: invokeSpy,
+            run: invokeSpy,
             onDone: { to: "timedOut" },
             onError: { to: "timedOut" },
           },

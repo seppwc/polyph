@@ -6,7 +6,7 @@ export const ValidInvoke = component("ValidInvoke", {
   states: {
     loading: {
       invoke: {
-        src: async () => 1,
+        run: async () => 1,
         onDone: { to: "ready" },
         onError: {
           to: "failed",

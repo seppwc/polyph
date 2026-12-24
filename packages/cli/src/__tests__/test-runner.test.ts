@@ -403,7 +403,7 @@ export const AsyncInvoke = component("AsyncInvoke", {
     },
     saving: {
       invoke: {
-        src: () => saveItem.run({ title: "test" }),
+        run: () => saveItem.run({ title: "test" }),
         onDone: {
           to: "done",
           assign: () => ({ saved: true }),

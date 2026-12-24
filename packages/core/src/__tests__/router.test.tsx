@@ -199,7 +199,7 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
         idle: { on: { signIn: { to: "signingIn" } } },
         signingIn: {
           invoke: {
-            src: async () => "ok",
+            run: async () => "ok",
             onDone: { to: "done" },
             onError: { to: "idle" },
           },

@@ -14,7 +14,7 @@ export const SearchableList = component("SearchableList", {
   states: {
     loading: {
       invoke: {
-        src: (ctx, env) => env.queries.items({ q: ctx.q, status: ctx.status }),
+        run: (ctx, env) => env.queries.items({ q: ctx.q, status: ctx.status }),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

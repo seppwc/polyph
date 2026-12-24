@@ -173,7 +173,7 @@ export const TodoListPage = component("TodoListPage", {
   states: {
     loading: {
       invoke: {
-        src: (_, env) =>
+        run: (_, env) =>
           env.queries.todos({
             filter: env.props.search.filter,
             q: env.props.search.q,
@@ -248,7 +248,7 @@ export const TodoListPage = component("TodoListPage", {
     },
     creating: {
       invoke: {
-        src: (ctx, env) => env.queries.create({ title: ctx.newTitle.trim() }),
+        run: (ctx, env) => env.queries.create({ title: ctx.newTitle.trim() }),
         onDone: {
           to: "idle",
           assign: () => ({ newTitle: "", error: null }),
@@ -261,7 +261,7 @@ export const TodoListPage = component("TodoListPage", {
     },
     toggling: {
       invoke: {
-        src: (ctx, env) => {
+        run: (ctx, env) => {
           const item = ctx.pendingTodo!;
           return env.queries.update({
             id: item.id,
@@ -284,7 +284,7 @@ export const TodoListPage = component("TodoListPage", {
     },
     deleting: {
       invoke: {
-        src: (ctx, env) =>
+        run: (ctx, env) =>
           env.queries.remove({
             id: ctx.pendingDeleteId!,
             filter: env.props.search.filter,

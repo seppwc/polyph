@@ -213,7 +213,7 @@ describe("optimistic updates", () => {
           },
           deleting: {
             invoke: {
-              src: (ctx: { id: string; error: string | null }) =>
+              run: (ctx: { id: string; error: string | null }) =>
                 deleteTodo.run({ id: ctx.id }),
               onDone: { to: "idle", assign: () => ({ error: null }) },
               onError: {

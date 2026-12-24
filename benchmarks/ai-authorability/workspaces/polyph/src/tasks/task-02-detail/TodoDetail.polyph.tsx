@@ -13,7 +13,7 @@ export const TodoDetail = component("TodoDetail", {
   states: {
     loading: {
       invoke: {
-        src: (_, env) => env.queries.todo({ id: env.props.id }),
+        run: (_, env) => env.queries.todo({ id: env.props.id }),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

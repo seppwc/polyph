@@ -17,7 +17,7 @@ export const ValidTodoForm = component("ValidTodoForm", {
     },
     saving: {
       invoke: {
-        src: (ctx) => saveTodo.run({ title: ctx.title }),
+        run: (ctx) => saveTodo.run({ title: ctx.title }),
         onDone: { to: "idle" },
         onError: {
           to: "idle",
