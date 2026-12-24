@@ -1,6 +1,6 @@
-import { component, defineApi, query, t } from "polyph";
+import { component, query, t } from "polyph";
 
-const writeItem = defineApi.write({
+const writeItem = query.write({
   args: t.object({}),
   returns: t.object({ ok: t.boolean() }),
   run: async () => ({ ok: true }),

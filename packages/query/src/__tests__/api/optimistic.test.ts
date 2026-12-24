@@ -3,7 +3,7 @@ import { machine } from "@polyph/machine";
 import { SchemaError, t } from "@polyph/schema";
 import {
   createQueryCache,
-  defineApi,
+  query,
   getDefaultQueryCache,
   setDefaultQueryCache,
 } from "../../index";
@@ -16,13 +16,13 @@ describe("optimistic updates", () => {
       { id: "1", title: "Keep me", done: false },
       { id: "2", title: "Delete me", done: false },
     ];
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => todosDb,
     });
     const d = deferred<{ deletedId: string }>();
-    const deleteTodo = defineApi.write({
+    const deleteTodo = query.write({
       args: t.object({ id: t.string() }),
       returns: t.object({ deletedId: t.string() }),
       invalidates: [listTodos],
@@ -58,7 +58,7 @@ describe("optimistic updates", () => {
 
   it("rolls back optimistic update when the write fails", async () => {
     const cache = createQueryCache();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => [
@@ -67,7 +67,7 @@ describe("optimistic updates", () => {
       ],
     });
     const d = deferred<{ deletedId: string }>();
-    const deleteTodo = defineApi.write({
+    const deleteTodo = query.write({
       args: t.object({ id: t.string() }),
       returns: t.object({ deletedId: t.string() }),
       optimistic: {
@@ -94,13 +94,13 @@ describe("optimistic updates", () => {
 
   it("supports static args in optimistic config", async () => {
     const cache = createQueryCache();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => [{ id: "1", title: "One", done: false }],
     });
     const d = deferred<boolean>();
-    const completeFirst = defineApi.write({
+    const completeFirst = query.write({
       args: t.object({}),
       returns: t.boolean(),
       optimistic: {
@@ -123,13 +123,13 @@ describe("optimistic updates", () => {
 
   it("skips optimistic update when target query is not in cache", async () => {
     const cache = createQueryCache();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => [],
     });
     const applySpy = vi.fn((items: Todo[]) => items);
-    const deleteTodo = defineApi.write({
+    const deleteTodo = query.write({
       args: t.object({ id: t.string() }),
       returns: t.boolean(),
       optimistic: {
@@ -152,12 +152,12 @@ describe("optimistic updates", () => {
 
   it("throws SchemaError and rolls back optimistic update when write.run() returns invalid data", async () => {
     const cache = createQueryCache();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => [{ id: "1", title: "Original", done: false }],
     });
-    const badWrite = defineApi.write({
+    const badWrite = query.write({
       args: t.object({}),
       returns: t.object({ ok: t.boolean() }),
       optimistic: {
@@ -182,7 +182,7 @@ describe("optimistic updates", () => {
     setDefaultQueryCache(cache);
 
     try {
-      const listTodos = defineApi.read({
+      const listTodos = query.read({
         args: t.object({}),
         returns: t.array(TodoSchema),
         run: async () => [
@@ -191,7 +191,7 @@ describe("optimistic updates", () => {
         ],
       });
       const d = deferred<{ deletedId: string }>();
-      const deleteTodo = defineApi.write({
+      const deleteTodo = query.write({
         args: t.object({ id: t.string() }),
         returns: t.object({ deletedId: t.string() }),
         invalidates: [listTodos],

@@ -22,14 +22,14 @@ describe("@polyph/compiler single-file diagnostics and compilation", () => {
 
   it("produces 0 diagnostics and compiles a valid *.polyph.tsx component with v3 source map", async () => {
     const code = `
-import { component, defineApi, Each, query, t } from "polyph";
+import { component, Each, query, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
   title: t.string(),
 });
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({}),
   returns: t.array(Todo),
   run: async () => {

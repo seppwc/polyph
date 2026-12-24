@@ -3,7 +3,7 @@ import {
   isQueryResultExpression,
   isWriteEndpointNode,
 } from "../ast/api-query-types";
-import { isInsideDefineApiRun } from "../ast/polyph-scopes";
+import { isInsideQueryEndpointRun } from "../ast/polyph-scopes";
 import { hasObjectProperty } from "../ast/ts-ast";
 import type { DiagnosticRule } from "./types";
 
@@ -20,17 +20,17 @@ export const rawFetchRule: DiagnosticRule = {
           callee.expression.text === "window") &&
         callee.name.text === "fetch");
 
-    if (isRawFetch && !isInsideDefineApiRun(node)) {
+    if (isRawFetch && !isInsideQueryEndpointRun(node)) {
       ctx.report(node, {
         code: "POLYPH405",
         severity: "error",
-        message: 'Raw "fetch" is only allowed inside defineApi run.',
-        why: "Network requests must live in defineApi.read or defineApi.write so caching, invalidation, and mocking work deterministically.",
+        message: 'Raw "fetch" is only allowed inside query.read or query.write run.',
+        why: "Network requests must live in query.read or query.write so caching, invalidation, and mocking work deterministically.",
         fix: {
           description:
-            "Move fetch into defineApi.read({ run }) or defineApi.write({ run }).",
+            "Move fetch into query.read({ run }) or query.write({ run }).",
           replacement:
-            "defineApi.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
+            "query.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
           target: node.getText(ctx.sourceFile),
         },
       });
@@ -60,11 +60,11 @@ export const queryWriteEndpointRule: DiagnosticRule = {
         ctx.report(firstArg, {
           code: "POLYPH511",
           severity: "error",
-          message: "Cannot pass a defineApi.write endpoint to query().",
-          why: "query() only accepts defineApi.read endpoints; write endpoints must run inside machine invoke.src.",
+          message: "Cannot pass a query.write endpoint to query().",
+          why: "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.src.",
           fix: {
             description:
-              "Use a defineApi.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
+              "Use a query.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
             replacement:
               "invoke: { src: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
             target: firstArg.getText(ctx.sourceFile),

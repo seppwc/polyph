@@ -1,4 +1,4 @@
-import { defineApi, t } from "polyph";
+import { query, t } from "polyph";
 
 export const TodoSchema = t.object({
   id: t.string(),
@@ -14,7 +14,7 @@ export const SessionPayloadSchema = t.object({
   token: t.string(),
 });
 
-export const loginUser = defineApi.write({
+export const loginUser = query.write({
   args: t.object({
     email: t.string(),
     password: t.string(),
@@ -33,7 +33,7 @@ export const loginUser = defineApi.write({
   },
 });
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({
     filter: t.default(t.string(), "all"),
     q: t.default(t.string(), ""),
@@ -49,7 +49,7 @@ export const listTodos = defineApi.read({
   },
 });
 
-export const getTodo = defineApi.read({
+export const getTodo = query.read({
   args: t.object({
     id: t.string(),
   }),
@@ -63,7 +63,7 @@ export const getTodo = defineApi.read({
   },
 });
 
-export const createTodo = defineApi.write({
+export const createTodo = query.write({
   args: t.object({
     title: t.string(),
   }),
@@ -82,7 +82,7 @@ export const createTodo = defineApi.write({
   },
 });
 
-export const updateTodo = defineApi.write({
+export const updateTodo = query.write({
   args: t.object({
     id: t.string(),
     title: t.string(),
@@ -103,7 +103,7 @@ export const updateTodo = defineApi.write({
   },
 });
 
-export const deleteTodo = defineApi.write({
+export const deleteTodo = query.write({
   args: t.object({
     id: t.string(),
     filter: t.default(t.string(), "all"),

@@ -9,11 +9,11 @@
       "line": 5,
       "column": 5
     },
-    "message": "Raw \"fetch\" is only allowed inside defineApi run.",
-    "why": "Network requests must live in defineApi.read or defineApi.write so caching, invalidation, and mocking work deterministically.",
+    "message": "Raw \"fetch\" is only allowed inside query.read or query.write run.",
+    "why": "Network requests must live in query.read or query.write so caching, invalidation, and mocking work deterministically.",
     "fix": {
-      "description": "Move fetch into defineApi.read({ run }) or defineApi.write({ run }).",
-      "replacement": "defineApi.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
+      "description": "Move fetch into query.read({ run }) or query.write({ run }).",
+      "replacement": "query.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
       "target": "fetch(\"/api/items\")"
     },
     "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"

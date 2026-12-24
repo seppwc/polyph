@@ -38,7 +38,7 @@ export class PolyphDigestGenerator {
     for (const filePath of sourceFiles) {
       const code = await fsPort.readFile(filePath);
       if (
-        !code.includes("defineApi.") &&
+        !code.includes("query.") &&
         !code.includes("routes(") &&
         !code.includes("component(")
       ) {

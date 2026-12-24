@@ -1,7 +1,7 @@
 import * as ts from "typescript";
 import { isApiEndpointNode, isUnresolvedType } from "../ast/api-query-types";
 import {
-  isInsideDefineApiRun,
+  isInsideQueryEndpointRun,
   isInsideInvokeSrc,
   isInsideMachineDefinition,
   isInsideViewBodyWithoutHandler,
@@ -40,7 +40,7 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
     const callee = node.expression;
 
     if (ts.isPropertyAccessExpression(callee) && callee.name.text === "run") {
-      if (!isInsideInvokeSrc(node) && !isInsideDefineApiRun(node)) {
+      if (!isInsideInvokeSrc(node) && !isInsideQueryEndpointRun(node)) {
         const target = callee.expression;
         const isApi = isApiEndpointNode(
           target,

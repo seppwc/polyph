@@ -3,7 +3,7 @@ import { getPropertyNameText } from "./ts-ast";
 
 export const MACHINE_BUILDERS = new Set(["component", "machine", "store"]);
 
-export function isInsideDefineApiRun(node: ts.Node): boolean {
+export function isInsideQueryEndpointRun(node: ts.Node): boolean {
   let current: ts.Node | undefined = node.parent;
   while (current) {
     if (
@@ -16,7 +16,7 @@ export function isInsideDefineApiRun(node: ts.Node): boolean {
         if (
           ts.isPropertyAccessExpression(callee) &&
           ts.isIdentifier(callee.expression) &&
-          callee.expression.text === "defineApi" &&
+          callee.expression.text === "query" &&
           (callee.name.text === "read" || callee.name.text === "write")
         ) {
           return true;

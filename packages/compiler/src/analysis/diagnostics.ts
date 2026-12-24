@@ -66,14 +66,14 @@ function buildAnalysisIndex(sourceFile: ts.SourceFile): AnalysisIndex {
       if (
         ts.isPropertyAccessExpression(callee) &&
         ts.isIdentifier(callee.expression) &&
-        callee.expression.text === "defineApi" &&
+        callee.expression.text === "query" &&
         callee.name.text === "read"
       ) {
         localReadEndpoints.add(node.name.text);
       } else if (
         ts.isPropertyAccessExpression(callee) &&
         ts.isIdentifier(callee.expression) &&
-        callee.expression.text === "defineApi" &&
+        callee.expression.text === "query" &&
         callee.name.text === "write"
       ) {
         localWriteEndpoints.add(node.name.text);

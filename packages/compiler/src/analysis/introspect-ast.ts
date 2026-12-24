@@ -187,11 +187,11 @@ export function extractStaticMetadata(
         }
       }
 
-      // defineApi.read(...) / defineApi.write(...)
+      // query.read(...) / query.write(...)
       if (
         ts.isPropertyAccessExpression(expr) &&
         ts.isIdentifier(expr.expression) &&
-        expr.expression.text === "defineApi" &&
+        expr.expression.text === "query" &&
         (expr.name.text === "read" || expr.name.text === "write")
       ) {
         const kind = expr.name.text;

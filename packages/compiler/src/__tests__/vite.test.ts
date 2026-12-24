@@ -160,11 +160,11 @@ export const Ok = component("Ok", { view: () => <div>ok</div> });`,
     expect(result).toBeNull();
   });
 
-  it("serves static routes, defineApi schemas, components, and stores at GET /__polyph before client connects", async () => {
+  it("serves static routes, query schemas, components, and stores at GET /__polyph before client connects", async () => {
     const tmpDir = await createTempDir(tempDirs, "polyph-vite-introspect-static-");
     await fs.writeFile(
       path.join(tmpDir, "App.polyph.tsx"),
-      `import { component, defineApi, route, routes, store, t } from "polyph";
+      `import { component, query, route, routes, store, t } from "polyph";
 
 export const SessionStore = store("Session", {
   initial: "guest",
@@ -172,7 +172,7 @@ export const SessionStore = store("Session", {
   states: { guest: {}, authed: {} },
 });
 
-export const fetchTodos = defineApi.read({
+export const fetchTodos = query.read({
   args: t.object({ limit: t.int() }),
   returns: t.array(t.string()),
   run: async () => ["a"],

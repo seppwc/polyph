@@ -130,7 +130,7 @@ export class DigestFormatter {
     }
 
     lines.push("");
-    lines.push("## App API Endpoints (`defineApi`)");
+    lines.push("## App API Endpoints (`query`)");
     if (digest.app.api.length === 0) {
       lines.push("_None found._");
     } else {

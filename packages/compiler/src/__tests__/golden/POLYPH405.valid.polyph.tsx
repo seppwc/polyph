@@ -1,6 +1,6 @@
-import { defineApi, t } from "polyph";
+import { query, t } from "polyph";
 
-export const listItems = defineApi.read({
+export const listItems = query.read({
   args: t.object({}),
   returns: t.array(t.string()),
   run: async () => {

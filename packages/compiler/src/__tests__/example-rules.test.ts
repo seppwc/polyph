@@ -28,9 +28,9 @@ export const Comp = component("Comp", {
 
   it("enforces POLYPH540 only when strict: true (not in normal dev checks)", () => {
     const code = `
-import { component, defineApi, query, t } from "polyph";
+import { component, query, t } from "polyph";
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({}),
   returns: t.array(t.string()),
   run: async () => [],

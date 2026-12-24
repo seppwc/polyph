@@ -116,7 +116,7 @@ function scanProjectSourceFiles(
           const code = fs.readFileSync(fullPath, "utf8");
           if (
             code.includes("routes(") ||
-            code.includes("defineApi.") ||
+            code.includes("query.") ||
             code.includes("component(") ||
             code.includes("store(")
           ) {

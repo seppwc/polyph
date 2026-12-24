@@ -1,4 +1,11 @@
-export { defineApi } from "./api/index";
+import { read, write } from "./api/index";
+import { query as queryFn } from "./cache/default-cache";
+
+export const query = Object.assign(queryFn, {
+  read,
+  write,
+} as const);
+
 export {
   getRegisteredApiSchemas,
   type ApiSchemaSummary,
@@ -35,6 +42,5 @@ export {
 
 export {
   getDefaultQueryCache,
-  query,
   setDefaultQueryCache,
 } from "./cache/default-cache";

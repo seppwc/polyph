@@ -17,7 +17,7 @@ Run all checks with [`polyph test`](/docs/cli#test-components-polyph-test).
 ## Benefits Over Traditional Unit Tests
 
 - **Compiler-enforced coverage (`POLYPH540`):** `polyph test` and `polyph check --strict` fail if `examples` miss `loading`, `error`, or `ready` query states.
-- **Endpoint-keyed mocks (`POLYPH550`):** `mocks` use a `Map` keyed by [`defineApi`](/docs/core/query) references, not string URLs. Every mock value is validated against `endpoint.returns`.
+- **Endpoint-keyed mocks (`POLYPH550`):** `mocks` use a `Map` keyed by [`query`](/docs/core/query) references, not string URLs. Every mock value is validated against `endpoint.returns`.
 - **No test setup boilerplate:** You do not write `render()`, provider wrappers, or manual DOM cleanup per test file.
 - **Closed, non-brittle assertions:** `expect` checks `state`, `ctx`, `emitted`, and `a11y` roles/names—never CSS classes or internal DOM markup.
 - **Automatic invariant fuzzing:** `contract.never` tests state transitions you did not think to write by hand.

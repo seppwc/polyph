@@ -14,7 +14,7 @@
 - `createQueryCache(options?)` — creates a `TanStackQueryCache` with optional `invalidationPolicy` (`"remove-inactive"` | `"refetch-all"` | `"stale-while-revalidate"`).
 - `flush()` / `flushSync()` — flushes pending microtask DOM updates.
 - `polyph/dom` — exposes the `dom-expressions` DOM runtime (`solid-js/web`).
-- Re-exports `t` (`@polyph/schema`), `machine` (`@polyph/machine`), and `defineApi` (`@polyph/query`).
+- Re-exports `t` (`@polyph/schema`), `machine` (`@polyph/machine`), and `query` (`@polyph/query`).
 
 ## Example
 

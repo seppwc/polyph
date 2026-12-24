@@ -8,6 +8,7 @@ import {
 import { createStore, reconcile } from "solid-js/store";
 import {
   getDefaultQueryCache,
+  query as baseQuery,
   type QueryMatchHandlers,
   type QueryResult,
   type ReadEndpoint,
@@ -210,7 +211,7 @@ export function createBoundQuery<TArgsInput, TArgsOutput, TData>(
   };
 }
 
-export function query<TArgsInput, TArgsOutput, TData>(
+function queryFn<TArgsInput, TArgsOutput, TData>(
   endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
   args: TArgsInput,
 ): QueryResult<TData> {
@@ -240,3 +241,8 @@ export function query<TArgsInput, TArgsOutput, TData>(
 
   return createReactiveQueryResult(result, resultListeners);
 }
+
+export const query = Object.assign(queryFn, {
+  read: baseQuery.read,
+  write: baseQuery.write,
+} as const);

@@ -5,7 +5,6 @@ import {
   Each,
   component,
   createQueryCache,
-  defineApi,
   getDefaultQueryCache,
   mount,
   query,
@@ -475,7 +474,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const deferred = createDeferred<Array<{ id: string; title: string }>>();
     let viewCalls = 0;
     const Todo = t.object({ id: t.string(), title: t.string() });
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(Todo),
       run: () => deferred.promise,
@@ -564,12 +563,12 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       title: t.string(),
       done: t.boolean(),
     });
-    const getTodo = defineApi.read({
+    const getTodo = query.read({
       args: t.object({ id: t.string() }),
       returns: TodoSchema,
       run: async () => ({ ...current }),
     });
-    const updateTodo = defineApi.write({
+    const updateTodo = query.write({
       args: t.object({ id: t.string(), title: t.string() }),
       returns: TodoSchema,
       invalidates: [{ query: getTodo, args: ({ id }) => ({ id }) }],
@@ -641,7 +640,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
 
   it("triggers component queries via env.queries in invoke and renders queries.match in view", async () => {
     const deferred = createDeferred<{ id: string; title: string }>();
-    const getItem = defineApi.read({
+    const getItem = query.read({
       args: t.object({ id: t.string() }),
       returns: t.object({ id: t.string(), title: t.string() }),
       run: () => deferred.promise,
@@ -689,12 +688,12 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       title: t.string(),
       done: t.boolean(),
     });
-    const listItems = defineApi.read({
+    const listItems = query.read({
       args: t.object({}),
       returns: t.array(ItemSchema),
       run: async () => [{ id: "1", title: "Walk", done: completed }],
     });
-    const toggleItem = defineApi.write({
+    const toggleItem = query.write({
       args: t.object({ id: t.string(), done: t.boolean() }),
       returns: ItemSchema,
       invalidates: [listItems],
@@ -792,13 +791,13 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       { id: "1", name: "Morning walk", completedToday: false, streak: 4 },
     ];
 
-    const listHabits = defineApi.read({
+    const listHabits = query.read({
       args: t.object({ cadence: t.default(t.string(), "all") }),
       returns: t.array(HabitSchema),
       run: async () => serverHabits.map((h) => ({ ...h })),
     });
 
-    const toggleHabitCheckIn = defineApi.write({
+    const toggleHabitCheckIn = query.write({
       args: t.object({
         id: t.string(),
         completedToday: t.boolean(),

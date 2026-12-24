@@ -9,7 +9,6 @@ import {
   component,
   createQueryCache,
   createRouter,
-  defineApi,
   flush,
   flushSync,
   machine,
@@ -47,7 +46,8 @@ describe("polyph public exports", () => {
     expect(flushSync).toBeTypeOf("function");
     expect(t).toBeDefined();
     expect(machine).toBeTypeOf("function");
-    expect(defineApi.read).toBeTypeOf("function");
+    expect(query.read).toBeTypeOf("function");
+    expect(query.write).toBeTypeOf("function");
     expect(createQueryCache).toBeTypeOf("function");
     expect(createRouter).toBeTypeOf("function");
     expect(route).toBeTypeOf("function");

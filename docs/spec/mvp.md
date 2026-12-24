@@ -178,16 +178,16 @@ export const Counter = component("Counter", {
 
 ---
 
-## 5. Data Fetching (`defineApi` and `query`)
+## 5. Data Fetching (`query`)
 
 Server state lives in the query cache, never in machine `ctx` (`POLYPH408`).
 
 ### Defining Endpoints
 
 ```ts
-import { defineApi, t } from "@polyph/core";
+import { query, t } from "@polyph/core";
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({ filter: t.optional(t.string()) }),
   returns: t.array(Todo),
   run: async ({ filter }) => {
@@ -197,7 +197,7 @@ export const listTodos = defineApi.read({
   },
 });
 
-export const createTodo = defineApi.write({
+export const createTodo = query.write({
   args: t.object({ title: t.string() }),
   returns: Todo,
   invalidates: [listTodos],
@@ -215,7 +215,7 @@ export const createTodo = defineApi.write({
 
 ### Rules
 
-- Raw `fetch` is allowed only inside `defineApi` `run` (`POLYPH405`).
+- Raw `fetch` is allowed only inside `query` `run` (`POLYPH405`).
 - `query(readEndpoint, args)` is called in `view` and returns `{ status: "loading" | "error" | "ready", data, error, retry }`.
 - Passing a `write` endpoint to `query()` fails at compile time (`POLYPH511`) and runtime.
 - Consumers MUST use exhaustive `.match({ loading, error, ready })` (`POLYPH510`, `POLYPH540`).
@@ -363,7 +363,7 @@ Every compiler diagnostic emits a structured JSON object:
 | `POLYPH310` | Invalid route params or raw URL string in `<Link>` / `state.redirect`                            |
 | `POLYPH402` | Side effect or API call inside `view` or outside `invoke`                                  |
 | `POLYPH404` | Direct mutation of `ctx` or store state outside `assign`                                   |
-| `POLYPH405` | Raw `fetch` outside `defineApi` `run`                                                      |
+| `POLYPH405` | Raw `fetch` outside `query` `run`                                                      |
 | `POLYPH406` | `send(...)` evaluated outside an event-handler body (use `on(...)`)                        |
 | `POLYPH408` | Query result assigned into machine `ctx`                                                   |
 | `POLYPH410` | `invoke` block missing required `onError` transition                                       |
@@ -403,13 +403,13 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 | D8  | Separate `on(event)` and `send(event, payload?)`               | Prevents `onClick={send("x")}` immediate-invocation bugs (`POLYPH406`).                 |
 | D9  | Required `onError` on every `invoke` (`POLYPH410`)             | Prevents silent unhandled async failures in AI-generated UIs.                           |
 | D10 | Thin `t` schema builder + Standard Schema v1                   | Fast TS inference, static AST metadata, and external schema interop.                    |
-| D11 | `defineApi.read` / `defineApi.write` split                     | Separates cached queries from state-mutating writes (`POLYPH511`).                      |
+| D11 | `query.read` / `query.write` split                     | Separates cached queries from state-mutating writes (`POLYPH511`).                      |
 | D12 | Exhaustive `query(...).match({ loading, error, ready })`       | Guarantees every async state is rendered (`POLYPH510`, `POLYPH540`).                    |
 | D13 | Ban query results in machine `ctx` (`POLYPH408`, `POLYPH710`)  | Keeps server cache as the single source of truth.                                       |
 | D14 | Declarative `optimistic: { query, args, apply }` on `write`    | Standardizes optimistic updates with automatic `onError` rollback.                      |
 | D15 | `store(name, def)` uses the same `machine` idiom               | Zero new concepts for app-level state; supports `persist` and `uses`.                   |
 | D16 | `<Scope>` subtree store overrides                              | Clean dependency injection for component tests and `examples`.                          |
-| D17 | Server functions / RPC                                         | **Deferred to Post-MVP.** MVP uses client `defineApi` over HTTP.                        |
+| D17 | Server functions / RPC                                         | **Deferred to Post-MVP.** MVP uses client `query` over HTTP.                        |
 | D18 | Single typed `routes(...)` table with required `notFound`      | Eliminates stringly-typed URL bugs (`POLYPH310`, `POLYPH730`).                          |
 | D19 | Restrict `nav.go()` to `enter` and `invoke`                    | Prevents unpredictable navigation during `view` rendering.                              |
 | D20 | Run-once `view` with internal fine-grained signal graph        | Avoids React re-render/hook rules while deferring static-path codegen.                  |
@@ -432,7 +432,7 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 
 ```tsx
 // TodoList.polyph.tsx
-import { component, Each, query, defineApi, t } from "@polyph/core";
+import { component, Each, query, t } from "@polyph/core";
 
 const Todo = t.object({
   id: t.string(),
@@ -440,7 +440,7 @@ const Todo = t.object({
   done: t.boolean(),
 });
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({}),
   returns: t.array(Todo),
   run: async () => {
@@ -477,7 +477,7 @@ export const TodoList = component("TodoList", {
 
 ```tsx
 // TodoDetail.polyph.tsx
-import { component, query, defineApi, t } from "@polyph/core";
+import { component, query, t } from "@polyph/core";
 
 const Todo = t.object({
   id: t.string(),
@@ -485,7 +485,7 @@ const Todo = t.object({
   notes: t.string(),
 });
 
-export const getTodo = defineApi.read({
+export const getTodo = query.read({
   args: t.object({ id: t.string() }),
   returns: Todo,
   run: async ({ id }) => {
@@ -524,14 +524,14 @@ export const TodoDetail = component("TodoDetail", {
 
 ```tsx
 // EditTodoForm.polyph.tsx
-import { component, defineApi, t } from "@polyph/core";
+import { component, query, t } from "@polyph/core";
 
 const Todo = t.object({
   id: t.string(),
   title: t.string(),
 });
 
-export const updateTodo = defineApi.write({
+export const updateTodo = query.write({
   args: Todo,
   returns: Todo,
   run: async (args) => {
@@ -617,10 +617,10 @@ export const EditTodoForm = component("EditTodoForm", {
 
 ```tsx
 // DeleteTodoButton.polyph.tsx
-import { component, defineApi, t } from "@polyph/core";
+import { component, query, t } from "@polyph/core";
 import { listTodos } from "./TodoList.polyph";
 
-export const deleteTodo = defineApi.write({
+export const deleteTodo = query.write({
   args: t.object({ id: t.string() }),
   returns: t.object({ deletedId: t.string() }),
   invalidates: [listTodos],
@@ -674,9 +674,9 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
 
 ```tsx
 // OnboardingWizard.polyph.tsx
-import { component, defineApi, t } from "@polyph/core";
+import { component, query, t } from "@polyph/core";
 
-export const submitProfile = defineApi.write({
+export const submitProfile = query.write({
   args: t.object({ name: t.string(), role: t.string() }),
   returns: t.object({ ok: t.boolean() }),
   run: async (args) => {

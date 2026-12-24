@@ -1,5 +1,5 @@
 import { t, type StandardSchemaV1 } from "@polyph/schema";
-import { defineApi } from "../index";
+import { query } from "../index";
 
 export const TodoSchema = t.object({
   id: t.string(),
@@ -10,7 +10,7 @@ export const TodoSchema = t.object({
 export type Todo = t.infer<typeof TodoSchema>;
 
 export function makeCreateTodo() {
-  return defineApi.write({
+  return query.write({
     args: t.object({ title: t.string() }),
     returns: TodoSchema,
     run: async ({ title }) => ({ id: "1", title, done: false }),

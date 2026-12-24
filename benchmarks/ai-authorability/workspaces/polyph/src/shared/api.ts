@@ -1,4 +1,4 @@
-import { defineApi, t } from "polyph";
+import { query, t } from "polyph";
 
 export const TodoSchema = t.object({
   id: t.string(),
@@ -37,7 +37,7 @@ export const SearchItemSchema = t.object({
 
 export type SearchItem = t.infer<typeof SearchItemSchema>;
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({}),
   returns: t.array(TodoSchema),
   run: async () => {
@@ -49,7 +49,7 @@ export const listTodos = defineApi.read({
   },
 });
 
-export const getTodo = defineApi.read({
+export const getTodo = query.read({
   args: t.object({ id: t.string() }),
   returns: TodoDetailSchema,
   run: async ({ id }) => {
@@ -61,7 +61,7 @@ export const getTodo = defineApi.read({
   },
 });
 
-export const updateTodo = defineApi.write({
+export const updateTodo = query.write({
   args: TodoSchema,
   returns: TodoSchema,
   invalidates: [listTodos, { query: getTodo, args: ({ id }) => ({ id }) }],
@@ -78,7 +78,7 @@ export const updateTodo = defineApi.write({
   },
 });
 
-export const deleteTodo = defineApi.write({
+export const deleteTodo = query.write({
   args: t.object({ id: t.string() }),
   returns: t.object({ deletedId: t.string() }),
   invalidates: [listTodos],
@@ -98,7 +98,7 @@ export const deleteTodo = defineApi.write({
   },
 });
 
-export const submitProfile = defineApi.write({
+export const submitProfile = query.write({
   args: t.object({ name: t.string(), role: t.string() }),
   returns: ProfileResultSchema,
   run: async ({ name, role }) => {
@@ -114,7 +114,7 @@ export const submitProfile = defineApi.write({
   },
 });
 
-export const loginUser = defineApi.write({
+export const loginUser = query.write({
   args: t.object({ email: t.string(), password: t.string() }),
   returns: SessionPayloadSchema,
   run: async ({ email, password }) => {
@@ -130,7 +130,7 @@ export const loginUser = defineApi.write({
   },
 });
 
-export const searchItems = defineApi.read({
+export const searchItems = query.read({
   args: t.object({
     q: t.default(t.string(), ""),
     status: t.default(t.string(), "all"),

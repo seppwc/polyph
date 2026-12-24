@@ -15,7 +15,7 @@ export function assertReadEndpoint(
         ? String((endpoint as { kind?: unknown }).kind)
         : typeof endpoint;
     throw new Error(
-      `${POLYPH511}: query() requires a "read" endpoint defined with defineApi.read(), received "${kind}".`,
+      `${POLYPH511}: query() requires a "read" endpoint defined with query.read(), received "${kind}".`,
     );
   }
 }

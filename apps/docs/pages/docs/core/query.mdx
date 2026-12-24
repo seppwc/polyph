@@ -1,13 +1,13 @@
 # Data & Queries (`@polyph/query`)
 
-`@polyph/query` provides `defineApi` and a client query cache over `@tanstack/query-core`. `polyph` also exports `defineApi`, `createQueryCache`, and all query types.
+`@polyph/query` provides `query` and a client query cache over `@tanstack/query-core`. `polyph` also exports `query`, `createQueryCache`, and all query types.
 
 ## Define Read and Write Endpoints
 
-Import `defineApi` and `t` from `polyph`, or import `defineApi` from `@polyph/query`.
+Import `query` and `t` from `polyph`, or import `query` from `@polyph/query`.
 
 ```ts
-import { defineApi, t } from "polyph";
+import { query, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -15,7 +15,7 @@ const Todo = t.object({
   done: t.boolean(),
 });
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({ filter: t.default(t.string(), "all") }),
   returns: t.array(Todo),
   run: async ({ filter }) => {
@@ -25,7 +25,7 @@ export const listTodos = defineApi.read({
   },
 });
 
-export const createTodo = defineApi.write({
+export const createTodo = query.write({
   args: t.object({ title: t.string() }),
   returns: Todo,
   invalidates: [listTodos],
@@ -41,13 +41,13 @@ export const createTodo = defineApi.write({
 });
 ```
 
-- Raw `fetch` is valid only inside `defineApi` `run` (`POLYPH405`).
-- `defineApi.read` validates `args` and `returns` at runtime with any Standard Schema v1 validator.
-- `defineApi.write` validates `args` and `returns` and runs `invalidates` after success.
+- Raw `fetch` is valid only inside `query` `run` (`POLYPH405`).
+- `query.read` validates `args` and `returns` at runtime with any Standard Schema v1 validator.
+- `query.write` validates `args` and `returns` and runs `invalidates` after success.
 
 ## Declarative Queries on Components (`queries`)
 
-Bind `defineApi` read and write endpoints in `queries` on stateful components.
+Bind `query` read and write endpoints in `queries` on stateful components.
 
 ```tsx
 import { component, t } from "polyph";
@@ -108,19 +108,19 @@ export const TodoDetailPage = component("TodoDetailPage", {
 });
 ```
 
-- For `defineApi.read` endpoints, `env.queries.<alias>(args)` subscribes to the query cache and fetches data.
+- For `query.read` endpoints, `env.queries.<alias>(args)` subscribes to the query cache and fetches data.
 - `queries.<alias>` in `view` exposes `{ status: "loading" | "error" | "ready", data, error, retry }` and `.match({ loading, error, ready })`.
 - `.match({ loading, error, ready })` requires all three handlers (`POLYPH510`).
 - Concurrent reads for the same endpoint and normalized `args` share one request.
 - Never copy query results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
-- For `defineApi.write` endpoints, `env.queries.<alias>(args)` calls `endpoint.run(args)` (including optimistic updates and invalidation).
+- For `query.write` endpoints, `env.queries.<alias>(args)` calls `endpoint.run(args)` (including optimistic updates and invalidation).
 
 ## Invalidation
 
 `invalidates` supports endpoint-scoped and arg-scoped targets.
 
 ```ts
-export const toggleTodo = defineApi.write({
+export const toggleTodo = query.write({
   args: t.object({ id: t.string() }),
   returns: Todo,
   invalidates: [
@@ -140,10 +140,10 @@ export const toggleTodo = defineApi.write({
 
 ## Optimistic Updates and Rollback
 
-Use `optimistic` on `defineApi.write` to update cached data immediately and roll back on error.
+Use `optimistic` on `query.write` to update cached data immediately and roll back on error.
 
 ```ts
-export const deleteTodo = defineApi.write({
+export const deleteTodo = query.write({
   args: t.object({ id: t.string() }),
   returns: t.object({ deletedId: t.string() }),
   invalidates: [listTodos],

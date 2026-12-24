@@ -1,6 +1,6 @@
-import { component, defineApi, t } from "polyph";
+import { component, query, t } from "polyph";
 
-const saveTodo = defineApi.write({
+const saveTodo = query.write({
   args: t.object({ title: t.string() }),
   returns: t.object({ ok: t.boolean() }),
   run: async () => ({ ok: true }),

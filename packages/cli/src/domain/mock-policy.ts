@@ -37,7 +37,7 @@ export class MockPolicy {
     if (!(mocks instanceof Map)) {
       throw new MockValidationError(
         "POLYPH550",
-        'Example "mocks" must be a Map keyed by defineApi endpoint references, not a plain object or string.',
+        'Example "mocks" must be a Map keyed by query endpoint references, not a plain object or string.',
         { expected: "Map<Endpoint, MockValue>", actual: typeof mocks },
       );
     }
@@ -45,8 +45,8 @@ export class MockPolicy {
       if (typeof key === "string" || !this.isEndpointObject(key)) {
         throw new MockValidationError(
           "POLYPH550",
-          `Invalid mock key ${typeof key === "string" ? `"${key}"` : String(key)}: mocks must be keyed by defineApi endpoint references, never raw strings.`,
-          { expected: "defineApi.read | defineApi.write", actual: key },
+          `Invalid mock key ${typeof key === "string" ? `"${key}"` : String(key)}: mocks must be keyed by query endpoint references, never raw strings.`,
+          { expected: "query.read | query.write", actual: key },
         );
       }
     }

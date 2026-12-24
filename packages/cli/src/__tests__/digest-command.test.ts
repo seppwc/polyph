@@ -27,7 +27,7 @@ describe("@polyph/cli polyph digest", () => {
     expect(stderr[0]).toContain("Unknown option: --bogus");
   });
 
-  it("emits markdown digest with installed package versions, UI primitives, defineApi endpoints, and routes", async () => {
+  it("emits markdown digest with installed package versions, UI primitives, query endpoints, and routes", async () => {
     const tmpDir = await createTempApp({
       "package.json": JSON.stringify({
         name: "sample-app",
@@ -40,17 +40,17 @@ describe("@polyph/cli polyph digest", () => {
       }),
       "node_modules/polyph/dist/index.d.ts": [
         "export declare function component(name: string, def: unknown): unknown;",
-        "export declare function defineApi(): unknown;",
+        "export declare function query(): unknown;",
         "export declare function routes(table: unknown): unknown;",
       ].join("\n"),
       "src/api.ts": `
-import { defineApi, t } from "polyph";
-export const listTodos = defineApi.read({
+import { query, t } from "polyph";
+export const listTodos = query.read({
   args: t.object({ filter: t.optional(t.string()) }),
   returns: t.array(t.object({ id: t.string(), title: t.string() })),
   run: async () => [],
 });
-export const addTodo = defineApi.write({
+export const addTodo = query.write({
   args: t.object({ title: t.string() }),
   returns: t.object({ id: t.string() }),
   optimistic: { target: listTodos, update: () => [] },
@@ -76,7 +76,7 @@ export const appRoutes = routes({
     expect(exitCode).toBe(0);
     const md = stdout[0]!;
     expect(md).toContain("`polyph@0.1.0`");
-    expect(md).toContain("component, defineApi, routes");
+    expect(md).toContain("component, query, routes");
     expect(md).toContain("<Each items={T[]}");
     expect(md).toContain("<Boundary fallback=");
     expect(md).toContain("<Link to={RouteRef}");
@@ -91,8 +91,8 @@ export const appRoutes = routes({
   it("emits machine-readable JSON digest with --json", async () => {
     const tmpDir = await createTempApp({
       "src/api.ts": `
-import { defineApi, t } from "polyph";
-export const getUser = defineApi.read({
+import { query, t } from "polyph";
+export const getUser = query.read({
   args: t.object({ id: t.string() }),
   returns: t.object({ name: t.string() }),
   run: async () => ({ name: "Ada" }),
@@ -119,7 +119,7 @@ export const appRoutes = routes({
 
   it("fits comfortably under 4k tokens for a typical app", async () => {
     const endpoints = Array.from({ length: 8 }, (_, idx) => {
-      return `export const endpoint${idx} = defineApi.read({
+      return `export const endpoint${idx} = query.read({
   args: t.object({ id: t.string(), page: t.optional(t.int()) }),
   returns: t.array(t.object({ id: t.string(), title: t.string() })),
   run: async () => [],
@@ -129,7 +129,7 @@ export const appRoutes = routes({
       return `  page${idx}: route("/page-${idx}/:id", { params: t.object({ id: t.string() }), component: () => null }),`;
     }).join("\n");
     const tmpDir = await createTempApp({
-      "src/api.ts": `import { defineApi, t } from "polyph";\n${endpoints}`,
+      "src/api.ts": `import { query, t } from "polyph";\n${endpoints}`,
       "src/routes.ts": `import { route, routes, t } from "polyph";\nexport const appRoutes = routes({\n${routeEntries}\n});`,
       "src/TodoPanel.polyph.tsx": `import { component, t } from "polyph";
 export const TodoPanel = component("TodoPanel", {

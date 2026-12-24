@@ -18,7 +18,7 @@ AI coding agents struggle when testing requires separate test files, custom DOM 
 
 - **Co-located specs reduce context drift:** Agents write `examples` and `contract.never` inside [component definitions](/docs/core/components), not in distant test files.
 - **Closed `expect` vocabulary prevents brittle tests:** Assertions only accept `state`, `ctx`, `emitted`, and `a11y`. Agents cannot couple tests to CSS classes or internal DOM markup.
-- **Endpoint-keyed mocks prevent stale fakes:** `mocks` use a `Map` keyed by [`defineApi`](/docs/core/query) references (`POLYPH550`). Every mock validates against `endpoint.returns` at runtime.
+- **Endpoint-keyed mocks prevent stale fakes:** `mocks` use a `Map` keyed by [`query`](/docs/core/query) references (`POLYPH550`). Every mock validates against `endpoint.returns` at runtime.
 - **Forced async coverage (`POLYPH540`):** `polyph test` and `polyph check --strict` verify that examples exercise `loading`, `error`, and `ready` query states.
 - **Automatic invariant fuzzing:** `contract.never` predicates run against randomized state-machine event sequences and shrink failures to a minimal counterexample.
 - **Single-command JSON repair loop:** `--json` returns structured `POLYPHxxx` fixes, failing expectations, counterexamples, and the `eventLog` up to failure.
@@ -69,11 +69,11 @@ polyph test src/TodoPanel.polyph.tsx --json --seed 42 --fuzz-runs 40
 The following component defines endpoint-keyed `mocks` for both `ready` and `error` states, interactive `steps`, closed `expect` assertions, and a `contract.never` invariant:
 
 ```tsx
-import { component, defineApi, Each, query, t } from "polyph";
+import { component, Each, query, t } from "polyph";
 
 const Todo = t.object({ id: t.string(), title: t.string() });
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({}),
   returns: t.array(Todo),
   run: async () => [],
@@ -222,7 +222,7 @@ pnpm exec polyph test src/ --json
 
 ## Generate API Digest (`polyph digest`)
 
-Run `polyph digest` to emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and your app's `defineApi` endpoints, `routes`, and components grouped by directory.
+Run `polyph digest` to emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and your app's `query` endpoints, `routes`, and components grouped by directory.
 
 ```bash
 polyph digest

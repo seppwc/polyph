@@ -47,11 +47,11 @@ describe("@polyph/cli polyph test", () => {
   it("executes component examples with endpoint-keyed mocks and closed expect vocabulary", async () => {
     const dir = await createTempFixture({
       "TodoPanel.polyph.tsx": `
-import { component, defineApi, Each, query, t } from "polyph";
+import { component, Each, query, t } from "polyph";
 
 const Todo = t.object({ id: t.string(), title: t.string() });
 
-export const listTodos = defineApi.read({
+export const listTodos = query.read({
   args: t.object({}),
   returns: t.array(Todo),
   run: async () => [],
@@ -197,9 +197,9 @@ export const Counter = component("Counter", {
   it("validates endpoint mocks against returns schema", async () => {
     const dir = await createTempFixture({
       "BadMock.polyph.tsx": `
-import { component, defineApi, query, t } from "polyph";
+import { component, query, t } from "polyph";
 
-export const getItem = defineApi.read({
+export const getItem = query.read({
   args: t.object({}),
   returns: t.object({ id: t.string(), count: t.int() }),
   run: async () => ({ id: "1", count: 1 }),
@@ -343,9 +343,9 @@ export const ContractBug = component("ContractBug", {
   it("enforces POLYPH540 query-status coverage in polyph test", async () => {
     const dir = await createTempFixture({
       "MissingErrorCoverage.polyph.tsx": `
-import { component, defineApi, query, t } from "polyph";
+import { component, query, t } from "polyph";
 
-export const fetchItems = defineApi.read({
+export const fetchItems = query.read({
   args: t.object({}),
   returns: t.array(t.string()),
   run: async () => ["a"],
@@ -384,9 +384,9 @@ export const MissingErrorCoverage = component("MissingErrorCoverage", {
   it("flushes async invoke transitions triggered by example steps", async () => {
     const dir = await createTempFixture({
       "AsyncInvoke.polyph.tsx": `
-import { component, defineApi, t } from "polyph";
+import { component, query, t } from "polyph";
 
-export const saveItem = defineApi.write({
+export const saveItem = query.write({
   args: t.object({ title: t.string() }),
   returns: t.object({ ok: t.boolean() }),
   run: async () => ({ ok: true }),

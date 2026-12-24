@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { SchemaError, t, type StandardSchemaV1 } from "@polyph/schema";
-import { createQueryCache, defineApi, type QueryResult } from "../../index";
+import { createQueryCache, query, type QueryResult } from "../../index";
 import {
   flushPromises,
   makeNonEmptyStringSchema,
@@ -8,20 +8,20 @@ import {
   type Todo,
 } from "../test-helpers";
 
-describe("defineApi read & write", () => {
+describe("query read & write", () => {
   it("refreshes all arg variants on endpoint-scoped invalidation", async () => {
     const cache = createQueryCache();
     let todosDb: Todo[] = [
       { id: "1", title: "First", done: false },
       { id: "2", title: "Second", done: false },
     ];
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({ filter: t.default(t.string(), "all") }),
       returns: t.array(TodoSchema),
       run: async ({ filter }) =>
         filter === "done" ? todosDb.filter((x) => x.done) : todosDb,
     });
-    const markDone = defineApi.write({
+    const markDone = query.write({
       args: t.object({ id: t.string() }),
       returns: t.boolean(),
       invalidates: [listTodos],
@@ -57,12 +57,12 @@ describe("defineApi read & write", () => {
   it("refreshes only matching args on arg-scoped invalidation with a function", async () => {
     const cache = createQueryCache();
     let version = 1;
-    const getTodo = defineApi.read({
+    const getTodo = query.read({
       args: t.object({ id: t.string() }),
       returns: TodoSchema,
       run: async ({ id }) => ({ id, title: `v${version}`, done: false }),
     });
-    const bumpTodo = defineApi.write({
+    const bumpTodo = query.write({
       args: t.object({ id: t.string() }),
       returns: t.boolean(),
       invalidates: [{ query: getTodo, args: ({ id }) => ({ id }) }],
@@ -94,12 +94,12 @@ describe("defineApi read & write", () => {
   it("refreshes matching args on arg-scoped invalidation with static args", async () => {
     const cache = createQueryCache();
     let version = 1;
-    const getTodo = defineApi.read({
+    const getTodo = query.read({
       args: t.object({ id: t.string() }),
       returns: TodoSchema,
       run: async ({ id }) => ({ id, title: `v${version}`, done: false }),
     });
-    const bumpPinned = defineApi.write({
+    const bumpPinned = query.write({
       args: t.object({}),
       returns: t.boolean(),
       invalidates: [{ query: getTodo, args: { id: "1" } }],
@@ -130,7 +130,7 @@ describe("defineApi read & write", () => {
 
   it("throws SchemaError when cache.query receives invalid Standard Schema args", async () => {
     const cache = createQueryCache();
-    const getGreeting = defineApi.read({
+    const getGreeting = query.read({
       args: makeNonEmptyStringSchema(),
       returns: t.object({ message: t.string() }),
       run: async (name) => ({ message: `Hello, ${name}` }),
@@ -155,7 +155,7 @@ describe("defineApi read & write", () => {
         },
       },
     };
-    const getGreeting = defineApi.read({
+    const getGreeting = query.read({
       args: asyncNonEmptyString,
       returns: t.string(),
       run: async (name) => `Hello, ${name}`,
@@ -166,7 +166,7 @@ describe("defineApi read & write", () => {
   });
 
   it("throws SchemaError when read.run() returns data violating returns schema", async () => {
-    const badRead = defineApi.read({
+    const badRead = query.read({
       args: t.object({}),
       returns: t.object({ count: t.int() }),
       run: async () => ({ count: "not-an-int" as unknown as number }),
@@ -177,7 +177,7 @@ describe("defineApi read & write", () => {
 
   it("throws SchemaError when write.run() receives invalid args", async () => {
     const runSpy = vi.fn(async () => "ok");
-    const createItem = defineApi.write({
+    const createItem = query.write({
       args: makeNonEmptyStringSchema(),
       returns: t.string(),
       run: runSpy,

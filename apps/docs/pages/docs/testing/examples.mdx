@@ -38,7 +38,7 @@ export const TodoPanel = component("TodoPanel", {
 
 ## Endpoint-Keyed `mocks` (`POLYPH550`)
 
-`mocks` must be a `new Map([...])` keyed by [`defineApi`](/docs/core/query) references, never an object literal or string key (`POLYPH550`).
+`mocks` must be a `new Map([...])` keyed by [`query`](/docs/core/query) references, never an object literal or string key (`POLYPH550`).
 
 - Pass a value matching `endpoint.returns` to simulate a `ready` response.
 - Pass `new Error("...")` to simulate an `error` response.

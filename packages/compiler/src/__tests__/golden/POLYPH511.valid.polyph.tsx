@@ -1,6 +1,6 @@
-import { component, defineApi, query, t } from "polyph";
+import { component, query, t } from "polyph";
 
-const readItem = defineApi.read({
+const readItem = query.read({
   args: t.object({}),
   returns: t.string(),
   run: async () => "ok",

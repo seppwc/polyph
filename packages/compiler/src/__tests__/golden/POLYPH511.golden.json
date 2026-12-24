@@ -4,15 +4,15 @@
     "severity": "error",
     "file": "POLYPH511.invalid.polyph.tsx",
     "span": {
-      "start": 302,
-      "end": 311,
+      "start": 287,
+      "end": 296,
       "line": 11,
       "column": 23
     },
-    "message": "Cannot pass a defineApi.write endpoint to query().",
-    "why": "query() only accepts defineApi.read endpoints; write endpoints must run inside machine invoke.src.",
+    "message": "Cannot pass a query.write endpoint to query().",
+    "why": "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.src.",
     "fix": {
-      "description": "Use a defineApi.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
+      "description": "Use a query.read endpoint in query(), or call writeEndpoint.run(...) in invoke.src.",
       "replacement": "invoke: { src: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
       "target": "writeItem"
     },

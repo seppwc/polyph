@@ -1,6 +1,6 @@
-import { defineApi, query, store, t } from "polyph";
+import { query, store, t } from "polyph";
 
-const listTodos = defineApi.read({
+const listTodos = query.read({
   args: t.object({}),
   returns: t.array(t.string()),
   run: async () => [],

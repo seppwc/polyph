@@ -87,10 +87,10 @@ export const exampleMocksRule: DiagnosticRule = {
               code: "POLYPH550",
               severity: "error",
               message:
-                'String key used in example "mocks"; keys must be defineApi endpoint references.',
+                'String key used in example "mocks"; keys must be query endpoint references.',
               why: "Endpoint-keyed Maps prevent raw URL string drift and allow mock validation against endpoint.returns schemas.",
               fix: {
-                description: "Replace the string key with the defineApi endpoint variable.",
+                description: "Replace the string key with the query endpoint variable.",
                 replacement: "myEndpoint",
                 target: keyNode.getText(ctx.sourceFile),
               },

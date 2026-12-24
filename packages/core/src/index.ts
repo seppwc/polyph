@@ -17,7 +17,6 @@ export {
 export {
   createQueryCache,
   createTanStackQueryCache,
-  defineApi,
   getDefaultQueryCache,
   getRegisteredApiSchemas,
   setDefaultQueryCache,

@@ -1,4 +1,4 @@
-import { defineApi, t } from "polyph";
+import { query, t } from "polyph";
 
 export const HabitSchema = t.object({
   id: t.string(),
@@ -11,7 +11,7 @@ export const HabitSchema = t.object({
 
 export type Habit = t.infer<typeof HabitSchema>;
 
-export const listHabits = defineApi.read({
+export const listHabits = query.read({
   args: t.object({
     cadence: t.default(t.string(), "all"),
     q: t.default(t.string(), ""),
@@ -27,7 +27,7 @@ export const listHabits = defineApi.read({
   },
 });
 
-export const getHabit = defineApi.read({
+export const getHabit = query.read({
   args: t.object({
     id: t.string(),
   }),
@@ -41,7 +41,7 @@ export const getHabit = defineApi.read({
   },
 });
 
-export const createHabit = defineApi.write({
+export const createHabit = query.write({
   args: t.object({
     name: t.string(),
     cadence: t.default(t.string(), "daily"),
@@ -61,7 +61,7 @@ export const createHabit = defineApi.write({
   },
 });
 
-export const toggleHabitCheckIn = defineApi.write({
+export const toggleHabitCheckIn = query.write({
   args: t.object({
     id: t.string(),
     completedToday: t.boolean(),
@@ -101,7 +101,7 @@ export const toggleHabitCheckIn = defineApi.write({
   },
 });
 
-export const updateHabit = defineApi.write({
+export const updateHabit = query.write({
   args: t.object({
     id: t.string(),
     name: t.string(),
@@ -123,7 +123,7 @@ export const updateHabit = defineApi.write({
   },
 });
 
-export const deleteHabit = defineApi.write({
+export const deleteHabit = query.write({
   args: t.object({
     id: t.string(),
     cadence: t.default(t.string(), "all"),

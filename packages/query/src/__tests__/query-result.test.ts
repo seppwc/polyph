@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { t } from "@polyph/schema";
-import { createQueryCache, defineApi } from "../index";
+import { createQueryCache, query } from "../index";
 import { deferred, flushPromises, TodoSchema, type Todo } from "./test-helpers";
 
 describe("QueryResult", () => {
   it("returns loading state and invokes loading() handler in .match()", () => {
     const cache = createQueryCache();
     const d = deferred<Todo[]>();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: () => d.promise,
@@ -29,7 +29,7 @@ describe("QueryResult", () => {
 
   it("returns ready state and invokes ready() handler in .match()", async () => {
     const cache = createQueryCache();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => [{ id: "1", title: "Ship query", done: true }],
@@ -52,7 +52,7 @@ describe("QueryResult", () => {
   it("throws POLYPH510 when .match() is missing handlers", () => {
     const cache = createQueryCache();
     const d = deferred<Todo[]>();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: () => d.promise,
@@ -68,7 +68,7 @@ describe("QueryResult", () => {
   it("transitions from error state back to ready when retry() is called", async () => {
     const cache = createQueryCache();
     let shouldFail = true;
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => {
@@ -99,7 +99,7 @@ describe("QueryResult", () => {
 
   it("normalizes non-Error rejections into Error instances", async () => {
     const cache = createQueryCache();
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(TodoSchema),
       run: async () => Promise.reject("plain string failure"),

@@ -12,7 +12,7 @@ export function isWriteEndpointNode(
     ts.isCallExpression(expr) &&
     ts.isPropertyAccessExpression(expr.expression) &&
     ts.isIdentifier(expr.expression.expression) &&
-    expr.expression.expression.text === "defineApi" &&
+    expr.expression.expression.text === "query" &&
     expr.expression.name.text === "write"
   ) {
     return true;
@@ -42,7 +42,7 @@ export function isReadEndpointNode(
     ts.isCallExpression(expr) &&
     ts.isPropertyAccessExpression(expr.expression) &&
     ts.isIdentifier(expr.expression.expression) &&
-    expr.expression.expression.text === "defineApi" &&
+    expr.expression.expression.text === "query" &&
     expr.expression.name.text === "read"
   ) {
     return true;

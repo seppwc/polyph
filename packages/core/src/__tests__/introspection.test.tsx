@@ -6,7 +6,6 @@ import {
   component,
   createQueryCache,
   createRouter,
-  defineApi,
   getDefaultQueryCache,
   mount,
   query,
@@ -44,7 +43,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     savedQueryCache = getDefaultQueryCache();
     setDefaultQueryCache(createQueryCache());
 
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({}),
       returns: t.array(t.object({ id: t.string(), title: t.string() })),
       run: async () => [{ id: "1", title: "Write tests" }],
@@ -199,13 +198,13 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     const cache = createQueryCache();
     setDefaultQueryCache(cache);
 
-    const listItems = defineApi.read({
+    const listItems = query.read({
       args: t.object({}),
       returns: t.array(t.string()),
       run: async () => ["a"],
     });
 
-    const addItem = defineApi.write({
+    const addItem = query.write({
       args: t.object({ item: t.string() }),
       returns: t.object({ ok: t.boolean() }),
       optimistic: {
@@ -314,7 +313,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
   it("reproduces identical final snapshot() via app.replay(log) across components, stores, router, and queries", async () => {
     savedQueryCache = getDefaultQueryCache();
 
-    const getProfile = defineApi.read({
+    const getProfile = query.read({
       args: t.object({ id: t.string() }),
       returns: t.object({ name: t.string() }),
       run: async ({ id }) => ({ name: `User:${id}` }),
@@ -468,12 +467,12 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     expect(replayedSnapshot).toEqual(expectedSnapshot);
   });
 
-  it("returns componentTree, bindings, route table, and defineApi schemas from app.introspect()", async () => {
+  it("returns componentTree, bindings, route table, and query schemas from app.introspect()", async () => {
     savedQueryCache = getDefaultQueryCache();
     const cache = createQueryCache();
     setDefaultQueryCache(cache);
 
-    const getUser = defineApi.read({
+    const getUser = query.read({
       args: t.object({ id: t.string() }),
       returns: t.object({ name: t.string() }),
       run: async ({ id }) => ({ name: `User-${id}` }),
@@ -584,7 +583,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       ]),
     );
 
-    // defineApi schemas
+    // query schemas
     const apiEntry = info.api.find((ep) => ep.id === getUser.id);
     expect(apiEntry).toBeDefined();
     expect(apiEntry!.kind).toBe("read");

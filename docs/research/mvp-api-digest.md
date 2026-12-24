@@ -13,12 +13,12 @@ import { t } from "@polyph/core";
 // Type inference: type Item = t.infer<typeof Item>;
 ```
 
-## 2. Data Fetching (`defineApi` and `query`)
+## 2. Data Fetching (`query`)
 
-Raw `fetch` is valid only inside `defineApi` `run`.
+Raw `fetch` is valid only inside `query` `run`.
 
 ```ts
-export const listItems = defineApi.read({
+export const listItems = query.read({
   args: t.object({ page: t.default(t.int(), 1) }),
   returns: t.object({ items: t.array(Item), totalPages: t.int() }),
   run: async ({ page }) => {
@@ -28,7 +28,7 @@ export const listItems = defineApi.read({
   },
 });
 
-export const saveItem = defineApi.write({
+export const saveItem = query.write({
   args: Item,
   returns: Item,
   invalidates: [listItems], // optional
@@ -58,7 +58,7 @@ return res.match({
 });
 ```
 
-Rules: Never pass `defineApi.write` to `query()`. Never store `query()` results in `ctx` or `store`.
+Rules: Never pass `query.write` to `query()`. Never store `query()` results in `ctx` or `store`.
 
 ## 3. Components and State Machines (`component`)
 

@@ -4,7 +4,6 @@ import { t } from "@polyph/schema";
 import {
   createQueryCache,
   createTanStackQueryCache,
-  defineApi,
   getDefaultQueryCache,
   query,
   setDefaultQueryCache,
@@ -21,7 +20,7 @@ import {
 describe("TanStackQueryCache", () => {
   it("generates the same cache key regardless of arg key order or schema defaults", () => {
     const cache = createQueryCache();
-    const searchTodos = defineApi.read({
+    const searchTodos = query.read({
       args: t.object({
         filter: t.default(t.string(), "all"),
         page: t.default(t.int(), 1),
@@ -47,12 +46,12 @@ describe("TanStackQueryCache", () => {
   it("generates distinct cache keys for different endpoints with identical schemas", () => {
     const cache = createQueryCache();
     const args = t.object({ filter: t.default(t.string(), "all") });
-    const first = defineApi.read({
+    const first = query.read({
       args,
       returns: t.array(TodoSchema),
       run: async () => [],
     });
-    const second = defineApi.read({
+    const second = query.read({
       args,
       returns: t.array(TodoSchema),
       run: async () => [],
@@ -98,7 +97,7 @@ describe("TanStackQueryCache", () => {
     const cache = createQueryCache();
     const d = deferred<Todo[]>();
     const runSpy = vi.fn(() => d.promise);
-    const listTodos = defineApi.read({
+    const listTodos = query.read({
       args: t.object({ filter: t.default(t.string(), "all") }),
       returns: t.array(TodoSchema),
       run: runSpy,
@@ -122,7 +121,7 @@ describe("TanStackQueryCache", () => {
     const prevDefault = getDefaultQueryCache();
     const cache = createQueryCache();
     setDefaultQueryCache(cache);
-    const getGreeting = defineApi.read({
+    const getGreeting = query.read({
       args: t.object({ name: t.string() }),
       returns: t.string(),
       run: async ({ name }) => `Hello, ${name}`,
@@ -148,7 +147,7 @@ describe("TanStackQueryCache", () => {
       queryClient: customClient,
       defaultOptions: { queries: { staleTime: 60_000 } },
     });
-    const ping = defineApi.read({
+    const ping = query.read({
       args: t.object({}),
       returns: t.string(),
       run: async () => "pong",
@@ -162,7 +161,7 @@ describe("TanStackQueryCache", () => {
 
   it("clears all cached entries on cache.clear()", async () => {
     const cache = createQueryCache();
-    const getCount = defineApi.read({
+    const getCount = query.read({
       args: t.object({}),
       returns: t.int(),
       run: async () => 42,
@@ -176,7 +175,7 @@ describe("TanStackQueryCache", () => {
 
   it("updates cached data directly and via updater function in setQueryData()", () => {
     const cache = createQueryCache();
-    const getCount = defineApi.read({
+    const getCount = query.read({
       args: t.object({}),
       returns: t.int(),
       run: async () => 0,
@@ -191,7 +190,7 @@ describe("TanStackQueryCache", () => {
 
   it("notifies subscribers of error states", async () => {
     const cache = createQueryCache();
-    const failing = defineApi.read({
+    const failing = query.read({
       args: t.object({}),
       returns: t.string(),
       run: async () => {
@@ -214,7 +213,7 @@ describe("TanStackQueryCache", () => {
   it("stops notifying a listener after unsubscribe()", async () => {
     const cache = createQueryCache();
     let count = 1;
-    const getCount = defineApi.read({
+    const getCount = query.read({
       args: t.object({}),
       returns: t.int(),
       run: async () => count,
@@ -238,7 +237,7 @@ describe("TanStackQueryCache", () => {
     const cache = createQueryCache();
     let version = 1;
     let fetches = 0;
-    const listItems = defineApi.read({
+    const listItems = query.read({
       args: t.object({ filter: t.string() }),
       returns: t.int(),
       run: async () => {
@@ -261,7 +260,7 @@ describe("TanStackQueryCache", () => {
   it("refetches inactive queries on invalidate when invalidationPolicy is refetch-all", async () => {
     const cache = createQueryCache({ invalidationPolicy: "refetch-all" });
     let version = 1;
-    const listItems = defineApi.read({
+    const listItems = query.read({
       args: t.object({ filter: t.string() }),
       returns: t.int(),
       run: async () => version,
@@ -282,7 +281,7 @@ describe("TanStackQueryCache", () => {
       invalidationPolicy: "stale-while-revalidate",
     });
     let version = 1;
-    const listItems = defineApi.read({
+    const listItems = query.read({
       args: t.object({ filter: t.string() }),
       returns: t.int(),
       run: async () => version,

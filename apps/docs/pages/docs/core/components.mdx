@@ -63,14 +63,14 @@ export const TodoList = component("TodoList", {
 
 ## Declarative Queries (`queries`)
 
-Bind `defineApi` read and write endpoints in `queries` on stateful components.
+Bind `query` read and write endpoints in `queries` on stateful components.
 
 ```tsx
-import { component, defineApi, t } from "polyph";
+import { component, query, t } from "polyph";
 
 const Habit = t.object({ id: t.string(), name: t.string() });
 
-export const getHabit = defineApi.read({
+export const getHabit = query.read({
   args: t.object({ id: t.string() }),
   returns: Habit,
   run: async ({ id }) => {
@@ -210,7 +210,7 @@ export const Counter = component("Counter", {
 });
 ```
 
-- `mocks`: Pass a `Map` keyed by [`defineApi`](/docs/core/query) endpoint references, never raw URL strings (`POLYPH550`). Mock values validate against `endpoint.returns`.
+- `mocks`: Pass a `Map` keyed by [`query`](/docs/core/query) endpoint references, never raw URL strings (`POLYPH550`). Mock values validate against `endpoint.returns`.
 - `expect`: Closed vocabulary supporting `state`, `ctx`, `emitted`, and `a11y`.
 - `contract.never`: Array of `(snap) => boolean` predicates checked during `verify()` and state-machine event fuzzing in [`polyph test`](/docs/cli).
 
