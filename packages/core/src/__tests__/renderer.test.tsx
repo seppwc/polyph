@@ -879,7 +879,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
 
     const HmrCard = hmrWrap(Card);
     const Page = component("Page", {
-        uses: { prefs: Prefs },
+        stores: { prefs: Prefs },
         initial: "idle",
         ctx: { pending: null as { id: string; completedToday: boolean } | null },
         states: {

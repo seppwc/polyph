@@ -104,7 +104,7 @@ export const HabitListPage = component("HabitListPage", {
       { cadence: "all", q: "" },
     ),
   },
-  uses: { preferences: PreferencesStore },
+  stores: { preferences: PreferencesStore },
   initial: "idle",
   ctx: (props) => ({
     newName: "",

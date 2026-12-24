@@ -1,11 +1,11 @@
 import { createContext, onCleanup, useContext, type JSX } from "solid-js";
 import { MountRegistryContext } from "../../runtime/registry/registry";
-import type { UsesMap } from "../../runtime/store/store";
+import type { StoresMap } from "../../runtime/store/store";
 
-export const ScopeContext = createContext<UsesMap>({});
+export const ScopeContext = createContext<StoresMap>({});
 
 export interface ScopeProps {
-  readonly stores: UsesMap;
+  readonly stores: StoresMap;
   readonly children?: JSX.Element;
 }
 
@@ -13,7 +13,7 @@ export function Scope(props: ScopeProps): JSX.Element {
   const parentOverrides = useContext(ScopeContext);
   const registry = useContext(MountRegistryContext);
 
-  const merged: UsesMap = {
+  const merged: StoresMap = {
     ...parentOverrides,
     ...props.stores,
   };

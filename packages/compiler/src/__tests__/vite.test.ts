@@ -179,7 +179,7 @@ export const fetchTodos = query.read({
 });
 
 export const Home = component("Home", {
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   initial: "idle",
   ctx: { count: 0 },
   states: { idle: {} },
@@ -234,7 +234,7 @@ export const appRoutes = routes({
           name: "Home",
           initial: "idle",
           states: ["idle"],
-          uses: ["session"],
+          stores: ["session"],
         }),
       ]),
     );
@@ -433,7 +433,7 @@ export const appRoutes = routes({
 
     const HmrItem = hmrMod.registerComponent("/Item.polyph.tsx", "Item", Item);
     const Parent = coreMod.component("Parent", {
-      uses: { labels: LabelStore },
+      stores: { labels: LabelStore },
       view: ({ stores }) =>
         HmrItem({
           get label() {

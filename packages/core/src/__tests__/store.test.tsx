@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { Scope, component, mount, store, type MountedApp, type StoreInstance } from "../index";
 
-describe("App stores: store(), uses, <Scope>, persist, cross-store events", () => {
+describe("App stores: store(), stores, <Scope>, persist, cross-store events", () => {
   const mountedApps: MountedApp[] = [];
   const activeStores: Array<StoreInstance<any, any, any>> = [];
 
@@ -20,7 +20,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
     localStorage.clear();
   });
 
-  it("binds stores via uses in view and updates DOM reactively", async () => {
+  it("binds stores via stores in view and updates DOM reactively", async () => {
     const SessionStore = trackStore(
       store("SessionView", {
         initial: "guest",
@@ -43,7 +43,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       }),
     );
     const AccountMenu = component("AccountMenu", {
-      uses: { session: SessionStore },
+      stores: { session: SessionStore },
       view: ({ stores }) => (
         <div>
           <span data-testid="status">{stores.session.state}</span>
@@ -79,7 +79,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
     expect(textOf(app, "user")).toBe("none");
   });
 
-  it("exposes uses stores in component machine env.stores", async () => {
+  it("exposes bound stores in component machine env.stores", async () => {
     const SessionStore = trackStore(
       store("SessionEnv", {
         initial: "authenticated",
@@ -88,7 +88,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       }),
     );
     const Capture = component("Capture", {
-      uses: { session: SessionStore },
+      stores: { session: SessionStore },
       initial: "idle",
       ctx: { captured: null as string | null },
       states: {
@@ -227,7 +227,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       }),
     );
     const Badge = component("Badge", {
-      uses: { session: GlobalSession },
+      stores: { session: GlobalSession },
       view: ({ stores }) => (
         <span>
           {stores.session.state}:{stores.session.ctx.label}
@@ -276,7 +276,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       store("StoreBOverride", { initial: "ready", ctx: { v: "b2" }, states: { ready: {} } }),
     );
     const Reader = component("Reader", {
-      uses: { a: StoreA, b: StoreB },
+      stores: { a: StoreA, b: StoreB },
       view: ({ stores }) => (
         <span data-testid="vals">
           {stores.a.ctx.v}:{stores.b.ctx.v}
@@ -314,7 +314,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       }),
     );
     const Header = component("Header", {
-      uses: { auth: AuthStore },
+      stores: { auth: AuthStore },
       view: ({ stores }) => <div>{stores.auth.state}</div>,
     });
     const app = trackApp(mount(() => <Header />, { verify: true }));
@@ -342,7 +342,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
       }),
     );
     const Header = component("Header", {
-      uses: { auth: AuthStore },
+      stores: { auth: AuthStore },
       view: ({ stores }) => <div>{stores.auth.state}</div>,
     });
     const app = trackApp(mount(() => <Header />, { verify: true }));

@@ -18,7 +18,7 @@ import {
   type EmittedRecord,
 } from "../registry/registry";
 import { createSignalMachineBridge } from "../store/signal-machine-bridge";
-import type { StoreInstance, UsesMap } from "../store/store";
+import type { StoreInstance, StoresMap } from "../store/store";
 import {
   createReactivePropsProxy,
   parseProps,
@@ -38,8 +38,8 @@ type ExtractEvents<States> = {
     : never;
 }[keyof States];
 
-export type InferStores<U extends UsesMap> = {
-  readonly [K in keyof U]: U[K];
+export type InferStores<S extends StoresMap> = {
+  readonly [K in keyof S]: S[K];
 };
 
 export type QueriesMap = Record<
@@ -66,7 +66,7 @@ export interface ViewContext<
   Ctx extends Record<string, unknown>,
   StateName extends string,
   EventName extends string,
-  U extends UsesMap = Record<string, never>,
+  U extends StoresMap = Record<string, never>,
   Q extends QueriesMap = Record<string, never>,
 > {
   readonly props: InferOutputProps<P>;
@@ -152,11 +152,11 @@ export interface StatefulComponentDef<
       InferEnvQueries<Q>
     >
   >,
-  U extends UsesMap = Record<string, never>,
+  U extends StoresMap = Record<string, never>,
   Q extends QueriesMap = Record<string, never>,
 > {
   readonly props?: P;
-  readonly uses?: U;
+  readonly stores?: U;
   readonly queries?: Q;
   readonly initial: keyof States & string;
   readonly ctx?: Ctx | ((props: InferOutputProps<P>) => Ctx);
@@ -177,10 +177,10 @@ export interface StatefulComponentDef<
 
 export interface StatelessComponentDef<
   P extends PropsSchemaMap,
-  U extends UsesMap = Record<string, never>,
+  U extends StoresMap = Record<string, never>,
 > {
   readonly props?: P;
-  readonly uses?: U;
+  readonly stores?: U;
   readonly initial?: undefined;
   readonly ctx?: undefined;
   readonly states?: undefined;
@@ -202,7 +202,7 @@ export type PolyphComponent<P extends PropsSchemaMap = PropsSchemaMap> = ((
 
 export function component<
   P extends PropsSchemaMap,
-  U extends UsesMap,
+  U extends StoresMap,
   Q extends QueriesMap,
   Ctx extends Record<string, unknown>,
   States extends Record<
@@ -222,7 +222,7 @@ export function component<
 
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
-  U extends UsesMap = Record<string, never>,
+  U extends StoresMap = Record<string, never>,
 >(
   name: string,
   def: StatelessComponentDef<P, U>,
@@ -232,7 +232,7 @@ let componentInstanceCounter = 0;
 
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
-  U extends UsesMap = Record<string, never>,
+  U extends StoresMap = Record<string, never>,
   Q extends QueriesMap = Record<string, never>,
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
@@ -271,7 +271,7 @@ export function component<
     let disposed = false;
 
     const { viewStores, envStores, cleanup: cleanupStores } = bindStores(
-      def.uses,
+      def.stores,
       scopeOverrides,
       registry,
       () => disposed,
@@ -302,8 +302,8 @@ export function component<
 
     const getBindings = (): ComponentBindingsInfo => {
       const storeBindings: Record<string, { store: string; state: string }> = {};
-      if (def.uses) {
-        for (const alias of Object.keys(def.uses)) {
+      if (def.stores) {
+        for (const alias of Object.keys(def.stores)) {
           const bound = (viewStores as Record<string, { name: string; state: string }>)[alias];
           if (bound) {
             storeBindings[alias] = { store: bound.name, state: bound.state };

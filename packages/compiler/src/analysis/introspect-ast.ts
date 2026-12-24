@@ -23,7 +23,7 @@ export interface StaticComponentMetadata {
   readonly name: string;
   readonly initial?: string;
   readonly states: ReadonlyArray<string>;
-  readonly uses: ReadonlyArray<string>;
+  readonly stores: ReadonlyArray<string>;
   readonly props: ReadonlyArray<string>;
   readonly file: string;
 }
@@ -228,7 +228,7 @@ export function extractStaticMetadata(
         const configArg = node.arguments[1];
         let initial: string | undefined;
         let states: string[] = [];
-        let uses: string[] = [];
+        let stores: string[] = [];
         let props: string[] = [];
         if (configArg && ts.isObjectLiteralExpression(configArg)) {
           const initNode = getPropertyValue(configArg, "initial");
@@ -236,14 +236,14 @@ export function extractStaticMetadata(
             initial = initNode.text;
           }
           states = collectObjectKeys(getPropertyValue(configArg, "states"));
-          uses = collectObjectKeys(getPropertyValue(configArg, "uses"));
+          stores = collectObjectKeys(getPropertyValue(configArg, "stores"));
           props = collectObjectKeys(getPropertyValue(configArg, "props"));
         }
         components.push({
           name: compName,
           ...(initial ? { initial } : {}),
           states,
-          uses,
+          stores,
           props,
           file: fileName,
         });

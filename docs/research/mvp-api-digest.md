@@ -136,7 +136,7 @@ Rules:
 - `<Each items={arr} key={(item) => item.id}>{(item) => ...}</Each>` requires `key`.
 - `<Boundary fallback={(err, reset) => ...} loading={...}>` catches render errors.
 
-## 4. Stores (`store`, `uses`, `<Scope>`)
+## 4. Stores (`store`, `stores`, `<Scope>`)
 
 ```ts
 export const AuthStore = store("Auth", {
@@ -147,4 +147,4 @@ export const AuthStore = store("Auth", {
 });
 ```
 
-Components bind stores with `uses: { auth: AuthStore }` and read `stores.auth` in `view` and `env`.
+Components bind stores with `stores: { auth: AuthStore }` and read `stores.auth` in `view` and `env`.

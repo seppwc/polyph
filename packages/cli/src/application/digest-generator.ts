@@ -77,7 +77,7 @@ export class PolyphDigestGenerator {
           ...(comp.initial ? { initial: comp.initial } : {}),
           states: comp.states,
           props: comp.props,
-          uses: comp.uses,
+          stores: comp.stores,
           file: relFile,
         });
       }

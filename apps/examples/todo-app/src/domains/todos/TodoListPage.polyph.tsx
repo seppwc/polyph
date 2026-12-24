@@ -155,7 +155,7 @@ export const TodoListPage = component("TodoListPage", {
       { filter: "all", q: "" },
     ),
   },
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   queries: {
     todos: listTodos,
     create: createTodo,

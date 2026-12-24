@@ -4,7 +4,7 @@ import { createSessionStore, SessionStore } from "../../shared/session";
 import styles from "./GuardedApp.module.css";
 
 const LoginView = component("LoginView", {
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   queries: {
     login: loginUser,
   },
@@ -112,7 +112,7 @@ const LoginView = component("LoginView", {
 });
 
 const DashboardView = component("DashboardView", {
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   initial: "ready",
   states: {
     ready: {
@@ -177,7 +177,7 @@ export const GuardedApp = component("GuardedApp", {
   props: {
     initialPath: t.default(t.string(), "/dashboard"),
   },
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   view: ({ props, stores }) => {
     const router = createRouter(appRoutes, {
       initialPath: props.initialPath,

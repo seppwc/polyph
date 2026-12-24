@@ -7,7 +7,7 @@ import {
 } from "../shared/stores/preferences";
 
 export const App = component("App", {
-  uses: { preferences: PreferencesStore },
+  stores: { preferences: PreferencesStore },
   view: ({ stores }) => {
     const router = createRouter(appRoutes, {
       stores: () => ({ preferences: stores.preferences.snapshot() }),

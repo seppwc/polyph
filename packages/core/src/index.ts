@@ -94,7 +94,7 @@ export {
   type StoreDefinition,
   type StoreInstance,
   type StoreOptions,
-  type UsesMap,
+  type StoresMap,
 } from "./runtime/store/store";
 
 export { type StoreStorageAdapter } from "./runtime/store/store-persistence";

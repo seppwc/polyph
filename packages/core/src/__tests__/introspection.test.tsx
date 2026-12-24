@@ -363,7 +363,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       });
 
       const HomePage = component("HomePage", {
-        uses: { counter: CounterStore },
+        stores: { counter: CounterStore },
         initial: "ready",
         ctx: { note: "" },
         states: {
@@ -401,7 +401,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       });
 
       const AboutPage = component("AboutPage", {
-        uses: { counter: CounterStore },
+        stores: { counter: CounterStore },
         view: ({ stores }) => (
           <main>
             <h1>About</h1>
@@ -488,7 +488,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
 
     const ChildTag = component("ChildTag", {
       props: { label: t.string() },
-      uses: { auth: AuthStore },
+      stores: { auth: AuthStore },
       initial: "active",
       ctx: { count: 1 },
       states: { active: { on: { bump: { assign: (c) => ({ count: c.count + 1 }) } } } },
@@ -500,7 +500,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     });
 
     const HomeView = component("HomeView", {
-      uses: { auth: AuthStore },
+      stores: { auth: AuthStore },
       initial: "ready",
       ctx: { title: "Hi" },
       states: { ready: {} },

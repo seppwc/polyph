@@ -57,7 +57,7 @@ export interface StoreInstance<
   readonly name: string;
 }
 
-export type UsesMap = Record<string, StoreInstance<any, any, any>>;
+export type StoresMap = Record<string, StoreInstance<any, any, any>>;
 
 export function store<
   Ctx extends Record<string, unknown>,

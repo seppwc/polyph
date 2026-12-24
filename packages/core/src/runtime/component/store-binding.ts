@@ -1,21 +1,21 @@
 import type { MountRegistry } from "../registry/registry";
 import { createSignalMachineBridge } from "../store/signal-machine-bridge";
-import type { StoreInstance, UsesMap } from "../store/store";
+import type { StoreInstance, StoresMap } from "../store/store";
 
-export function bindStores<U extends UsesMap>(
-  uses: U | undefined,
-  scopeOverrides: UsesMap,
+export function bindStores<S extends StoresMap>(
+  stores: S | undefined,
+  scopeOverrides: StoresMap,
   registry: MountRegistry | undefined,
   isDisposed: () => boolean,
 ): {
-  viewStores: { readonly [K in keyof U]: U[K] };
-  envStores: { readonly [K in keyof U]: U[K] };
+  viewStores: { readonly [K in keyof S]: S[K] };
+  envStores: { readonly [K in keyof S]: S[K] };
   cleanup: () => void;
 } {
-  if (!uses) {
+  if (!stores) {
     return {
-      viewStores: {} as { readonly [K in keyof U]: U[K] },
-      envStores: {} as { readonly [K in keyof U]: U[K] },
+      viewStores: {} as { readonly [K in keyof S]: S[K] },
+      envStores: {} as { readonly [K in keyof S]: S[K] },
       cleanup: () => {},
     };
   }
@@ -24,7 +24,7 @@ export function bindStores<U extends UsesMap>(
   const envStores: Record<string, StoreInstance<any, any, any>> = {};
   const cleanups: Array<() => void> = [];
 
-  for (const [key, defaultStore] of Object.entries(uses)) {
+  for (const [key, defaultStore] of Object.entries(stores)) {
     const resolved = scopeOverrides[key] ?? defaultStore;
     if (registry?.registerStore) {
       cleanups.push(registry.registerStore(resolved));
@@ -51,8 +51,8 @@ export function bindStores<U extends UsesMap>(
   }
 
   return {
-    viewStores: viewStores as { readonly [K in keyof U]: U[K] },
-    envStores: envStores as { readonly [K in keyof U]: U[K] },
+    viewStores: viewStores as { readonly [K in keyof S]: S[K] },
+    envStores: envStores as { readonly [K in keyof S]: S[K] },
     cleanup: () => {
       for (const fn of cleanups) {
         fn();

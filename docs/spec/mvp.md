@@ -224,7 +224,7 @@ export const createTodo = query.write({
 
 ---
 
-## 6. App Stores (`store`, `uses`, `<Scope>`)
+## 6. App Stores (`store`, `stores`, `<Scope>`)
 
 `store(name, def)` creates an app-scoped state machine using the same syntax as `machine`.
 
@@ -261,7 +261,7 @@ export const SessionStore = store("Session", {
 
 ### Rules
 
-- Components bind stores with `uses: { session: SessionStore }` and read `stores.session` in `view` and `env`.
+- Components bind stores with `stores: { session: SessionStore }` and read `stores.session` in `view` and `env`.
 - `persist` saves listed `ctx` keys to `localStorage` in MVP.
 - Cross-store subscriptions use `on: { "Session.logout": { ... } }`.
 - `<Scope stores={{ session: testSession }}>...</Scope>` overrides stores for a component subtree.
@@ -406,7 +406,7 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 | D12 | Exhaustive `query(...).match({ loading, error, ready })`       | Guarantees every async state is rendered (`POLYPH510`, `POLYPH540`).                    |
 | D13 | Ban query results in machine `ctx` (`POLYPH408`, `POLYPH710`)  | Keeps server cache as the single source of truth.                                       |
 | D14 | Declarative `optimistic: { query, args, apply }` on `write`    | Standardizes optimistic updates with automatic `onError` rollback.                      |
-| D15 | `store(name, def)` uses the same `machine` idiom               | Zero new concepts for app-level state; supports `persist` and `uses`.                   |
+| D15 | `store(name, def)` uses the same `machine` idiom               | Zero new concepts for app-level state; supports `persist` and `stores`.                 |
 | D16 | `<Scope>` subtree store overrides                              | Clean dependency injection for component tests and `examples`.                          |
 | D17 | Server functions / RPC                                         | **Deferred to Post-MVP.** MVP uses client `query` over HTTP.                        |
 | D18 | Single typed `routes(...)` table with required `notFound`      | Eliminates stringly-typed URL bugs (`POLYPH310`, `POLYPH730`).                          |

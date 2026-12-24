@@ -1,4 +1,4 @@
-# Stores (`store`, `uses`, `<Scope>`)
+# Stores (`store`, `stores`, `<Scope>`)
 
 App-level client state uses `store(name, def)`, which follows the same statechart syntax as `machine()`.
 
@@ -65,15 +65,15 @@ export const CartStore = store("Cart", {
 
 When `SessionStore` transitions on `logout`, `CartStore` receives `"Session.logout"` and runs its transition.
 
-## Bind Stores in Components (`uses`)
+## Bind Stores in Components (`stores`)
 
-Components declare store dependencies with `uses`, then read `stores.<key>` in `view` and `env.stores.<key>` in machine callbacks.
+Components declare store dependencies with `stores`, then read `stores.<key>` in `view` and `env.stores.<key>` in machine callbacks.
 
 ```tsx
 import { component } from "polyph";
 
 export const AccountMenu = component("AccountMenu", {
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   view: ({ stores }) => (
     <div>
       {stores.session.state === "authenticated" ? (

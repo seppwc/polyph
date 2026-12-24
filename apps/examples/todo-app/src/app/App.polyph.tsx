@@ -3,7 +3,7 @@ import { appRoutes } from "./routes";
 import { createSessionStore, SessionStore } from "../shared/stores/session";
 
 export const App = component("App", {
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   view: ({ stores }) => {
     const router = createRouter(appRoutes, {
       stores: () => ({ session: stores.session.snapshot() }),

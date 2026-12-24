@@ -6,7 +6,7 @@ import { sharedStyles } from "../../app/styles";
 import { PolyphLogo } from "../../shared/components/PolyphLogo.polyph";
 
 export const LoginPage = component("LoginPage", {
-  uses: { session: SessionStore },
+  stores: { session: SessionStore },
   queries: {
     login: loginUser,
   },

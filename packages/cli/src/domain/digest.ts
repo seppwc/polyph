@@ -38,7 +38,7 @@ export interface AppComponentDigest {
   readonly initial?: string;
   readonly states: ReadonlyArray<string>;
   readonly props: ReadonlyArray<string>;
-  readonly uses: ReadonlyArray<string>;
+  readonly stores: ReadonlyArray<string>;
   readonly file: string;
 }
 
