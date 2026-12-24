@@ -18,4 +18,5 @@ export const InvalidCounter = component("InvalidCounter", {
     },
   },
   view: () => <div />,
+  events: { inc: null },
 });

@@ -52,6 +52,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     const Panel = component("Panel", {
       initial: "editing",
       ctx: { count: 1, agreed: true },
+      events: { inc: null },
       states: {
         editing: {
           on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
@@ -126,10 +127,11 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     const Form = component("Form", {
       initial: "editing",
       ctx: { text: "" },
+      events: { setText: t.string(), submit: null },
       states: {
         editing: {
           on: {
-            setText: { assign: (_, env) => ({ text: String(env.event) }) },
+            setText: { assign: (_, env) => ({ text: env.event }) },
             submit: { to: "submitted", guard: (ctx) => ctx.text.length > 0 },
           },
         },
@@ -324,19 +326,20 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
         store("ReplayCounter", {
           initial: "idle",
           ctx: { total: 0 },
+          events: { add: t.number() },
           states: {
             idle: {
               on: {
                 add: {
                   to: "active",
-                  assign: (ctx, env) => ({ total: ctx.total + Number(env.event) }),
+                  assign: (ctx, env) => ({ total: ctx.total + env.event }),
                 },
               },
             },
             active: {
               on: {
                 add: {
-                  assign: (ctx, env) => ({ total: ctx.total + Number(env.event) }),
+                  assign: (ctx, env) => ({ total: ctx.total + env.event }),
                 },
               },
             },
@@ -347,6 +350,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       const ChildBadge = component("ChildBadge", {
         initial: "collapsed",
         ctx: { clicks: 0 },
+        events: { toggle: null },
         states: {
           collapsed: {
             on: { toggle: { to: "expanded", assign: (ctx) => ({ clicks: ctx.clicks + 1 }) } },
@@ -366,10 +370,11 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
         stores: { counter: CounterStore },
         initial: "ready",
         ctx: { note: "" },
+        events: { setNote: t.string() },
         states: {
           ready: {
             on: {
-              setNote: { assign: (_, env) => ({ note: String(env.event) }) },
+              setNote: { assign: (_, env) => ({ note: env.event }) },
             },
           },
         },
@@ -491,6 +496,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       stores: { auth: AuthStore },
       initial: "active",
       ctx: { count: 1 },
+      events: { bump: null },
       states: { active: { on: { bump: { assign: (c) => ({ count: c.count + 1 }) } } } },
       view: ({ props, ctx, stores }) => (
         <span>
@@ -608,6 +614,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       const Simple = component("Hooked", {
         initial: "idle",
         ctx: { n: 0 },
+        events: { go: null },
         states: {
           idle: { on: { go: { to: "done", assign: () => ({ n: 1 }) } } },
           done: {},
@@ -638,6 +645,7 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     const Guarded = component("Guarded", {
       initial: "ok",
       ctx: { count: 0 },
+      events: { breakIt: null },
       states: {
         ok: {
           on: {

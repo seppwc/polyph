@@ -195,6 +195,7 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
     const LoginPage = component("LoginPage", {
       initial: "idle",
       ctx: {},
+      events: { signIn: null },
       states: {
         idle: { on: { signIn: { to: "signingIn" } } },
         signingIn: {

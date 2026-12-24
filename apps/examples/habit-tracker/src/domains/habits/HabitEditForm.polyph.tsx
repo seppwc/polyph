@@ -8,6 +8,12 @@ export const HabitEditForm = component("HabitEditForm", {
     habit: HabitSchema,
     onSaved: t.event(HabitSchema),
   },
+  events: {
+    setName: t.string(),
+    setCadence: t.string(),
+    setNotes: t.string(),
+    submit: null,
+  },
   initial: "editing",
   ctx: (props) => ({
     name: props.habit.name,
@@ -20,7 +26,7 @@ export const HabitEditForm = component("HabitEditForm", {
       on: {
         setName: {
           assign: (_, env) => ({
-            name: String(env.event ?? ""),
+            name: env.event,
             error: null,
           }),
         },
@@ -32,7 +38,7 @@ export const HabitEditForm = component("HabitEditForm", {
         },
         setNotes: {
           assign: (_, env) => ({
-            notes: String(env.event ?? ""),
+            notes: env.event,
             error: null,
           }),
         },

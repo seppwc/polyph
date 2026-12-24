@@ -1,4 +1,38 @@
+import type { AnyStandardSchema, StandardSchemaV1 } from "@polyph/schema";
 import type { TraceEvent } from "../trace/trace-log";
+
+export type EventPayloadSchema = AnyStandardSchema | null;
+export type EventsSchemaMap = Record<string, EventPayloadSchema>;
+
+export type InferEventInput<S extends EventPayloadSchema> =
+  S extends null
+    ? undefined
+    : S extends AnyStandardSchema
+      ? StandardSchemaV1.InferInput<S>
+      : never;
+
+export type InferEventOutput<S extends EventPayloadSchema> =
+  S extends null
+    ? undefined
+    : S extends AnyStandardSchema
+      ? StandardSchemaV1.InferOutput<S>
+      : never;
+
+export type EventSendArgs<
+  E extends EventsSchemaMap,
+  K extends keyof E & string,
+> = [InferEventInput<E[K]>] extends [undefined]
+  ? []
+  : undefined extends InferEventInput<E[K]>
+    ? [payload?: InferEventInput<E[K]>]
+    : [payload: InferEventInput<E[K]>];
+
+export type AllEventsPayload<Events extends EventsSchemaMap> =
+  keyof Events extends never
+    ? undefined
+    : string extends keyof Events
+      ? any
+      : InferEventOutput<Events[keyof Events]>;
 
 export interface MachineNav {
   go(routeRef: unknown): void;
@@ -55,9 +89,10 @@ export type InvokeRunFn<
   Props = Record<string, unknown>,
   Result = any,
   Stores = Record<string, any>,
+  Event = any,
 > = (
   ctx: Ctx,
-  env: MachineEnv<Props, any, undefined, Stores>,
+  env: MachineEnv<Props, Event, undefined, Stores>,
 ) => Promise<Result> | Result;
 
 export type InvokeRunTarget<
@@ -65,10 +100,11 @@ export type InvokeRunTarget<
   Props = Record<string, unknown>,
   Result = any,
   Stores = Record<string, any>,
+  Event = any,
 > =
-  | InvokeRunFn<Ctx, Props, Result, Stores>
+  | InvokeRunFn<Ctx, Props, Result, Stores, Event>
   | InvokeBareEndpoint<Result>
-  | InvokeBoundEndpoint<Props, Ctx, any, Result, NonNullInvokeArgs>;
+  | InvokeBoundEndpoint<Props, Ctx, Event, Result, NonNullInvokeArgs>;
 
 export interface InvokeEndpointRunResult {
   readonly promise: Promise<unknown>;
@@ -112,8 +148,9 @@ export interface InvokeConfig<
   Props = Record<string, unknown>,
   Result = any,
   Stores = Record<string, any>,
+  Event = any,
 > {
-  readonly run: InvokeRunTarget<Ctx, Props, Result, Stores>;
+  readonly run: InvokeRunTarget<Ctx, Props, Result, Stores, Event>;
   readonly onDone: TransitionConfig<
     Ctx,
     StateName,
@@ -134,31 +171,58 @@ export interface InvokeConfig<
 
 export type RedirectTarget = { readonly path: string } | string;
 
+export type OnTransitions<
+  Ctx extends Record<string, unknown>,
+  StateName extends string = string,
+  Props = Record<string, unknown>,
+  Stores = Record<string, any>,
+  Events extends EventsSchemaMap = EventsSchemaMap,
+> = {
+  readonly [K in keyof Events & string]?: TransitionConfig<
+    Ctx,
+    StateName,
+    Props,
+    InferEventOutput<Events[K]>,
+    undefined,
+    Stores
+  >;
+};
+
 export interface StateConfig<
   Ctx extends Record<string, unknown>,
   StateName extends string = string,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Events extends EventsSchemaMap = EventsSchemaMap,
 > {
   readonly enter?: (
     ctx: Ctx,
-    env: MachineEnv<Props, any, Error | undefined, Stores>,
+    env: MachineEnv<Props, AllEventsPayload<Events>, Error | undefined, Stores>,
   ) => void;
   readonly exit?: (
     ctx: Ctx,
-    env: MachineEnv<Props, any, Error | undefined, Stores>,
+    env: MachineEnv<Props, AllEventsPayload<Events>, Error | undefined, Stores>,
   ) => void;
   readonly redirect?:
     | ((
         ctx: Ctx,
-        env: MachineEnv<Props, any, Error | undefined, Stores>,
+        env: MachineEnv<
+          Props,
+          AllEventsPayload<Events>,
+          Error | undefined,
+          Stores
+        >,
       ) => RedirectTarget | null | undefined | false | void)
     | RedirectTarget;
-  readonly on?: Record<
-    string,
-    TransitionConfig<Ctx, StateName, Props, any, undefined, Stores>
+  readonly on?: OnTransitions<Ctx, StateName, Props, Stores, Events>;
+  readonly invoke?: InvokeConfig<
+    Ctx,
+    StateName,
+    Props,
+    any,
+    Stores,
+    AllEventsPayload<Events>
   >;
-  readonly invoke?: InvokeConfig<Ctx, StateName, Props, any, Stores>;
   readonly after?: Record<
     number,
     TransitionConfig<Ctx, StateName, Props, undefined, undefined, Stores>
@@ -169,13 +233,15 @@ export interface MachineDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Props, Stores>
-  > = Record<string, StateConfig<Ctx, string, any, any>>,
+    StateConfig<Ctx, string, Props, Stores, Events>
+  > = Record<string, StateConfig<Ctx, string, any, any, any>>,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Events extends EventsSchemaMap = EventsSchemaMap,
 > {
   readonly initial: keyof States & string;
   readonly ctx: Ctx | ((props: Props) => Ctx);
+  readonly events?: Events;
   readonly states: States;
 }
 
@@ -212,12 +278,23 @@ export type ExtractEvents<States> = {
 export interface MachineInstance<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   StateName extends string = string,
-  EventName extends string = string,
+  Events extends EventsSchemaMap | string = EventsSchemaMap,
 > {
   readonly state: StateName;
   readonly ctx: Ctx;
-  send(event: EventName | (string & {}), payload?: unknown): boolean;
-  can(event: EventName | (string & {}), payload?: unknown): boolean;
+  readonly events?: Events extends EventsSchemaMap ? Readonly<Events> : EventsSchemaMap;
+  send: [Events] extends [string]
+    ? (event: Events | (string & {}), payload?: unknown) => boolean
+    : <K extends keyof Events & string>(
+        event: K,
+        ...args: EventSendArgs<Extract<Events, EventsSchemaMap>, K>
+      ) => boolean;
+  can: [Events] extends [string]
+    ? (event: Events | (string & {}), payload?: unknown) => boolean
+    : <K extends keyof Events & string>(
+        event: K,
+        ...args: EventSendArgs<Extract<Events, EventsSchemaMap>, K>
+      ) => boolean;
   snapshot(): MachineSnapshot<Ctx, StateName>;
   trace(): ReadonlyArray<TraceEvent<Ctx, StateName>>;
   subscribe(

@@ -3,6 +3,7 @@ import { component, Each } from "polyph";
 export const ValidPolyphHabits = component("ValidPolyphHabits", {
   initial: "idle",
   ctx: { items: [{ id: "1", label: "First" }] },
+  events: { refresh: null },
   states: {
     idle: {
       on: {

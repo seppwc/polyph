@@ -3,6 +3,7 @@ import { defineStyles } from "vaporcss";
 import {
   createHabit,
   deleteHabit,
+  HabitSchema,
   listHabits,
   toggleHabitCheckIn,
   type Habit,
@@ -105,6 +106,16 @@ export const HabitListPage = component("HabitListPage", {
     ),
   },
   stores: { preferences: PreferencesStore },
+  events: {
+    setNewName: t.string(),
+    setNewCadence: t.string(),
+    setSearchDraft: t.string(),
+    applySearch: null,
+    create: null,
+    toggle: HabitSchema,
+    delete: t.string(),
+    toggleHideCompleted: null,
+  },
   initial: "idle",
   ctx: (props) => ({
     newName: "",
@@ -119,7 +130,7 @@ export const HabitListPage = component("HabitListPage", {
       on: {
         setNewName: {
           assign: (_, env) => ({
-            newName: String(env.event ?? ""),
+            newName: env.event,
             error: null,
           }),
         },
@@ -130,7 +141,7 @@ export const HabitListPage = component("HabitListPage", {
         },
         setSearchDraft: {
           assign: (_, env) => ({
-            searchDraft: String(env.event ?? ""),
+            searchDraft: env.event,
           }),
         },
         applySearch: {
@@ -143,18 +154,16 @@ export const HabitListPage = component("HabitListPage", {
         },
         toggle: {
           to: "toggling",
-          guard: (_, env) => Boolean(env.event && typeof env.event === "object"),
           assign: (_, env) => ({
-            pendingHabit: env.event as Habit,
+            pendingHabit: env.event,
             error: null,
           }),
         },
         delete: {
           to: "deleting",
-          guard: (_, env) =>
-            typeof env.event === "string" && env.event.length > 0,
+          guard: (_, env) => env.event.length > 0,
           assign: (_, env) => ({
-            pendingDeleteId: String(env.event),
+            pendingDeleteId: env.event,
             error: null,
           }),
         },

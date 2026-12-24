@@ -9,6 +9,7 @@ const saveTodo = query.write({
 export const ValidTodoForm = component("ValidTodoForm", {
   initial: "idle",
   ctx: { title: "", error: null as string | null },
+  events: { submit: null },
   states: {
     idle: {
       on: {

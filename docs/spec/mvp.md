@@ -120,6 +120,7 @@ Every stateful component and store uses a declarative statechart with plain, ser
 - **`env` shape:** `{ props, event, error, stores, queries }`.
   - In `onDone`, `env.event` holds the resolved value from `invoke.run`.
   - In `onError`, `env.error` holds the thrown error.
+- **Declared `events`.** Every event used in `on` or sent from `view` MUST be declared in `events` with a payload schema or `null` (`POLYPH411`). Payloads are validated at runtime in development and tests.
 - **Required `onError`.** Every `invoke` block MUST define `onError` (`POLYPH410`).
 - **Immutability.** `assign` returns a partial `ctx` object merged with structural sharing. Direct mutation of `ctx` outside `assign` is forbidden (`POLYPH404`).
 - **Dispatch helpers in views:**
@@ -230,12 +231,16 @@ export const createTodo = query.write({
 `store(name, def)` creates an app-scoped state machine using the same syntax as `machine`.
 
 ```ts
-import { store } from "@polyph/core";
+import { store, t } from "@polyph/core";
 
 export const SessionStore = store("Session", {
   initial: "guest",
   ctx: { userId: null as string | null, token: null as string | null },
   persist: ["token"],
+  events: {
+    login: t.object({ userId: t.string(), token: t.string() }),
+    logout: null,
+  },
   states: {
     guest: {
       on: {
@@ -264,7 +269,7 @@ export const SessionStore = store("Session", {
 
 - Components bind stores with `stores: { session: SessionStore }` and read `stores.session` in `view` and `env`.
 - `persist` saves listed `ctx` keys to `localStorage` in MVP.
-- Cross-store subscriptions use `on: { "Session.logout": { ... } }`.
+- Cross-store subscriptions declare `"Session.logout": SessionStore.events.logout` in `events` and handle `"Session.logout"` in `on`.
 - `<Scope stores={{ session: testSession }}>...</Scope>` overrides stores for a component subtree.
 - Stores MUST NOT mirror query results (`POLYPH710`).
 
@@ -367,6 +372,7 @@ Every compiler diagnostic emits a structured JSON object:
 | `POLYPH406` | `send(...)` evaluated outside an event-handler body (wrap in `() => send(...)`)      |
 | `POLYPH408` | Query result assigned into machine `ctx`                                                   |
 | `POLYPH410` | `invoke` block missing required `onError` transition                                       |
+| `POLYPH411` | Event used in `on` or `send(...)` is not declared in `events`                              |
 | `POLYPH510` | Unhandled query status in `.match(...)`                                                    |
 | `POLYPH511` | `write` endpoint passed to `query(...)`                                                    |
 | `POLYPH540` | Query status coverage check in `polyph test` / `polyph check --strict`                     |

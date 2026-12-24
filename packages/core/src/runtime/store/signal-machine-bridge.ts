@@ -1,17 +1,32 @@
 import { createSignal } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
-import type { MachineInstance, MachineSnapshot } from "@polyph/machine";
+import type {
+  EventSendArgs,
+  EventsSchemaMap,
+  MachineInstance,
+  MachineSnapshot,
+} from "@polyph/machine";
 import { scheduleUpdate } from "../mount/scheduler";
 
 export interface SignalMachineBridge<
   Ctx extends Record<string, unknown>,
   StateName extends string,
-  EventName extends string,
+  Events extends EventsSchemaMap | string = EventsSchemaMap,
 > {
   readonly state: StateName;
   readonly ctx: Ctx;
-  readonly send: (event: EventName | (string & {}), payload?: unknown) => boolean;
-  readonly can: (event: EventName | (string & {}), payload?: unknown) => boolean;
+  readonly send: [Events] extends [string]
+    ? (event: Events | (string & {}), payload?: unknown) => boolean
+    : <K extends keyof Events & string>(
+        event: K,
+        ...args: EventSendArgs<Extract<Events, EventsSchemaMap>, K>
+      ) => boolean;
+  readonly can: [Events] extends [string]
+    ? (event: Events | (string & {}), payload?: unknown) => boolean
+    : <K extends keyof Events & string>(
+        event: K,
+        ...args: EventSendArgs<Extract<Events, EventsSchemaMap>, K>
+      ) => boolean;
   readonly dispose: () => void;
 }
 
@@ -22,11 +37,11 @@ function clonePlain<T extends Record<string, unknown>>(obj: T): T {
 export function createSignalMachineBridge<
   Ctx extends Record<string, unknown>,
   StateName extends string,
-  EventName extends string,
+  Events extends EventsSchemaMap | string = EventsSchemaMap,
 >(
-  instance: MachineInstance<Ctx, StateName, EventName>,
+  instance: MachineInstance<Ctx, StateName, Events>,
   isDisposed: () => boolean,
-): SignalMachineBridge<Ctx, StateName, EventName> {
+): SignalMachineBridge<Ctx, StateName, Events> {
   const [stateSig, setStateSig] = createSignal<StateName>(instance.state);
   const [ctxStore, setCtxStore] = createStore<Ctx>(clonePlain(instance.ctx));
   const [canTick, setCanTick] = createSignal(0);
@@ -47,11 +62,16 @@ export function createSignalMachineBridge<
       return stateSig();
     },
     ctx: ctxStore,
-    send: (event, payload) => instance.send(event, payload),
-    can: (event, payload) => {
+    send: ((event: any, ...args: any[]) =>
+      (instance.send as (...a: any[]) => boolean)(event, ...args)) as SignalMachineBridge<
+      Ctx,
+      StateName,
+      Events
+    >["send"],
+    can: ((event: any, ...args: any[]) => {
       canTick();
-      return instance.can(event, payload);
-    },
+      return (instance.can as (...a: any[]) => boolean)(event, ...args);
+    }) as SignalMachineBridge<Ctx, StateName, Events>["can"],
     dispose: unsubscribe,
   };
 }

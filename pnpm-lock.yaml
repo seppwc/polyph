@@ -372,6 +372,10 @@ importers:
         version: 5.9.3
 
   packages/machine:
+    dependencies:
+      '@polyph/schema':
+        specifier: workspace:*
+        version: link:../schema
     devDependencies:
       '@polyph/eslint-config':
         specifier: workspace:*

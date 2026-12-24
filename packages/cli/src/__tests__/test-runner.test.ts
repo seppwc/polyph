@@ -61,6 +61,7 @@ export const TodoPanel = component("TodoPanel", {
   props: {
     onSaved: t.event(t.object({ count: t.int() })),
   },
+  events: { inc: null },
   initial: "idle",
   ctx: { count: 0 },
   states: {
@@ -151,6 +152,7 @@ export const TodoPanel = component("TodoPanel", {
 import { component } from "polyph";
 
 export const Counter = component("Counter", {
+  events: { inc: null },
   initial: "idle",
   ctx: { count: 0 },
   states: {
@@ -298,6 +300,7 @@ export const BadExpect = component("BadExpect", {
 import { component } from "polyph";
 
 export const ContractBug = component("ContractBug", {
+  events: { unlock: null, boom: null, noop: null },
   initial: "locked",
   ctx: { count: 0 },
   states: {
@@ -393,6 +396,7 @@ export const saveItem = query.write({
 });
 
 export const AsyncInvoke = component("AsyncInvoke", {
+  events: { save: null },
   initial: "idle",
   ctx: { saved: false },
   states: {

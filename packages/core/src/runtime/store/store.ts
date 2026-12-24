@@ -1,7 +1,9 @@
 import {
   machine,
+  type EventsSchemaMap,
   type MachineInstance,
   type MachineNav,
+  type MachineSnapshot,
   type StateConfig,
   type TraceEvent,
 } from "@polyph/machine";
@@ -22,13 +24,18 @@ export { StoreEventBus } from "./store-event-bus";
 
 export interface StoreDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
+  Events extends EventsSchemaMap = EventsSchemaMap,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Record<string, never>>
-  > = Record<string, StateConfig<Ctx, string, Record<string, never>>>,
+    StateConfig<Ctx, string, Record<string, never>, Record<string, any>, Events>
+  > = Record<
+    string,
+    StateConfig<Ctx, string, Record<string, never>, Record<string, any>, Events>
+  >,
 > {
   readonly initial: keyof States & string;
   readonly ctx: Ctx | (() => Ctx);
+  readonly events?: Events;
   readonly persist?: ReadonlyArray<keyof Ctx & string>;
   readonly states: States;
 }
@@ -41,35 +48,61 @@ export interface StoreOptions {
   readonly maxTraceLength?: number;
 }
 
-type ExtractEvents<States> = {
-  [S in keyof States]: States[S] extends { on?: infer On }
-    ? On extends Record<string, unknown>
-      ? keyof On & string
-      : never
-    : never;
-}[keyof States];
-
 export interface StoreInstance<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   StateName extends string = string,
-  EventName extends string = string,
-> extends MachineInstance<Ctx, StateName, EventName> {
+  Events extends EventsSchemaMap | string = EventsSchemaMap,
+> extends MachineInstance<Ctx, StateName, Events> {
   readonly name: string;
+  readonly events: Events extends EventsSchemaMap
+    ? Readonly<Events>
+    : EventsSchemaMap;
 }
 
-export type StoresMap = Record<string, StoreInstance<any, any, any>>;
+export interface AnyStoreInstance {
+  readonly name: string;
+  readonly state: any;
+  readonly ctx: any;
+  readonly events?: EventsSchemaMap;
+  send(...args: any[]): boolean;
+  can(...args: any[]): boolean;
+  snapshot(): MachineSnapshot<any, any>;
+  trace(): ReadonlyArray<TraceEvent<any, any>>;
+  subscribe(
+    listener: (snapshot: MachineSnapshot<any, any>) => void,
+  ): () => void;
+  stop(): void;
+}
+
+export type StoresMap = Record<string, AnyStoreInstance>;
 
 export function store<
   Ctx extends Record<string, unknown>,
+  Events extends EventsSchemaMap = Record<string, never>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Record<string, never>>
+    StateConfig<
+      NoInfer<Ctx>,
+      string,
+      Record<string, never>,
+      Record<string, any>,
+      NoInfer<Events>
+    >
+  > = Record<
+    string,
+    StateConfig<
+      NoInfer<Ctx>,
+      string,
+      Record<string, never>,
+      Record<string, any>,
+      NoInfer<Events>
+    >
   >,
 >(
   name: string,
-  def: StoreDefinition<Ctx, States>,
+  def: StoreDefinition<Ctx, Events, States>,
   options: StoreOptions = {},
-): StoreInstance<Ctx, keyof States & string, ExtractEvents<States>> {
+): StoreInstance<Ctx, keyof States & string, Events> {
   if (!name || typeof name !== "string") {
     throw new Error("store(name, def) requires a non-empty store name");
   }
@@ -86,10 +119,17 @@ export function store<
     rawInitialCtx,
   );
 
-  const m = machine<Ctx, States, Record<string, never>>(
+  const m = machine<
+    Ctx,
+    Events,
+    States,
+    Record<string, never>,
+    Record<string, any>
+  >(
     {
       initial: def.initial,
       ctx: hydratedCtx,
+      events: def.events,
       states: def.states,
     },
     {
@@ -126,7 +166,10 @@ export function store<
         subscribedEvents.add(eventKey);
         busUnsubs.push(
           bus.subscribe(eventKey, (payload) => {
-            m.send(eventKey, payload);
+            (m.send as (event: string, payload?: unknown) => boolean)(
+              eventKey,
+              payload,
+            );
           }),
         );
       }
@@ -141,8 +184,23 @@ export function store<
     get ctx() {
       return m.ctx;
     },
-    send: (event, payload) => m.send(event, payload),
-    can: (event, payload) => m.can(event, payload),
+    events: (def.events ?? {}) as StoreInstance<
+      Ctx,
+      keyof States & string,
+      Events
+    >["events"],
+    send: ((event: any, ...args: any[]) =>
+      (m.send as (...a: any[]) => boolean)(event, ...args)) as StoreInstance<
+      Ctx,
+      keyof States & string,
+      Events
+    >["send"],
+    can: ((event: any, ...args: any[]) =>
+      (m.can as (...a: any[]) => boolean)(event, ...args)) as StoreInstance<
+      Ctx,
+      keyof States & string,
+      Events
+    >["can"],
     snapshot: () => m.snapshot(),
     trace: () => m.trace(),
     subscribe: (listener) => m.subscribe(listener),

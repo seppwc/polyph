@@ -87,6 +87,11 @@ export const ${componentName} = component("${componentName}", {
     label: t.default(t.string(), "${componentName}"),
     onAction: t.event(t.object({ count: t.int() })),
   },
+  events: {
+    activate: null,
+    increment: null,
+    reset: null,
+  },
   initial: "idle",
   ctx: { count: 0 },
   states: {

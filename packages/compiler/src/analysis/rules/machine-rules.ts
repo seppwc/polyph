@@ -7,9 +7,11 @@ import {
   isInsideMachineDefinition,
   isInsideViewBodyWithoutHandler,
   isInsideViewCallback,
+  MACHINE_BUILDERS,
 } from "../ast/polyph-scopes";
 import {
   getPropertyNameText,
+  getPropertyValue,
   getRootIdentifierName,
   hasObjectProperty,
   isAssignmentOperator,
@@ -270,8 +272,189 @@ export const invokeOnErrorRule: DiagnosticRule = {
   },
 };
 
+function collectDeclaredEvents(
+  defObj: ts.ObjectLiteralExpression,
+  typeChecker: ts.TypeChecker,
+): ReadonlySet<string> {
+  const declared = new Set<string>();
+  const eventsExpr = getPropertyValue(defObj, "events");
+  if (!eventsExpr) {
+    return declared;
+  }
+
+  if (ts.isObjectLiteralExpression(eventsExpr)) {
+    let hasSpread = false;
+    for (const prop of eventsExpr.properties) {
+      if (ts.isSpreadAssignment(prop)) {
+        hasSpread = true;
+        break;
+      }
+      if (ts.isPropertyAssignment(prop) || ts.isMethodDeclaration(prop)) {
+        const name = getPropertyNameText(prop.name);
+        if (name !== undefined) declared.add(name);
+      } else if (ts.isShorthandPropertyAssignment(prop)) {
+        declared.add(prop.name.text);
+      }
+    }
+    if (!hasSpread) {
+      return declared;
+    }
+  }
+
+  const eventsType = typeChecker.getTypeAtLocation(eventsExpr);
+  for (const sym of eventsType.getProperties()) {
+    declared.add(sym.getName());
+  }
+  return declared;
+}
+
+function getViewObjectParamName(viewExpr: ts.Expression): string | undefined {
+  if (
+    ts.isArrowFunction(viewExpr) ||
+    ts.isFunctionExpression(viewExpr)
+  ) {
+    const param0 = viewExpr.parameters[0];
+    if (param0 && ts.isIdentifier(param0.name)) {
+      return param0.name.text;
+    }
+  }
+  return undefined;
+}
+
+function getViewMethodParamName(
+  defObj: ts.ObjectLiteralExpression,
+): { readonly body: ts.Node; readonly paramName: string | undefined } | undefined {
+  for (const prop of defObj.properties) {
+    if (ts.isPropertyAssignment(prop) && getPropertyNameText(prop.name) === "view") {
+      return {
+        body: prop.initializer,
+        paramName: getViewObjectParamName(prop.initializer),
+      };
+    }
+    if (ts.isMethodDeclaration(prop) && getPropertyNameText(prop.name) === "view") {
+      const param0 = prop.parameters[0];
+      return {
+        body: prop,
+        paramName: param0 && ts.isIdentifier(param0.name) ? param0.name.text : undefined,
+      };
+    }
+  }
+  return undefined;
+}
+
+export const undeclaredEventRule: DiagnosticRule = {
+  id: "POLYPH411",
+  visit(node, ctx) {
+    if (!ts.isCallExpression(node)) return;
+    if (!ts.isIdentifier(node.expression) || !MACHINE_BUILDERS.has(node.expression.text)) {
+      return;
+    }
+
+    const builder = node.expression.text;
+    const defArg = builder === "machine" ? node.arguments[0] : node.arguments[1];
+    if (!defArg || !ts.isObjectLiteralExpression(defArg)) return;
+
+    const declaredEvents = collectDeclaredEvents(defArg, ctx.typeChecker);
+
+    const statesExpr = getPropertyValue(defArg, "states");
+    if (statesExpr && ts.isObjectLiteralExpression(statesExpr)) {
+      for (const stateProp of statesExpr.properties) {
+        if (
+          !ts.isPropertyAssignment(stateProp) ||
+          !ts.isObjectLiteralExpression(stateProp.initializer)
+        ) {
+          continue;
+        }
+        const onExpr = getPropertyValue(stateProp.initializer, "on");
+        if (!onExpr || !ts.isObjectLiteralExpression(onExpr)) continue;
+
+        for (const onProp of onExpr.properties) {
+          let eventName: string | undefined;
+          let targetNode: ts.Node = onProp;
+          if (ts.isPropertyAssignment(onProp) || ts.isMethodDeclaration(onProp)) {
+            eventName = getPropertyNameText(onProp.name);
+            targetNode = onProp.name;
+          } else if (ts.isShorthandPropertyAssignment(onProp)) {
+            eventName = onProp.name.text;
+            targetNode = onProp.name;
+          }
+
+          if (eventName !== undefined && !declaredEvents.has(eventName)) {
+            ctx.report(targetNode, {
+              code: "POLYPH411",
+              severity: "error",
+              message: `Event "${eventName}" in "on" is not declared in "events".`,
+              why: "Every event handled by a machine, store, or component must be declared in its events map with a payload schema or null.",
+              fix: {
+                description: `Declare "${eventName}" in the events map.`,
+                replacement: `events: { ${eventName}: null }`,
+                target: targetNode.getText(ctx.sourceFile),
+              },
+            });
+          }
+        }
+      }
+    }
+
+    if (builder === "component") {
+      const viewInfo = getViewMethodParamName(defArg);
+      if (viewInfo) {
+        const visitView = (current: ts.Node): void => {
+          if (
+            current !== node &&
+            ts.isCallExpression(current) &&
+            ts.isIdentifier(current.expression) &&
+            MACHINE_BUILDERS.has(current.expression.text)
+          ) {
+            return;
+          }
+
+          if (ts.isCallExpression(current)) {
+            const callee = current.expression;
+            const isBareSend =
+              ts.isIdentifier(callee) && callee.text === "send";
+            const isVcSend =
+              viewInfo.paramName !== undefined &&
+              ts.isPropertyAccessExpression(callee) &&
+              ts.isIdentifier(callee.expression) &&
+              callee.expression.text === viewInfo.paramName &&
+              callee.name.text === "send";
+
+            if (isBareSend || isVcSend) {
+              const firstArg = current.arguments[0];
+              if (
+                firstArg &&
+                (ts.isStringLiteral(firstArg) ||
+                  ts.isNoSubstitutionTemplateLiteral(firstArg)) &&
+                !declaredEvents.has(firstArg.text)
+              ) {
+                ctx.report(firstArg, {
+                  code: "POLYPH411",
+                  severity: "error",
+                  message: `Event "${firstArg.text}" sent from view is not declared in "events".`,
+                  why: "Every event sent from view must be declared in the component's events map.",
+                  fix: {
+                    description: `Declare "${firstArg.text}" in the events map.`,
+                    replacement: `events: { ${firstArg.text}: null }`,
+                    target: firstArg.getText(ctx.sourceFile),
+                  },
+                });
+              }
+            }
+          }
+
+          ts.forEachChild(current, visitView);
+        };
+
+        visitView(viewInfo.body);
+      }
+    }
+  },
+};
+
 export const machineRules: ReadonlyArray<DiagnosticRule> = [
   sideEffectOrApiOutsideInvokeRule,
   immutableCtxRule,
   invokeOnErrorRule,
+  undeclaredEventRule,
 ];

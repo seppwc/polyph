@@ -1,4 +1,4 @@
-import { store } from "polyph";
+import { store, t } from "polyph";
 
 export interface SessionCtx {
   readonly userId: string | null;
@@ -15,23 +15,24 @@ export function createSessionStore() {
       token: null as string | null,
     },
     persist: ["userId", "email", "token"],
+    events: {
+      login: t.object({
+        userId: t.optional(t.string()),
+        email: t.optional(t.string()),
+        token: t.optional(t.string()),
+      }),
+      logout: null,
+    },
     states: {
       guest: {
         on: {
           login: {
             to: "authenticated",
-            assign: (_, env) => {
-              const payload = env.event as {
-                userId?: string;
-                email?: string;
-                token?: string;
-              };
-              return {
-                userId: payload?.userId ?? null,
-                email: payload?.email ?? null,
-                token: payload?.token ?? null,
-              };
-            },
+            assign: (_, env) => ({
+              userId: env.event.userId ?? null,
+              email: env.event.email ?? null,
+              token: env.event.token ?? null,
+            }),
           },
         },
       },

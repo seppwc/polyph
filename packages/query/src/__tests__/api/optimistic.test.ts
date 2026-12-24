@@ -207,6 +207,7 @@ describe("optimistic updates", () => {
       const m = machine({
         initial: "idle",
         ctx: { id: "2", error: null as string | null },
+        events: { remove: null },
         states: {
           idle: {
             on: { remove: { to: "deleting" } },

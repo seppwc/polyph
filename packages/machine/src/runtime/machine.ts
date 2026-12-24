@@ -1,5 +1,7 @@
+import { adaptStandardSchema } from "@polyph/schema";
 import type {
-  ExtractEvents,
+  EventSendArgs,
+  EventsSchemaMap,
   InvokeBareEndpoint,
   InvokeBoundEndpoint,
   InvokeEndpointRunner,
@@ -21,6 +23,21 @@ const DEFAULT_NAV: MachineNav = {
   go: () => {},
 };
 
+function isDevOrTest(): boolean {
+  if (typeof process !== "undefined" && process.env) {
+    return process.env.NODE_ENV !== "production";
+  }
+  const metaEnv = (
+    import.meta as { env?: { PROD?: boolean; MODE?: string } }
+  ).env;
+  if (metaEnv) {
+    if (metaEnv.PROD === true || metaEnv.MODE === "production") {
+      return false;
+    }
+  }
+  return true;
+}
+
 function runFallbackEndpoint(
   target: InvokeBareEndpoint | InvokeBoundEndpoint<any, any, any, any>,
   source: { readonly props: any; readonly ctx: any; readonly event: any },
@@ -41,19 +58,22 @@ export class StateMachineRuntime<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Props, Stores>
+    StateConfig<Ctx, string, Props, Stores, Events>
   >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
+  Events extends EventsSchemaMap = Record<string, never>,
 > implements
-    MachineInstance<Ctx, keyof States & string, ExtractEvents<States>>
+    MachineInstance<Ctx, keyof States & string, Events>
 {
   private readonly def: MachineDefinition<
     Ctx,
     States,
     Props,
-    Stores
+    Stores,
+    Events
   >;
+  private readonly eventsMap: Events;
   private readonly props: Props;
   private readonly nav: MachineNav;
   private readonly stores: Stores;
@@ -69,11 +89,12 @@ export class StateMachineRuntime<
   private stopped = false;
 
   constructor(
-    def: MachineDefinition<Ctx, States, Props, Stores>,
+    def: MachineDefinition<Ctx, States, Props, Stores, Events>,
     options: MachineOptions<Props, Stores, Ctx> = {},
   ) {
     validateDefinition(def);
     this.def = def;
+    this.eventsMap = (def.events ?? {}) as Events;
     this.props = (options.props ?? {}) as Props;
     this.nav = options.nav ?? DEFAULT_NAV;
     this.stores = (options.stores ?? {}) as Stores;
@@ -101,19 +122,40 @@ export class StateMachineRuntime<
     return this.currentCtx;
   }
 
+  get events(): Readonly<Events> {
+    return this.eventsMap;
+  }
+
   readonly snapshot = (): MachineSnapshot<Ctx, keyof States & string> => ({
     state: this.currentState,
     ctx: this.currentCtx,
   });
 
-  readonly send = (
-    event: ExtractEvents<States> | (string & {}),
-    payload?: unknown,
+  private validateEventPayload(event: string, payload: unknown): unknown {
+    if (!isDevOrTest() || !(event in this.eventsMap)) {
+      return payload;
+    }
+    const schema = this.eventsMap[event];
+    if (schema === null || schema === undefined) {
+      if (payload !== undefined) {
+        throw new Error(`Event "${event}" does not accept a payload`);
+      }
+      return undefined;
+    }
+    return adaptStandardSchema(schema).parse(payload);
+  }
+
+  readonly send = <K extends keyof Events & string>(
+    event: K,
+    ...args: EventSendArgs<Events, K>
   ): boolean => {
+    const payload = args[0];
     if (this.stopped) {
       this.traceLog.recordIgnored(this.currentState, event, payload, "stopped");
       return false;
     }
+
+    const validatedPayload = this.validateEventPayload(event, payload);
 
     const stateDef = this.def.states[this.currentState];
     const transition = stateDef?.on?.[event];
@@ -121,7 +163,7 @@ export class StateMachineRuntime<
       this.traceLog.recordIgnored(
         this.currentState,
         event,
-        payload,
+        validatedPayload,
         "no-transition",
       );
       return false;
@@ -130,22 +172,27 @@ export class StateMachineRuntime<
     return this.executeTransition(
       event,
       transition,
-      payload,
-      this.createEnv(payload, undefined),
+      validatedPayload,
+      this.createEnv(validatedPayload, undefined),
     );
   };
 
-  readonly can = (
-    event: ExtractEvents<States> | (string & {}),
-    payload?: unknown,
+  readonly can = <K extends keyof Events & string>(
+    event: K,
+    ...args: EventSendArgs<Events, K>
   ): boolean => {
+    const payload = args[0];
     if (this.stopped) return false;
     const stateDef = this.def.states[this.currentState];
     const transition = stateDef?.on?.[event];
     if (!transition) return false;
+    const validatedPayload = this.validateEventPayload(event, payload);
     if (!transition.guard) return true;
     return Boolean(
-      transition.guard(this.currentCtx, this.createEnv(payload, undefined)),
+      transition.guard(
+        this.currentCtx,
+        this.createEnv(validatedPayload, undefined),
+      ),
     );
   };
 
@@ -351,15 +398,22 @@ export class StateMachineRuntime<
 
 export function machine<
   Ctx extends Record<string, unknown>,
+  Events extends EventsSchemaMap = Record<string, never>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Props, Stores>
+    StateConfig<NoInfer<Ctx>, string, Props, Stores, NoInfer<Events>>
+  > = Record<
+    string,
+    StateConfig<NoInfer<Ctx>, string, Props, Stores, NoInfer<Events>>
   >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
 >(
-  def: MachineDefinition<Ctx, States, Props, Stores>,
+  def: MachineDefinition<Ctx, States, Props, Stores, Events>,
   options: MachineOptions<Props, Stores, Ctx> = {},
-): MachineInstance<Ctx, keyof States & string, ExtractEvents<States>> {
-  return new StateMachineRuntime(def, options);
+): MachineInstance<Ctx, keyof States & string, Events> {
+  return new StateMachineRuntime<Ctx, States, Props, Stores, Events>(
+    def,
+    options,
+  );
 }

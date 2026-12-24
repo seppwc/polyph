@@ -3,6 +3,7 @@ import type {
   AppTraceEvent,
   ComponentContract,
   ComponentExample,
+  EventsSchemaMap,
 } from "polyph";
 
 export type FailingExpectationKind =
@@ -79,6 +80,7 @@ export interface FuzzResult {
 export interface FuzzableComponent {
   readonly displayName: string;
   readonly contract?: ComponentContract;
+  readonly events?: EventsSchemaMap;
   readonly stateEvents?: ReadonlyArray<string>;
   readonly examples?: ReadonlyArray<ComponentExample<Record<string, never>>>;
 }

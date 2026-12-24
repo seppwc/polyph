@@ -6,6 +6,9 @@ import {
 } from "solid-js";
 import {
   machine,
+  type EventSendArgs,
+  type EventsSchemaMap,
+  type InferEventInput,
   type StateConfig,
 } from "@polyph/machine";
 import {
@@ -36,14 +39,6 @@ import {
 } from "./component-props";
 import { bindStores } from "./store-binding";
 
-type ExtractEvents<States> = {
-  [S in keyof States]: States[S] extends { on?: infer On }
-    ? On extends Record<string, unknown>
-      ? keyof On & string
-      : never
-    : never;
-}[keyof States];
-
 export type InferStores<S extends StoresMap> = {
   readonly [K in keyof S]: S[K];
 };
@@ -69,7 +64,7 @@ export interface ViewContext<
   P extends PropsSchemaMap,
   Ctx extends Record<string, unknown>,
   StateName extends string,
-  EventName extends string,
+  Events extends EventsSchemaMap = Record<string, never>,
   U extends StoresMap = Record<string, never>,
   Q extends QueriesMap<any, any> = Record<string, never>,
 > {
@@ -78,8 +73,14 @@ export interface ViewContext<
   readonly ctx: Ctx;
   readonly stores: InferStores<U>;
   readonly queries: InferViewQueries<Q>;
-  readonly send: (event: EventName | (string & {}), payload?: unknown) => boolean;
-  readonly can: (event: EventName | (string & {}), payload?: unknown) => boolean;
+  readonly send: <K extends keyof Events & string>(
+    event: K,
+    ...args: EventSendArgs<Events, K>
+  ) => boolean;
+  readonly can: <K extends keyof Events & string>(
+    event: K,
+    ...args: EventSendArgs<Events, K>
+  ) => boolean;
   readonly emit: <K extends EventPropKeys<P>>(
     event: K,
     ...args: EventPayload<P, K> extends undefined
@@ -125,17 +126,33 @@ export interface ExampleExpect {
   readonly a11y?: ReadonlyArray<A11yExpectation>;
 }
 
-export type ExampleStep =
-  | { readonly send: string; readonly payload?: unknown }
+export type ExampleSendStep<Events extends EventsSchemaMap = EventsSchemaMap> =
+  string extends keyof Events
+    ? { readonly send: string; readonly payload?: unknown }
+    : {
+        [K in keyof Events & string]: [InferEventInput<Events[K]>] extends [
+          undefined,
+        ]
+          ? { readonly send: K; readonly payload?: undefined }
+          : undefined extends InferEventInput<Events[K]>
+            ? { readonly send: K; readonly payload?: InferEventInput<Events[K]> }
+            : { readonly send: K; readonly payload: InferEventInput<Events[K]> };
+      }[keyof Events & string];
+
+export type ExampleStep<Events extends EventsSchemaMap = EventsSchemaMap> =
+  | ExampleSendStep<Events>
   | { readonly click: A11yExpectation | string }
   | { readonly input: A11yExpectation | string; readonly value: string };
 
-export interface ComponentExample<P extends PropsSchemaMap = PropsSchemaMap> {
+export interface ComponentExample<
+  P extends PropsSchemaMap = PropsSchemaMap,
+  Events extends EventsSchemaMap = EventsSchemaMap,
+> {
   readonly name?: string;
   readonly props?: InferInputProps<P>;
   readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
   readonly mocks?: ExampleMocks;
-  readonly steps?: ReadonlyArray<ExampleStep>;
+  readonly steps?: ReadonlyArray<ExampleStep<Events>>;
   readonly expect: ExampleExpect;
 }
 
@@ -152,7 +169,8 @@ export interface StatefulComponentDef<
       NoInfer<Ctx>,
       string,
       InferOutputProps<P>,
-      InferStores<U>
+      InferStores<U>,
+      NoInfer<Events>
     >
   >,
   U extends StoresMap = Record<string, never>,
@@ -160,10 +178,12 @@ export interface StatefulComponentDef<
     string,
     never
   >,
+  Events extends EventsSchemaMap = Record<string, never>,
 > {
   readonly props?: P;
   readonly stores?: U;
   readonly queries?: Q;
+  readonly events?: Events;
   readonly initial: keyof States & string;
   readonly ctx?: Ctx | ((props: InferOutputProps<P>) => Ctx);
   readonly states: States;
@@ -172,12 +192,12 @@ export interface StatefulComponentDef<
       P,
       Ctx,
       keyof States & string,
-      ExtractEvents<States>,
+      Events,
       U,
       Q
     >,
   ) => JSX.Element;
-  readonly examples?: ReadonlyArray<ComponentExample<P>>;
+  readonly examples?: ReadonlyArray<ComponentExample<P, NoInfer<Events>>>;
   readonly contract?: ComponentContract;
 }
 
@@ -192,22 +212,27 @@ export interface StatelessComponentDef<
   readonly props?: P;
   readonly stores?: U;
   readonly queries?: Q;
+  readonly events?: undefined;
   readonly initial?: undefined;
   readonly ctx?: undefined;
   readonly states?: undefined;
   readonly view: (
-    vc: ViewContext<P, Record<string, never>, never, never, U, Q>,
+    vc: ViewContext<P, Record<string, never>, never, Record<string, never>, U, Q>,
   ) => JSX.Element;
-  readonly examples?: ReadonlyArray<ComponentExample<P>>;
+  readonly examples?: ReadonlyArray<ComponentExample<P, Record<string, never>>>;
   readonly contract?: ComponentContract;
 }
 
-export type PolyphComponent<P extends PropsSchemaMap = PropsSchemaMap> = ((
+export type PolyphComponent<
+  P extends PropsSchemaMap = PropsSchemaMap,
+  Events extends EventsSchemaMap = EventsSchemaMap,
+> = ((
   props: InferInputProps<P>,
 ) => JSX.Element) & {
   readonly displayName: string;
-  readonly examples?: ReadonlyArray<ComponentExample<P>>;
+  readonly examples?: ReadonlyArray<ComponentExample<P, Events>>;
   readonly contract?: ComponentContract;
+  readonly events?: Readonly<Events>;
   readonly stateEvents?: ReadonlyArray<string>;
 };
 
@@ -216,19 +241,30 @@ export function component<
   U extends StoresMap,
   Q extends QueriesMap<InferOutputProps<P>, NoInfer<Ctx>>,
   Ctx extends Record<string, unknown>,
+  Events extends EventsSchemaMap = Record<string, never>,
   States extends Record<
     string,
     StateConfig<
       NoInfer<Ctx>,
       string,
       InferOutputProps<P>,
-      InferStores<U>
+      InferStores<U>,
+      NoInfer<Events>
+    >
+  > = Record<
+    string,
+    StateConfig<
+      NoInfer<Ctx>,
+      string,
+      InferOutputProps<P>,
+      InferStores<U>,
+      NoInfer<Events>
     >
   >,
 >(
   name: string,
-  def: StatefulComponentDef<P, Ctx, States, U, Q>,
-): PolyphComponent<P>;
+  def: StatefulComponentDef<P, Ctx, States, U, Q, Events>,
+): PolyphComponent<P, Events>;
 
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
@@ -240,7 +276,7 @@ export function component<
 >(
   name: string,
   def: StatelessComponentDef<P, U, Q>,
-): PolyphComponent<P>;
+): PolyphComponent<P, Record<string, never>>;
 
 let componentInstanceCounter = 0;
 
@@ -249,13 +285,15 @@ export function component<
   U extends StoresMap = Record<string, never>,
   Q extends QueriesMap<any, any> = Record<string, never>,
   Ctx extends Record<string, unknown> = Record<string, unknown>,
+  Events extends EventsSchemaMap = Record<string, never>,
   States extends Record<
     string,
     StateConfig<
       NoInfer<Ctx>,
       string,
       InferOutputProps<P>,
-      InferStores<U>
+      InferStores<U>,
+      NoInfer<Events>
     >
   > = Record<
     string,
@@ -263,13 +301,16 @@ export function component<
       Ctx,
       string,
       InferOutputProps<P>,
-      InferStores<U>
+      InferStores<U>,
+      Events
     >
   >,
 >(
   name: string,
-  def: StatefulComponentDef<P, Ctx, States, U, Q> | StatelessComponentDef<P, U, Q>,
-): PolyphComponent<P> {
+  def:
+    | StatefulComponentDef<P, Ctx, States, U, Q, Events>
+    | StatelessComponentDef<P, U, Q>,
+): PolyphComponent<P, Events> {
   const ComponentFn = (rawProps: InferInputProps<P>): JSX.Element => {
     const registry = useContext(MountRegistryContext);
     const parentId = useContext(ParentComponentContext);
@@ -354,6 +395,7 @@ export function component<
     if (def.states && def.initial !== undefined) {
       const m = machine<
         Ctx,
+        Events,
         States,
         InferOutputProps<P>,
         InferStores<U>
@@ -361,6 +403,7 @@ export function component<
         {
           initial: def.initial,
           ctx: (def.ctx ?? ({} as Ctx)) as Ctx | ((p: InferOutputProps<P>) => Ctx),
+          events: def.events,
           states: def.states,
         },
         {
@@ -415,7 +458,7 @@ export function component<
       const bridge = createSignalMachineBridge<
         Ctx,
         keyof States & string,
-        ExtractEvents<States>
+        Events
       >(m, () => disposed);
 
       const { viewQueries, cleanupQueries } = bindDeclaredQueries(
@@ -436,7 +479,8 @@ export function component<
         contract: def.contract,
         trace: () => m.trace(),
         isDisposed: () => disposed,
-        send: (event, payload) => m.send(event, payload),
+        send: (event, payload) =>
+          (m.send as (ev: string, p?: unknown) => boolean)(event, payload),
       });
 
       onCleanup(() => {
@@ -452,7 +496,7 @@ export function component<
         P,
         Ctx,
         keyof States & string,
-        ExtractEvents<States>,
+        Events,
         U,
         Q
       > = {
@@ -472,7 +516,9 @@ export function component<
         value: componentId,
         get children() {
           return untrack(() =>
-            (def as StatefulComponentDef<P, Ctx, States, U, Q>).view(viewCtx),
+            (def as StatefulComponentDef<P, Ctx, States, U, Q, Events>).view(
+              viewCtx,
+            ),
           );
         },
       });
@@ -508,7 +554,7 @@ export function component<
       P,
       Record<string, never>,
       never,
-      never,
+      Record<string, never>,
       U,
       Q
     > = {
@@ -547,13 +593,18 @@ export function component<
 
   ComponentFn.displayName = name;
   if (def.examples !== undefined) {
-    (ComponentFn as { examples?: ReadonlyArray<ComponentExample<P>> }).examples = def.examples;
+    (
+      ComponentFn as { examples?: ReadonlyArray<ComponentExample<P, Events>> }
+    ).examples = def.examples;
   }
   if (def.contract !== undefined) {
     (ComponentFn as { contract?: ComponentContract }).contract = def.contract;
   }
+  if (def.events !== undefined) {
+    (ComponentFn as { events?: Readonly<Events> }).events = def.events;
+  }
   if (stateEventSet.size > 0) {
     (ComponentFn as { stateEvents?: ReadonlyArray<string> }).stateEvents = Array.from(stateEventSet);
   }
-  return ComponentFn as PolyphComponent<P>;
+  return ComponentFn as PolyphComponent<P, Events>;
 }

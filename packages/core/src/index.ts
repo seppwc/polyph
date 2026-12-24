@@ -2,6 +2,12 @@ export const version = "0.1.0";
 
 export {
   machine,
+  type AllEventsPayload,
+  type EventPayloadSchema,
+  type EventSendArgs,
+  type EventsSchemaMap,
+  type InferEventInput,
+  type InferEventOutput,
   type InvokeBareEndpoint,
   type InvokeBoundEndpoint,
   type InvokeConfig,
@@ -92,6 +98,7 @@ export {
   type ExampleExpect,
   type ExampleMocks,
   type ExampleMockValue,
+  type ExampleSendStep,
   type ExampleStep,
   type InferStores,
   type InferViewQueries,
@@ -105,6 +112,7 @@ export {
 
 export {
   store,
+  type AnyStoreInstance,
   type StoreDefinition,
   type StoreInstance,
   type StoreOptions,

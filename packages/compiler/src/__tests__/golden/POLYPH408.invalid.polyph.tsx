@@ -22,4 +22,5 @@ export const InvalidQueryCtx = component("InvalidQueryCtx", {
     },
   },
   view: () => <div />,
+  events: { refresh: null },
 });

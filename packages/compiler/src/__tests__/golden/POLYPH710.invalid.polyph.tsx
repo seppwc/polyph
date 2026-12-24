@@ -21,4 +21,5 @@ export const InvalidTodoStore = store("InvalidTodo", {
       },
     },
   },
+  events: { sync: null },
 });

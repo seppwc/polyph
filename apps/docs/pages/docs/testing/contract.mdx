@@ -8,6 +8,10 @@ Add predicates to `contract.never`. Each predicate receives the current componen
 
 ```tsx
 export const Counter = component("Counter", {
+  events: {
+    inc: null,
+    dec: null,
+  },
   initial: "idle",
   ctx: { count: 0, max: 10 },
   states: {
@@ -34,8 +38,8 @@ If any predicate returns `true`, the contract fails.
 
 When you run [`polyph test`](/docs/cli#test-components-polyph-test), the CLI:
 
-1. Reads `stateEvents` from the component.
-2. Generates randomized event sequences using a deterministic PRNG (`--seed <n>`).
+1. Reads `events` (and `stateEvents`) from the component.
+2. Generates randomized event sequences and schema-valid payloads using a deterministic PRNG (`--seed <n>`).
 3. Evaluates every `contract.never` predicate after each transition.
 4. Shrinks any failing sequence to a minimal counterexample and prints the failing `eventLog`.
 

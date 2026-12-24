@@ -4,6 +4,7 @@ import {
   createTodo,
   deleteTodo,
   listTodos,
+  TodoSchema,
   updateTodo,
   type Todo,
 } from "./todos.api";
@@ -162,6 +163,16 @@ export const TodoListPage = component("TodoListPage", {
       q: props.search.q,
     })),
   },
+  events: {
+    setNewTitle: t.string(),
+    setSearchDraft: t.string(),
+    applySearch: null,
+    create: null,
+    toggle: TodoSchema,
+    delete: t.string(),
+    retry: null,
+    logout: null,
+  },
   initial: "loading",
   ctx: (props) => ({
     newTitle: "",
@@ -194,13 +205,13 @@ export const TodoListPage = component("TodoListPage", {
       on: {
         setNewTitle: {
           assign: (_, env) => ({
-            newTitle: String(env.event ?? ""),
+            newTitle: env.event,
             error: null,
           }),
         },
         setSearchDraft: {
           assign: (_, env) => ({
-            searchDraft: String(env.event ?? ""),
+            searchDraft: env.event,
           }),
         },
         applySearch: {
@@ -213,18 +224,16 @@ export const TodoListPage = component("TodoListPage", {
         },
         toggle: {
           to: "toggling",
-          guard: (_, env) => Boolean(env.event && typeof env.event === "object"),
           assign: (_, env) => ({
-            pendingTodo: env.event as Todo,
+            pendingTodo: env.event,
             error: null,
           }),
         },
         delete: {
           to: "deleting",
-          guard: (_, env) =>
-            typeof env.event === "string" && env.event.length > 0,
+          guard: (_, env) => env.event.length > 0,
           assign: (_, env) => ({
-            pendingDeleteId: String(env.event),
+            pendingDeleteId: env.event,
             error: null,
           }),
         },

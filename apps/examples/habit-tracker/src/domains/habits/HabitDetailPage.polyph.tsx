@@ -11,6 +11,9 @@ export const HabitDetailPage = component("HabitDetailPage", {
   queries: {
     habit: getHabit.from(({ props }) => ({ id: props.id })),
   },
+  events: {
+    retry: null,
+  },
   initial: "loading",
   states: {
     loading: {

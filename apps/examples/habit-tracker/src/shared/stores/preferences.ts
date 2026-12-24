@@ -1,4 +1,4 @@
-import { store } from "polyph";
+import { store, t } from "polyph";
 
 export function createPreferencesStore() {
   return store("Preferences", {
@@ -8,6 +8,10 @@ export function createPreferencesStore() {
       goalStreak: 7,
     },
     persist: ["hideCompleted", "goalStreak"],
+    events: {
+      toggleHideCompleted: null,
+      setGoalStreak: t.int(),
+    },
     states: {
       ready: {
         on: {
@@ -17,15 +21,9 @@ export function createPreferencesStore() {
             }),
           },
           setGoalStreak: {
-            assign: (_, env) => {
-              const parsed = Number(env.event);
-              return {
-                goalStreak:
-                  Number.isFinite(parsed) && parsed > 0
-                    ? Math.floor(parsed)
-                    : 7,
-              };
-            },
+            assign: (_, env) => ({
+              goalStreak: env.event > 0 ? env.event : 7,
+            }),
           },
         },
       },

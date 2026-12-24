@@ -1,4 +1,8 @@
-import type { AppSnapshot, AppTraceEvent } from "polyph";
+import type {
+  AppSnapshot,
+  AppTraceEvent,
+  EventPayloadSchema,
+} from "polyph";
 import type {
   FuzzableComponent,
   FuzzOptions,
@@ -10,6 +14,90 @@ import type {
 const DEFAULT_SEED = 1337;
 const DEFAULT_FUZZ_RUNS = 25;
 const DEFAULT_MAX_STEPS = 15;
+const SAMPLE_STRINGS = ["", "a", "test", "hello"] as const;
+const SAMPLE_NUMBERS = [0, 1, -1, 42] as const;
+const SAMPLE_INTS = [0, 1, -1, 7] as const;
+
+type SchemaAstNode =
+  | { readonly kind: "string" }
+  | { readonly kind: "number" }
+  | { readonly kind: "int" }
+  | { readonly kind: "boolean" }
+  | { readonly kind: "date" }
+  | { readonly kind: "array"; readonly element: SchemaAstNode }
+  | {
+      readonly kind: "object";
+      readonly shape: Readonly<Record<string, SchemaAstNode>>;
+    }
+  | { readonly kind: "union"; readonly options: ReadonlyArray<SchemaAstNode> }
+  | { readonly kind: "optional"; readonly inner: SchemaAstNode }
+  | {
+      readonly kind: "default";
+      readonly inner: SchemaAstNode;
+      readonly defaultValue: unknown;
+    }
+  | { readonly kind: "event"; readonly payload: SchemaAstNode | null };
+
+function generateFromAst(ast: SchemaAstNode, rand: () => number): unknown {
+  switch (ast.kind) {
+    case "string": {
+      const idx = Math.floor(rand() * (SAMPLE_STRINGS.length + 1));
+      return idx < SAMPLE_STRINGS.length
+        ? SAMPLE_STRINGS[idx]
+        : `fuzz-${Math.floor(rand() * 100)}`;
+    }
+    case "number": {
+      const idx = Math.floor(rand() * (SAMPLE_NUMBERS.length + 1));
+      return idx < SAMPLE_NUMBERS.length
+        ? SAMPLE_NUMBERS[idx]
+        : Math.round(rand() * 1000) / 10;
+    }
+    case "int": {
+      const idx = Math.floor(rand() * (SAMPLE_INTS.length + 1));
+      return idx < SAMPLE_INTS.length
+        ? SAMPLE_INTS[idx]
+        : Math.floor(rand() * 100);
+    }
+    case "boolean":
+      return rand() < 0.5;
+    case "date":
+      return new Date(1_700_000_000_000 + Math.floor(rand() * 100_000_000));
+    case "array": {
+      const len = Math.floor(rand() * 3);
+      return Array.from({ length: len }, () =>
+        generateFromAst(ast.element, rand),
+      );
+    }
+    case "object": {
+      const result: Record<string, unknown> = {};
+      for (const [key, fieldAst] of Object.entries(ast.shape)) {
+        result[key] = generateFromAst(fieldAst, rand);
+      }
+      return result;
+    }
+    case "union": {
+      if (ast.options.length === 0) return undefined;
+      const picked = ast.options[Math.floor(rand() * ast.options.length)];
+      return picked ? generateFromAst(picked, rand) : undefined;
+    }
+    case "optional":
+      return rand() < 0.25 ? undefined : generateFromAst(ast.inner, rand);
+    case "default":
+      return rand() < 0.25 ? undefined : generateFromAst(ast.inner, rand);
+    case "event":
+      return ast.payload ? generateFromAst(ast.payload, rand) : undefined;
+  }
+}
+
+export function generatePayloadFromSchema(
+  schema: EventPayloadSchema | undefined,
+  rand: () => number,
+): unknown {
+  if (!schema) return undefined;
+  const ast = (schema as { readonly ast?: SchemaAstNode }).ast;
+  if (!ast) return undefined;
+  return generateFromAst(ast, rand);
+}
 
 export function createPrng(seed: number): () => number {
   let state = seed >>> 0;
@@ -97,7 +185,9 @@ export class ContractFuzzer {
       };
     }
 
-    const events = comp.stateEvents ?? [];
+    const events = comp.events
+      ? Object.keys(comp.events)
+      : (comp.stateEvents ?? []);
     if (events.length === 0) {
       return { passed: true };
     }
@@ -113,7 +203,15 @@ export class ContractFuzzer {
       for (let step = 0; step < seqLen; step += 1) {
         const ev = events[Math.floor(rand() * events.length)];
         if (ev !== undefined) {
-          seq.push({ event: ev });
+          const schema = comp.events?.[ev];
+          if (schema !== undefined && schema !== null) {
+            seq.push({
+              event: ev,
+              payload: generatePayloadFromSchema(schema, rand),
+            });
+          } else {
+            seq.push({ event: ev });
+          }
         }
       }
 

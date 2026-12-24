@@ -1,4 +1,4 @@
-import { component } from "polyph";
+import { component, t } from "polyph";
 import { loginUser } from "../todos/todos.api";
 import { appRoutes } from "../../app/routes";
 import { createSessionStore, SessionStore } from "../../shared/stores/session";
@@ -7,6 +7,11 @@ import { PolyphLogo } from "../../shared/components/PolyphLogo.polyph";
 
 export const LoginPage = component("LoginPage", {
   stores: { session: SessionStore },
+  events: {
+    setEmail: t.string(),
+    setPassword: t.string(),
+    submit: null,
+  },
   initial: "editing",
   ctx: {
     email: "",
@@ -18,13 +23,13 @@ export const LoginPage = component("LoginPage", {
       on: {
         setEmail: {
           assign: (_, env) => ({
-            email: String(env.event ?? ""),
+            email: env.event,
             error: null,
           }),
         },
         setPassword: {
           assign: (_, env) => ({
-            password: String(env.event ?? ""),
+            password: env.event,
             error: null,
           }),
         },

@@ -35,9 +35,29 @@ describe("validateDefinition", () => {
       def: {
         initial: "idle",
         ctx: {},
+        events: { go: null },
         states: { idle: { on: { go: { to: "ghost" } } } },
       } as never,
       pattern: /Invalid transition target "ghost".*states\.idle\.on\.go/,
+    },
+    {
+      label: "undeclared event in on transition",
+      def: {
+        initial: "idle",
+        ctx: {},
+        states: { idle: { on: { go: { to: "idle" } } } },
+      } as never,
+      pattern: /Undeclared event "go".*POLYPH411/,
+    },
+    {
+      label: "invalid event schema",
+      def: {
+        initial: "idle",
+        ctx: {},
+        events: { go: "not-a-schema" },
+        states: { idle: {} },
+      } as never,
+      pattern: /Invalid event schema for "go"/,
     },
     {
       label: "unknown target in invoke.onDone",

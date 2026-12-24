@@ -35,6 +35,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const Counter = component("Counter", {
       initial: "ready",
       ctx: { count: 5, label: "Clicks" },
+      events: { inc: null },
       states: {
         ready: {
           on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
@@ -123,6 +124,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const BatchCounter = component("BatchCounter", {
       initial: "idle",
       ctx: { count: 0 },
+      events: { inc: null },
       states: {
         idle: {
           on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
@@ -159,10 +161,11 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const Guarded = component("Guarded", {
       initial: "editing",
       ctx: { text: "" },
+      events: { type: t.string(), submit: null },
       states: {
         editing: {
           on: {
-            type: { assign: (_, env) => ({ text: String(env.event) }) },
+            type: { assign: (_, env) => ({ text: env.event }) },
             submit: { to: "done", guard: (ctx) => ctx.text.length > 0 },
           },
         },
@@ -207,9 +210,10 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
           { id: "b", title: "Beta" },
         ] as Item[],
       },
+      events: { setItems: t.array(t.object({ id: t.string(), title: t.string() })) },
       states: {
         ready: {
-          on: { setItems: { assign: (_, env) => ({ items: env.event as Item[] }) } },
+          on: { setItems: { assign: (_, env) => ({ items: env.event }) } },
         },
       },
       view: ({ ctx, send }) => (
@@ -263,9 +267,10 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
           { id: "c", title: "Gamma" },
         ] as Item[],
       },
+      events: { setItems: t.array(t.object({ id: t.string(), title: t.string() })) },
       states: {
         ready: {
-          on: { setItems: { assign: (_, env) => ({ items: env.event as Item[] }) } },
+          on: { setItems: { assign: (_, env) => ({ items: env.event }) } },
         },
       },
       view: ({ ctx, send }) => (
@@ -306,9 +311,10 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const TagList = component("TagList", {
       initial: "ready",
       ctx: { tags: ["one", "two"] as string[] },
+      events: { setTags: t.array(t.string()) },
       states: {
         ready: {
-          on: { setTags: { assign: (_, env) => ({ tags: env.event as string[] }) } },
+          on: { setTags: { assign: (_, env) => ({ tags: env.event }) } },
         },
       },
       view: ({ ctx, send }) => (
@@ -535,6 +541,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const Stepper = component("Stepper", {
       initial: "idle",
       ctx: { count: 0 },
+      events: { inc: null },
       states: {
         idle: {
           on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
@@ -582,6 +589,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       props: { todo: TodoSchema },
       initial: "editing",
       ctx: (props) => ({ title: props.todo.title }),
+      events: { save: null },
       states: {
         editing: {
           on: { save: { to: "saving" } },
@@ -687,13 +695,14 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       queries: {
         item: getItem.from(({ ctx }) => (ctx.selectedId ? { id: ctx.selectedId } : null)),
       },
+      events: { select: t.string(), clear: null },
       initial: "idle",
       ctx: { selectedId: null as string | null },
       states: {
         idle: {
           on: {
             select: {
-              assign: (_, env) => ({ selectedId: String(env.event) }),
+              assign: (_, env) => ({ selectedId: env.event }),
             },
             clear: {
               assign: () => ({ selectedId: null }),
@@ -751,6 +760,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     });
     const Editor = component("Editor", {
       props: { id: t.string() },
+      events: { save: t.object({ name: t.string() }) },
       initial: "idle",
       ctx: { savedName: "" },
       states: {
@@ -761,7 +771,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
           invoke: {
             run: renameItem.from(({ props, event }) => ({
               id: props.id,
-              name: (event as { name: string }).name,
+              name: event.name,
             })),
             onDone: {
               to: "idle",
@@ -830,6 +840,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
       ),
     });
     const ListParent = component("ListParent", {
+      events: { toggle: t.object({ id: t.string(), done: t.boolean() }) },
       initial: "idle",
       ctx: { pending: null as { id: string; done: boolean } | null },
       states: {
@@ -838,7 +849,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
             toggle: {
               to: "toggling",
               assign: (_, env) => ({
-                pending: env.event as { id: string; done: boolean },
+                pending: env.event,
               }),
             },
           },
@@ -949,6 +960,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const Prefs = store("Prefs", {
       initial: "ready",
       ctx: { hideCompleted: false },
+      events: { toggleHideCompleted: null },
       states: {
         ready: {
           on: {
@@ -993,6 +1005,10 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     const HmrCard = hmrWrap(Card);
     const Page = component("Page", {
         stores: { prefs: Prefs },
+        events: {
+          toggle: t.object({ id: t.string(), completedToday: t.boolean() }),
+          toggleHide: null,
+        },
         initial: "idle",
         ctx: { pending: null as { id: string; completedToday: boolean } | null },
         states: {
@@ -1001,7 +1017,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
               toggle: {
                 to: "toggling",
                 assign: (_, env) => ({
-                  pending: env.event as { id: string; completedToday: boolean },
+                  pending: env.event,
                 }),
               },
               toggleHide: {
@@ -1077,6 +1093,46 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     await app.flush();
     expect(textOf(app, "hide")).toBe("Show");
     expect(app.container.querySelectorAll("li").length).toBe(0);
+  });
+
+  it("attaches declared events schema map and validates payloads at runtime in component", () => {
+    const saveSchema = t.object({ name: t.string() });
+    const ProfileForm = component("ProfileForm", {
+      events: {
+        save: saveSchema,
+        cancel: null,
+      },
+      initial: "idle",
+      ctx: { saved: "" },
+      states: {
+        idle: {
+          on: {
+            save: { assign: (_, env) => ({ saved: env.event.name }) },
+            cancel: {},
+          },
+        },
+      },
+      examples: [
+        {
+          steps: [{ send: "save", payload: { name: "Ada" } }, { send: "cancel" }],
+          expect: { state: "idle", ctx: { saved: "Ada" } },
+        },
+      ],
+      view: ({ ctx }) => <span data-testid="saved">{ctx.saved}</span>,
+    });
+
+    expect(ProfileForm.events).toEqual({ save: saveSchema, cancel: null });
+    const app = trackApp(mount(() => <ProfileForm />, { verify: true }));
+
+    expect(() =>
+      app.send("save", { name: 123 }),
+    ).toThrow();
+    expect(() =>
+      app.send("cancel", "unexpected"),
+    ).toThrow(/does not accept a payload/);
+
+    app.send("save", { name: "Ada" });
+    expect(app.snapshot().components[0]?.ctx).toEqual({ saved: "Ada" });
   });
 
   function trackApp(app: MountedApp): MountedApp {

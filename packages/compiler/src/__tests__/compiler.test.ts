@@ -41,6 +41,7 @@ export const listTodos = query.read({
 export const TodoList = component("TodoList", {
   initial: "idle",
   ctx: { count: 0 },
+  events: { inc: null },
   states: {
     idle: {
       on: {
@@ -88,6 +89,9 @@ export const TodoList = component("TodoList", {
     const code = `
 import { component } from "polyph";
 export const Bad = component("Bad", {
+  events: { x: null },
+  initial: "idle",
+  states: { idle: { on: { x: {} } } },
   view: ({ send }) => <button onClick={send("x")}>X</button>,
 });
 `;
@@ -101,6 +105,9 @@ export const Bad = component("Bad", {
     const code = `
 import { component } from "polyph";
 export const Bad = component("Bad", {
+  events: { x: null },
+  initial: "idle",
+  states: { idle: { on: { x: {} } } },
   view: ({ send }) => <button onClick={send("x")}>X</button>,
 });
 `;
@@ -242,6 +249,7 @@ export const List = () => <Each items={[1]}>{(n) => <span>{n}</span>}</Each>;
   it("provides auto-applicable fix payloads that resolve all diagnostics when applied", () => {
     const code = `import { component } from "polyph";
 export const Bad = component("Bad", {
+  events: { go: null },
   initial: "idle",
   states: {
     idle: {
@@ -286,6 +294,7 @@ export const Bad = component("Bad", {
   it("includes fix hint in formatted diagnostic output", () => {
     const code = `import { component } from "polyph";
 export const Bad = component("Bad", {
+  events: { go: null },
   initial: "idle",
   states: { idle: { on: { go: {} } } },
   view: ({ send }) => <button onClick={send("go")}>Go</button>,
@@ -304,6 +313,7 @@ export const Bad = component("Bad", {
   it("flags React JSX attribute habits (dangerouslySetInnerHTML, className, htmlFor, onChange, camelCase SVG)", () => {
     const code = `import { component } from "polyph";
 export const ReactAttrs = component("ReactAttrs", {
+  events: { update: null, toggle: null },
   initial: "idle",
   states: { idle: { on: { update: {}, toggle: {} } } },
   view: ({ send }) => (
@@ -350,6 +360,7 @@ import { component } from "polyph";
 export const Page = component("Page", {
   initial: "idle",
   ctx: { redirect: "/home" },
+  events: { reset: null },
   states: {
     idle: {
       on: {

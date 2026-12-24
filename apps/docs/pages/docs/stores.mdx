@@ -7,12 +7,16 @@ App-level client state uses `store(name, def)`, which follows the same statechar
 A store holds shared client state such as auth sessions, UI preferences, or active filters.
 
 ```ts
-import { store } from "polyph";
+import { store, t } from "polyph";
 
 export const SessionStore = store("Session", {
   initial: "guest",
   ctx: { userId: null as string | null, token: null as string | null },
   persist: ["token"],
+  events: {
+    login: t.object({ userId: t.string(), token: t.string() }),
+    logout: null,
+  },
   states: {
     guest: {
       on: {
@@ -43,12 +47,15 @@ export const SessionStore = store("Session", {
 
 ## Cross-Store Event Subscriptions
 
-A store can subscribe to events from another store with `"<StoreName>.<eventName>"` keys in `on`.
+A store can subscribe to events from another store with `"<StoreName>.<eventName>"` keys in `on`, taking the payload schema from the source store's `events`.
 
 ```ts
 export const CartStore = store("Cart", {
   initial: "active",
   ctx: { items: [] as string[] },
+  events: {
+    "Session.logout": SessionStore.events.logout,
+  },
   states: {
     active: {
       on: {

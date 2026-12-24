@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { Scope, component, mount, store, type MountedApp, type StoreInstance } from "../index";
+import { Scope, component, mount, store, t, type MountedApp, type StoreInstance } from "../index";
 
 describe("App stores: store(), stores, <Scope>, persist, cross-store events", () => {
   const mountedApps: MountedApp[] = [];
@@ -25,12 +25,13 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("SessionView", {
         initial: "guest",
         ctx: { userId: null as string | null },
+        events: { login: t.string(), logout: null },
         states: {
           guest: {
             on: {
               login: {
                 to: "authenticated",
-                assign: (_, env) => ({ userId: String(env.event) }),
+                assign: (_, env) => ({ userId: env.event }),
               },
             },
           },
@@ -91,6 +92,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       stores: { session: SessionStore },
       initial: "idle",
       ctx: { captured: null as string | null },
+      events: { capture: null },
       states: {
         idle: {
           on: {
@@ -123,6 +125,9 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
         initial: "guest",
         ctx: { userId: null as string | null, token: null as string | null },
         persist: ["token"],
+        events: {
+          login: t.object({ userId: t.string(), token: t.string() }),
+        },
         states: {
           guest: {
             on: {
@@ -176,6 +181,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("Session", {
         initial: "authenticated",
         ctx: { userId: "u1" as string | null },
+        events: { logout: null },
         states: {
           authenticated: {
             on: { logout: { to: "guest", assign: () => ({ userId: null }) } },
@@ -188,6 +194,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("Cart", {
         initial: "active",
         ctx: { items: ["book", "pen"] },
+        events: { "Session.logout": Session.events.logout },
         states: {
           active: {
             on: {
@@ -218,6 +225,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("SessionMock", {
         initial: "authenticated",
         ctx: { label: "ScopedAdmin" },
+        events: { logout: null },
         states: {
           authenticated: {
             on: { logout: { to: "guest", assign: () => ({ label: "ScopedLoggedOut" }) } },
@@ -305,9 +313,10 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("AuthSnap", {
         initial: "guest",
         ctx: { user: null as string | null },
+        events: { login: t.string() },
         states: {
           guest: {
-            on: { login: { to: "signedIn", assign: (_, env) => ({ user: String(env.event) }) } },
+            on: { login: { to: "signedIn", assign: (_, env) => ({ user: env.event }) } },
           },
           signedIn: {},
         },
@@ -333,9 +342,10 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("AuthLog", {
         initial: "guest",
         ctx: { user: null as string | null },
+        events: { login: t.string() },
         states: {
           guest: {
-            on: { login: { to: "signedIn", assign: (_, env) => ({ user: String(env.event) }) } },
+            on: { login: { to: "signedIn", assign: (_, env) => ({ user: env.event }) } },
           },
           signedIn: {},
         },
@@ -370,6 +380,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("Source", {
         initial: "idle",
         ctx: {},
+        events: { ping: null },
         states: { idle: { on: { ping: { to: "done" } } }, done: {} },
       }),
     );
@@ -377,6 +388,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
       store("Listener", {
         initial: "waiting",
         ctx: {},
+        events: { "Source.ping": Source.events.ping },
         states: { waiting: { on: { "Source.ping": { to: "received" } } }, received: {} },
       }),
     );
@@ -385,6 +397,41 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
     Source.send("ping");
 
     expect(Listener.state).toBe("waiting");
+  });
+
+  it("types cross-store event payloads from the source store", () => {
+    const Source = trackStore(
+      store("TypedSource", {
+        initial: "idle",
+        ctx: {},
+        events: {
+          updated: t.object({ count: t.int() }),
+        },
+        states: { idle: { on: { updated: {} } } },
+      }),
+    );
+    const Receiver = trackStore(
+      store("TypedReceiver", {
+        initial: "idle",
+        ctx: { lastCount: 0 },
+        events: {
+          "TypedSource.updated": Source.events.updated,
+        },
+        states: {
+          idle: {
+            on: {
+              "TypedSource.updated": {
+                assign: (_, env) => ({ lastCount: env.event.count }),
+              },
+            },
+          },
+        },
+      }),
+    );
+
+    Source.send("updated", { count: 42 });
+
+    expect(Receiver.ctx.lastCount).toBe(42);
   });
 
   it("throws when store() is called with an empty name", () => {

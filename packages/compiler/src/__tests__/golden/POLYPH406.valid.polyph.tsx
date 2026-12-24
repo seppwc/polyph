@@ -2,6 +2,7 @@ import { component } from "polyph";
 
 export const ValidSend = component("ValidSend", {
   initial: "idle",
+  events: { inc: null },
   states: {
     idle: {
       on: {

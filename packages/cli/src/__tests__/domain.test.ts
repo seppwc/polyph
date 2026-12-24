@@ -1,4 +1,4 @@
-import type { AppSnapshot } from "polyph";
+import { t, type AppSnapshot } from "polyph";
 import { describe, expect, it } from "vitest";
 import {
   evaluateExpectations,
@@ -134,5 +134,45 @@ describe("@polyph/cli domain policies", () => {
       { event: "unlock" },
       { event: "boom" },
     ]);
+  });
+
+  it("generates schema-valid payloads during fuzzing when comp.events is provided", async () => {
+    const addSchema = t.object({ delta: t.int() });
+    const comp: FuzzableComponent = {
+      displayName: "TypedFuzz",
+      events: {
+        add: addSchema,
+        reset: null,
+      },
+      contract: { never: [(s) => Number(s.ctx.total) < 0] },
+    };
+    const seenPayloads: Array<{ event: string; payload: unknown }> = [];
+    const runner: SequenceRunner = async (seq) => {
+      let total = 0;
+      for (const step of seq) {
+        seenPayloads.push({ event: step.event, payload: step.payload });
+        if (step.event === "add") {
+          const parsed = addSchema.parse(step.payload);
+          total += parsed.delta;
+        } else if (step.event === "reset") {
+          expect(step.payload).toBeUndefined();
+          total = 0;
+        }
+      }
+      return {
+        violationIndex: total < 0 ? 0 : null,
+        eventLog: [],
+        snapshot: makeSnapshot({ ctx: { total } }),
+      };
+    };
+
+    const res = await fuzzComponentContract(comp, runner, {
+      seed: 7,
+      fuzzRuns: 20,
+    });
+
+    expect(seenPayloads.some((p) => p.event === "add")).toBe(true);
+    expect(res.passed).toBe(false);
+    expect(res.failingExpectation?.counterexample?.[0]?.event).toBe("add");
   });
 });

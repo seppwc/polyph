@@ -16,6 +16,9 @@
     "url": "git+https://github.com/seppwc/polyph.git"
   },
   "type": "module",
+  "dependencies": {
+    "@polyph/schema": "workspace:*"
+  },
   "files": [
     "dist"
   ],

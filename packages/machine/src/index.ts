@@ -1,4 +1,10 @@
 export type {
+  AllEventsPayload,
+  EventPayloadSchema,
+  EventSendArgs,
+  EventsSchemaMap,
+  InferEventInput,
+  InferEventOutput,
   InvokeBareEndpoint,
   InvokeBoundEndpoint,
   InvokeConfig,
@@ -13,6 +19,7 @@ export type {
   MachineOptions,
   MachineSnapshot,
   NonNullInvokeArgs,
+  OnTransitions,
   RedirectTarget,
   StateConfig,
   TransitionConfig,

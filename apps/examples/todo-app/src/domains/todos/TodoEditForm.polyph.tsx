@@ -20,6 +20,11 @@ export const TodoEditForm = component("TodoEditForm", {
     todo: TodoSchema,
     onSaved: t.event(TodoSchema),
   },
+  events: {
+    setTitle: t.string(),
+    toggleDone: null,
+    submit: null,
+  },
   initial: "editing",
   ctx: (props) => ({
     title: props.todo.title,
@@ -31,7 +36,7 @@ export const TodoEditForm = component("TodoEditForm", {
       on: {
         setTitle: {
           assign: (_, env) => ({
-            title: String(env.event ?? ""),
+            title: env.event,
             error: null,
           }),
         },

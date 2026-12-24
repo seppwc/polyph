@@ -30,4 +30,5 @@ export const InvalidHabits = component("InvalidHabits", {
       </ul>
     );
   },
+  events: { go: null },
 });

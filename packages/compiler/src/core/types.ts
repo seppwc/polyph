@@ -14,6 +14,7 @@ export type PolyphDiagnosticCode =
   | "POLYPH406"
   | "POLYPH408"
   | "POLYPH410"
+  | "POLYPH411"
   | "POLYPH510"
   | "POLYPH511"
   | "POLYPH540"

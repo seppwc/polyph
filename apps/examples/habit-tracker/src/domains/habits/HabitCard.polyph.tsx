@@ -104,6 +104,12 @@ export const HabitCard = component("HabitCard", {
     onToggle: t.event(HabitSchema),
     onDelete: t.event(t.object({ id: t.string() })),
   },
+  events: {
+    requestDelete: null,
+    cancelDelete: null,
+    confirmDelete: null,
+    reset: null,
+  },
   initial: "idle",
   ctx: { confirmCount: 0 },
   states: {

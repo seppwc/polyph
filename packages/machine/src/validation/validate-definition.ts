@@ -1,4 +1,9 @@
-import type { MachineDefinition, StateConfig } from "../contracts/types";
+import { isStandardSchema } from "@polyph/schema";
+import type {
+  EventsSchemaMap,
+  MachineDefinition,
+  StateConfig,
+} from "../contracts/types";
 
 export function isPlainObject(
   value: unknown,
@@ -47,10 +52,11 @@ function isInvokeEndpointTarget(value: unknown): boolean {
 
 export function validateDefinition<
   Ctx extends Record<string, unknown>,
-  States extends Record<string, StateConfig<Ctx, string, Props, Stores>>,
+  States extends Record<string, StateConfig<Ctx, string, Props, Stores, Events>>,
   Props,
   Stores,
->(def: MachineDefinition<Ctx, States, Props, Stores>): void {
+  Events extends EventsSchemaMap = EventsSchemaMap,
+>(def: MachineDefinition<Ctx, States, Props, Stores, Events>): void {
   if (!isPlainObject(def.states)) {
     throw new Error("Machine definition requires a states object");
   }
@@ -58,6 +64,21 @@ export function validateDefinition<
     throw new Error(
       `Invalid initial state "${String(def.initial)}": state does not exist in states`,
     );
+  }
+
+  let declaredEvents: Record<string, unknown> = {};
+  if (def.events !== undefined) {
+    if (!isPlainObject(def.events)) {
+      throw new Error("Machine definition events must be a plain object");
+    }
+    for (const [eventName, schema] of Object.entries(def.events)) {
+      if (schema !== null && !isStandardSchema(schema)) {
+        throw new Error(
+          `Invalid event schema for "${eventName}": expected a Standard Schema or null`,
+        );
+      }
+    }
+    declaredEvents = def.events;
   }
 
   for (const [stateName, stateDef] of Object.entries(def.states)) {
@@ -70,6 +91,11 @@ export function validateDefinition<
         throw new Error(`State "${stateName}.on" must be a plain object`);
       }
       for (const [eventName, transition] of Object.entries(stateDef.on)) {
+        if (!(eventName in declaredEvents)) {
+          throw new Error(
+            `Undeclared event "${eventName}" at states.${stateName}.on.${eventName}: declare it in events (POLYPH411)`,
+          );
+        }
         validateTransition(
           transition,
           def.states,

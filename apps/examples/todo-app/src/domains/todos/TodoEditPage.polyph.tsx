@@ -11,6 +11,9 @@ export const TodoEditPage = component("TodoEditPage", {
   queries: {
     todo: getTodo.from(({ props }) => ({ id: props.id })),
   },
+  events: {
+    retry: null,
+  },
   initial: "loading",
   states: {
     loading: {

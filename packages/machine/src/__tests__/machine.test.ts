@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "@polyph/schema";
 import { machine, type TraceEvent } from "../index";
 
 describe("@polyph/machine", () => {
@@ -54,6 +55,7 @@ describe("@polyph/machine", () => {
       {
         initial: "idle",
         ctx: { count: 0 },
+        events: { inc: null },
         states: {
           idle: {
             enter: (_, env) => {
@@ -88,6 +90,7 @@ describe("@polyph/machine", () => {
       {
         initial: "idle",
         ctx: {},
+        events: { go: null },
         states: {
           idle: { on: { go: { to: "done" } } },
           done: {
@@ -111,6 +114,7 @@ describe("@polyph/machine", () => {
         {
           initial: "idle",
           ctx: { ready: false },
+          events: { go: null },
           states: {
             idle: { on: { go: { to: "done" } } },
             done: {
@@ -133,6 +137,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: { count: 0 },
+      events: { increment: t.number() },
       states: {
         idle: {
           enter: enterSpy,
@@ -140,7 +145,7 @@ describe("@polyph/machine", () => {
           on: {
             increment: {
               assign: (ctx, env) => ({
-                count: ctx.count + (typeof env.event === "number" ? env.event : 1),
+                count: ctx.count + env.event,
               }),
             },
           },
@@ -160,11 +165,12 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: { count: 0 },
+      events: { add: t.number() },
       states: {
         idle: {
           on: {
             add: {
-              guard: (_, env) => typeof env.event === "number" && env.event > 0,
+              guard: (_, env) => env.event > 0,
             },
           },
         },
@@ -173,13 +179,14 @@ describe("@polyph/machine", () => {
 
     expect(m.can("add", 2)).toBe(true);
     expect(m.can("add", 0)).toBe(false);
-    expect(m.can("unknown")).toBe(false);
+    expect((m.can as (ev: string) => boolean)("unknown")).toBe(false);
   });
 
   it("blocks transition when guard returns false", () => {
     const m = machine({
       initial: "idle",
       ctx: { count: 2 },
+      events: { increment: null },
       states: {
         idle: {
           on: {
@@ -202,6 +209,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: {},
+      events: { go: null },
       states: {
         idle: { on: { go: { to: "done" } } },
         done: {},
@@ -218,6 +226,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "active",
       ctx: { count: 0 },
+      events: { refresh: null },
       states: {
         active: {
           enter: (ctx) => calls.push(`enter:${ctx.count}`),
@@ -250,6 +259,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "ready",
       ctx: { count: 0 },
+      events: { noop: null },
       states: {
         ready: {
           on: { noop: { assign } },
@@ -268,6 +278,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "ready",
       ctx: { count: 0, prefs: nested },
+      events: { inc: null },
       states: {
         ready: {
           on: {
@@ -308,6 +319,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "editing",
       ctx: { title: "Buy milk", savedId: null as string | null },
+      events: { submit: null },
       states: {
         editing: {
           on: {
@@ -384,6 +396,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: { error: null as string | null },
+      events: { run: null },
       states: {
         idle: { on: { run: { to: "loading" } } },
         loading: {
@@ -411,6 +424,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "loading",
       ctx: { result: null as string | null },
+      events: { cancel: null },
       states: {
         loading: {
           on: { cancel: { to: "cancelled" } },
@@ -444,6 +458,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "loading",
       ctx: { error: null as string | null },
+      events: { cancel: null },
       states: {
         loading: {
           on: { cancel: { to: "cancelled" } },
@@ -533,12 +548,13 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: { text: "" },
+      events: { type: t.string() },
       states: {
         idle: {
           on: {
             type: {
               to: "debouncing",
-              assign: (_, env) => ({ text: String(env.event) }),
+              assign: (_, env) => ({ text: env.event }),
             },
           },
         },
@@ -546,7 +562,7 @@ describe("@polyph/machine", () => {
           on: {
             type: {
               to: "debouncing",
-              assign: (_, env) => ({ text: String(env.event) }),
+              assign: (_, env) => ({ text: env.event }),
             },
           },
           after: { 250: { to: "idle" } },
@@ -589,6 +605,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "start",
       ctx: {},
+      events: { next: null, bypass: null },
       states: {
         start: { on: { next: { to: "redirect" } } },
         redirect: {
@@ -621,6 +638,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: { count: 0 },
+      events: { go: null },
       states: {
         idle: {
           on: {
@@ -645,6 +663,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "idle",
       ctx: {},
+      events: { go: null },
       states: {
         idle: { on: { go: { to: "done" } } },
         done: {},
@@ -714,6 +733,7 @@ describe("@polyph/machine", () => {
     const m = machine({
       initial: "locked",
       ctx: {},
+      events: { unlock: t.string() },
       states: {
         locked: {
           on: {
@@ -739,6 +759,7 @@ describe("@polyph/machine", () => {
       {
         initial: "idle",
         ctx: { n: 0 },
+        events: { inc: null },
         states: {
           idle: {
             on: {
@@ -771,6 +792,10 @@ describe("@polyph/machine", () => {
       {
         initial: "idle",
         ctx: { prefix: "hello", result: "" },
+        events: {
+          save: t.object({ name: t.string() }),
+          cancel: null,
+        },
         states: {
           idle: {
             on: { save: { to: "saving" } },
@@ -786,7 +811,7 @@ describe("@polyph/machine", () => {
                 },
                 select: ({ props, ctx, event }) => {
                   receivedSources.push({ props, ctx, event });
-                  return { id: props.id, title: (event as { name: string }).name };
+                  return { id: props.id, title: event?.name ?? "" };
                 },
               },
               onDone: {
@@ -831,6 +856,57 @@ describe("@polyph/machine", () => {
     resolveRun("late");
     await flushMicrotasks();
     expect(m.ctx.result).toBe("");
+  });
+
+  it("validates event payloads at runtime in development and tests", () => {
+    const m = machine({
+      initial: "idle",
+      ctx: { name: "" },
+      events: {
+        save: t.object({ name: t.string() }),
+        cancel: null,
+      },
+      states: {
+        idle: {
+          on: {
+            save: { assign: (_, env) => ({ name: env.event.name }) },
+            cancel: {},
+          },
+        },
+      },
+    });
+
+    expect(() => (m.send as (e: string, p?: unknown) => boolean)("save", { name: 123 })).toThrow();
+    expect(() => (m.send as (e: string, p?: unknown) => boolean)("save")).toThrow();
+    expect(() => (m.send as (e: string, p?: unknown) => boolean)("cancel", "unexpected")).toThrow(
+      /does not accept a payload/,
+    );
+
+    expect(m.send("save", { name: "Ada" })).toBe(true);
+    expect(m.ctx.name).toBe("Ada");
+    expect(m.send("cancel")).toBe(true);
+  });
+
+  it("skips runtime event payload validation when NODE_ENV is production", () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    try {
+      const m = machine({
+        initial: "idle",
+        ctx: { count: 0 },
+        events: { inc: t.number() },
+        states: {
+          idle: {
+            on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
+          },
+        },
+      });
+
+      expect((m.send as (e: string, p?: unknown) => boolean)("inc", "bad")).toBe(true);
+      expect(m.ctx.count).toBe(1);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
   });
 
   async function flushMicrotasks(): Promise<void> {

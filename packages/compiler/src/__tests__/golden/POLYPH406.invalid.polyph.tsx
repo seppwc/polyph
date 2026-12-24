@@ -10,4 +10,5 @@ export const InvalidSend = component("InvalidSend", {
     },
   },
   view: ({ send }) => <button onClick={send("inc")}>Go</button>,
+  events: { inc: null },
 });

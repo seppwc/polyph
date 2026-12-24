@@ -17,6 +17,7 @@ const VALID_COUNTER_SOURCE = [
   "  props: {",
   "    initialCount: t.default(t.int(), 0),",
   "  },",
+  "  events: { inc: null },",
   '  initial: "ready",',
   "  ctx: (props) => ({ count: props.initialCount }),",
   "  states: {",
@@ -116,6 +117,7 @@ describe("Vite plugin for *.polyph.tsx", () => {
       `import { component } from "polyph";
 export const Broken = component("Broken", {
   initial: "idle",
+  events: { go: null },
   states: { idle: { on: { go: {} } } },
   view: ({ send }) => <button onClick={send("go")}>Go</button>,
 });
@@ -409,6 +411,7 @@ export const appRoutes = routes({
     const LabelStore = coreMod.store("LabelStore", {
       initial: "ready",
       ctx: { label: "first" },
+      events: { set: coreMod.t.string() },
       states: {
         ready: {
           on: {
