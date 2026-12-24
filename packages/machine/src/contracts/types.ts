@@ -157,7 +157,6 @@ export interface MachineInstance<
   readonly state: StateName;
   readonly ctx: Ctx;
   send(event: EventName | (string & {}), payload?: unknown): boolean;
-  on(event: EventName | (string & {})): (payload?: unknown) => void;
   can(event: EventName | (string & {}), payload?: unknown): boolean;
   snapshot(): MachineSnapshot<Ctx, StateName>;
   trace(): ReadonlyArray<TraceEvent<Ctx, StateName>>;

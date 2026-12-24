@@ -1,6 +1,5 @@
 import * as ts from "typescript";
 import {
-  isInsideJsxExpressionWithoutFunction,
   isInsideViewBodyWithoutHandler,
 } from "../ast/polyph-scopes";
 import type { DiagnosticRule } from "./types";
@@ -45,14 +44,7 @@ export const sendInJsxRule: DiagnosticRule = {
       isInsideViewBodyWithoutHandler(node)
     ) {
       const callText = node.getText(ctx.sourceFile);
-      const firstArg = node.arguments[0];
-      const replacement =
-        isInsideJsxExpressionWithoutFunction(node) &&
-        node.arguments.length === 1 &&
-        firstArg &&
-        ts.isStringLiteral(firstArg)
-          ? `on(${firstArg.getText(ctx.sourceFile)})`
-          : `() => ${callText}`;
+      const replacement = `() => ${callText}`;
 
       ctx.report(node, {
         code: "POLYPH406",
@@ -62,7 +54,7 @@ export const sendInJsxRule: DiagnosticRule = {
         why: "Calling send() directly during view setup fires immediately instead of on user interaction.",
         fix: {
           description:
-            'Use on("event") or wrap send(...) in an arrow function.',
+            'Wrap send(...) in an arrow function, e.g. () => send("event").',
           replacement,
           target: callText,
         },

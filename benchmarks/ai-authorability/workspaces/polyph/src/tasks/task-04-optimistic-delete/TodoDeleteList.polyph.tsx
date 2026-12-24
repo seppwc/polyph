@@ -93,7 +93,7 @@ export const TodoDeleteList = component("TodoDeleteList", {
             <button
               class={styles.retryBtn}
               type="button"
-              onClick={v.on("retry")}
+              onClick={() => v.send("retry")}
             >
               Retry
             </button>

@@ -75,12 +75,12 @@ export const TodoPanel = component("TodoPanel", {
       },
     },
   },
-  view: ({ ctx, on, emit }) => {
+  view: ({ ctx, send, emit }) => {
     const todos = query(listTodos, {});
     return (
       <main>
         <h1>Todos</h1>
-        <button onClick={on("inc")}>Increment</button>
+        <button onClick={() => send("inc")}>Increment</button>
         <button onClick={() => emit("onSaved", { count: ctx.count })}>Save</button>
         {todos.match({
           loading: () => <p>Loading</p>,
@@ -160,8 +160,8 @@ export const Counter = component("Counter", {
       },
     },
   },
-  view: ({ ctx, on }) => (
-    <button onClick={on("inc")}>{ctx.count}</button>
+  view: ({ ctx, send }) => (
+    <button onClick={() => send("inc")}>{ctx.count}</button>
   ),
   examples: [
     {
@@ -415,7 +415,7 @@ export const AsyncInvoke = component("AsyncInvoke", {
     },
     done: {},
   },
-  view: ({ on }) => <button onClick={on("save")}>Save</button>,
+  view: ({ send }) => <button onClick={() => send("save")}>Save</button>,
   examples: [
     {
       name: "completes async invoke after click step",

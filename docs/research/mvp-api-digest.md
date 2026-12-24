@@ -98,7 +98,7 @@ export const MyForm = component("MyForm", {
     },
     saved: {},
   },
-  view: ({ props, state, ctx, send, on, can, emit }) => (
+  view: ({ props, state, ctx, send, can, emit }) => (
     <form
       onSubmit={(e) => {
         e.preventDefault();
@@ -113,7 +113,7 @@ export const MyForm = component("MyForm", {
       <button type="submit" disabled={!can("submit")}>
         Save
       </button>
-      <button type="button" onClick={on("reset")}>
+      <button type="button" onClick={() => send("reset")}>
         Reset
       </button>
       {state === "saved" && (
@@ -132,7 +132,7 @@ Rules:
 - All callbacks receive `(ctx, env)` where `env = { props, event, error, stores, queries }`. Use `redirect` on a state for declarative post-transition navigation.
 - `assign` returns a partial `ctx` object; never mutate `ctx` directly.
 - Every `invoke` block MUST define `onError`.
-- Use `on("event")` for direct JSX event props; use `send("event", payload?)` inside handler bodies. Never write `onClick={send("event")}`.
+- Use `() => send("event")` or `send("event", payload?)` inside handler bodies. Never write `onClick={send("event")}`.
 - `<Each items={arr} key={(item) => item.id}>{(item) => ...}</Each>` requires `key`.
 - `<Boundary fallback={(err, reset) => ...} loading={...}>` catches render errors.
 

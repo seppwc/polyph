@@ -127,7 +127,7 @@ const DashboardView = component("DashboardView", {
       redirect: () => appRoutes.login(),
     },
   },
-  view: ({ stores, on }) => (
+  view: ({ stores, send }) => (
     <main class={styles.page}>
       <h1 class={styles.heading}>Dashboard</h1>
       <p class={styles.emailText}>
@@ -136,7 +136,7 @@ const DashboardView = component("DashboardView", {
       <button
         class={styles.secondaryBtn}
         type="button"
-        onClick={on("logout")}
+        onClick={() => send("logout")}
       >
         Log out
       </button>

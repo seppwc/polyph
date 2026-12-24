@@ -94,7 +94,7 @@ export const SearchableList = component("SearchableList", {
       },
     },
   },
-  view: ({ ctx, queries, send, on }) => (
+  view: ({ ctx, queries, send }) => (
     <div class={styles.container}>
       <div class={styles.searchBar}>
         <input
@@ -108,7 +108,7 @@ export const SearchableList = component("SearchableList", {
           <button
             class={styles.clearBtn}
             type="button"
-            onClick={on("clear")}
+            onClick={() => send("clear")}
           >
             Clear
           </button>
@@ -165,7 +165,7 @@ export const SearchableList = component("SearchableList", {
             <button
               class={styles.retryBtn}
               type="button"
-              onClick={on("retry")}
+              onClick={() => send("retry")}
             >
               Retry
             </button>

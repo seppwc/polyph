@@ -40,13 +40,13 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
           on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
         },
       },
-      view: ({ ctx, on }) => {
+      view: ({ ctx, send }) => {
         viewCalls += 1;
         return (
           <div>
             <strong data-testid="label">{ctx.label}</strong>
             <span data-testid="count">{ctx.count}</span>
-            <button data-testid="inc" onClick={on("inc")}>
+            <button data-testid="inc" onClick={() => send("inc")}>
               Add
             </button>
           </div>
@@ -173,7 +173,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
           <button data-testid="fill" onClick={() => v.send("type", "hello")}>
             Fill
           </button>
-          <button data-testid="submit" disabled={!v.can("submit")} onClick={v.on("submit")}>
+          <button data-testid="submit" disabled={!v.can("submit")} onClick={() => v.send("submit")}>
             {v.state === "done" ? "Done" : "Submit"}
           </button>
         </div>
@@ -912,11 +912,11 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
             },
           },
         },
-        view: ({ stores, send, on }) => {
+        view: ({ stores, send }) => {
           const habits = query(listHabits, { cadence: "all" });
           return (
             <div>
-              <button data-testid="hide" type="button" onClick={on("toggleHide")}>
+              <button data-testid="hide" type="button" onClick={() => send("toggleHide")}>
                 {stores.prefs.ctx.hideCompleted ? "Show" : "Hide"}
               </button>
               {habits.match({

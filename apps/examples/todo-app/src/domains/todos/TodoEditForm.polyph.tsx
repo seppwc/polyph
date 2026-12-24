@@ -102,7 +102,7 @@ export const TodoEditForm = component("TodoEditForm", {
         String(snap.ctx.title ?? "").trim().length === 0,
     ],
   },
-  view: ({ ctx, state, send, on }) => (
+  view: ({ ctx, state, send }) => (
     <section>
       <h1 class={sharedStyles.heading}>Edit Todo</h1>
       {ctx.error ? (
@@ -132,7 +132,7 @@ export const TodoEditForm = component("TodoEditForm", {
             type="checkbox"
             aria-label="Completed"
             checked={ctx.done}
-            onChange={on("toggleDone")}
+            onChange={() => send("toggleDone")}
           />
           Completed
         </label>

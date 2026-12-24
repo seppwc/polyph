@@ -56,21 +56,17 @@ Every transition is an object `{ to?, guard?, assign? }`.
 
 ## Dispatch Events
 
-Use `send`, `on`, and `can` to trigger and inspect transitions.
+Use `send` and `can` to trigger and inspect transitions.
 
 ```ts
 counter.can("increment"); // true
 counter.send("increment"); // true
 counter.ctx.count; // 1
-
-const handleReset = counter.on("reset");
-handleReset();
 ```
 
 - `send(event, payload?)` returns `true` if a transition runs, or `false` if a guard blocks or no transition exists.
-- `on(event)` returns a stable handler function for that event name.
 - `can(event, payload?)` returns `true` when the current state defines the event and its `guard` passes.
-- In JSX views, pass `on("event")` for direct props or call `send(...)` inside an event-handler body (`POLYPH406`).
+- In JSX views, call `send(...)` inside an event-handler body such as `() => send("event")` (`POLYPH406`).
 
 ## Async Work with `invoke`
 

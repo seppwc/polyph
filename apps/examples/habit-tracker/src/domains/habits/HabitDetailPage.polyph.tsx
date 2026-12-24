@@ -27,7 +27,7 @@ export const HabitDetailPage = component("HabitDetailPage", {
       },
     },
   },
-  view: ({ queries, on }) => (
+  view: ({ queries, send }) => (
     <main
       class={`${sharedStyles.pageContainer} ${sharedStyles.pageContainerNarrow}`}
     >
@@ -70,7 +70,7 @@ export const HabitDetailPage = component("HabitDetailPage", {
                 <button
                   class={`${sharedStyles.button} ${sharedStyles.buttonPrimary}`}
                   type="button"
-                  onClick={on("retry")}
+                  onClick={() => send("retry")}
                 >
                   Retry
                 </button>

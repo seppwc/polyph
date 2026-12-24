@@ -9,9 +9,8 @@ export const ValidSend = component("ValidSend", {
       },
     },
   },
-  view: ({ on, send }) => (
+  view: ({ send }) => (
     <div>
-      <button onClick={on("inc")}>On</button>
       <button onClick={() => send("inc")}>Send</button>
     </div>
   ),

@@ -32,10 +32,10 @@ const Counter = component("Counter", {
       },
     },
   },
-  view: ({ ctx, on }) => (
+  view: ({ ctx, send }) => (
     <div>
       <span>{ctx.count}</span>
-      <button onClick={on("inc")}>Add</button>
+      <button onClick={() => send("inc")}>Add</button>
     </div>
   ),
 });

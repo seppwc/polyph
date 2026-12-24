@@ -75,7 +75,6 @@ export interface ViewContext<
   readonly stores: InferStores<U>;
   readonly queries: InferViewQueries<Q>;
   readonly send: (event: EventName | (string & {}), payload?: unknown) => boolean;
-  readonly on: (event: EventName | (string & {})) => (payload?: unknown) => void;
   readonly can: (event: EventName | (string & {}), payload?: unknown) => boolean;
   readonly emit: <K extends EventPropKeys<P>>(
     event: K,
@@ -398,7 +397,6 @@ export function component<
         stores: viewStores,
         queries: viewQueries as InferViewQueries<Q>,
         send: bridge.send,
-        on: bridge.on,
         can: bridge.can,
         emit,
       };
@@ -452,7 +450,6 @@ export function component<
       stores: viewStores,
       queries: {} as InferViewQueries<Record<string, never>>,
       send: () => false,
-      on: () => () => {},
       can: () => false,
       emit,
     };

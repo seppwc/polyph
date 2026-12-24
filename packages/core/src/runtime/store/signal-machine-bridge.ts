@@ -11,7 +11,6 @@ export interface SignalMachineBridge<
   readonly state: StateName;
   readonly ctx: Ctx;
   readonly send: (event: EventName | (string & {}), payload?: unknown) => boolean;
-  readonly on: (event: EventName | (string & {})) => (payload?: unknown) => void;
   readonly can: (event: EventName | (string & {}), payload?: unknown) => boolean;
   readonly dispose: () => void;
 }
@@ -49,7 +48,6 @@ export function createSignalMachineBridge<
     },
     ctx: ctxStore,
     send: (event, payload) => instance.send(event, payload),
-    on: (event) => instance.on(event),
     can: (event, payload) => {
       canTick();
       return instance.can(event, payload);

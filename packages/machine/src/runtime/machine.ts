@@ -43,7 +43,6 @@ export class StateMachineRuntime<
   private readonly queries: Queries;
   private readonly timers = new TimerRegistry();
   private readonly traceLog: TraceLog<Ctx, keyof States & string>;
-  private readonly onHandlers = new Map<string, (payload?: unknown) => void>();
   private readonly listeners = new Set<
     (snapshot: MachineSnapshot<Ctx, keyof States & string>) => void
   >();
@@ -117,19 +116,6 @@ export class StateMachineRuntime<
       payload,
       this.createEnv(payload, undefined),
     );
-  };
-
-  readonly on = (
-    event: ExtractEvents<States> | (string & {}),
-  ): ((payload?: unknown) => void) => {
-    let handler = this.onHandlers.get(event);
-    if (!handler) {
-      handler = (payload?: unknown) => {
-        this.send(event, payload);
-      };
-      this.onHandlers.set(event, handler);
-    }
-    return handler;
   };
 
   readonly can = (

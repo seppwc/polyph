@@ -156,30 +156,6 @@ describe("@polyph/machine", () => {
     expect(enterSpy).toHaveBeenCalledTimes(1);
   });
 
-  it("returns a stable handler from on(event) that forwards payloads", () => {
-    const m = machine({
-      initial: "idle",
-      ctx: { count: 0 },
-      states: {
-        idle: {
-          on: {
-            increment: {
-              assign: (ctx, env) => ({
-                count: ctx.count + (typeof env.event === "number" ? env.event : 1),
-              }),
-            },
-          },
-        },
-      },
-    });
-    const handler = m.on("increment");
-
-    handler(4);
-
-    expect(m.on("increment")).toBe(handler);
-    expect(m.ctx.count).toBe(4);
-  });
-
   it("evaluates can() for known, unknown, and payload-guarded events", () => {
     const m = machine({
       initial: "idle",

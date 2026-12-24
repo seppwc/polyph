@@ -85,20 +85,20 @@ export const TodoDetailPage = component("TodoDetailPage", {
       },
     },
   },
-  view: ({ queries, on }) => (
+  view: ({ queries, send }) => (
     <div>
       {queries.todo.match({
         loading: () => <p>Loading...</p>,
         error: (err) => (
           <div>
             <p>{err.message}</p>
-            <button type="button" onClick={on("retry")}>
+            <button type="button" onClick={() => send("retry")}>
               Retry
             </button>
           </div>
         ),
         ready: (item) => (
-          <button type="button" onClick={on("toggle")}>
+          <button type="button" onClick={() => send("toggle")}>
             {item.title}
           </button>
         ),

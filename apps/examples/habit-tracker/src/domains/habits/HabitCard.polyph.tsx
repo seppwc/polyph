@@ -141,7 +141,7 @@ export const HabitCard = component("HabitCard", {
     ],
   },
   view: (v) => {
-    const { props, send, on, emit } = v;
+    const { props, send, emit } = v;
     return (
       <li class={styles.card}>
         <div class={styles.left}>
@@ -212,7 +212,7 @@ export const HabitCard = component("HabitCard", {
                 type="button"
                 disabled={props.busy}
                 aria-label={`Cancel delete ${props.habit.name}`}
-                onClick={on("cancelDelete")}
+                onClick={() => send("cancelDelete")}
               >
                 Cancel
               </button>
@@ -223,7 +223,7 @@ export const HabitCard = component("HabitCard", {
               type="button"
               disabled={props.busy}
               aria-label={`Delete ${props.habit.name}`}
-              onClick={on("requestDelete")}
+              onClick={() => send("requestDelete")}
             >
               Delete
             </button>

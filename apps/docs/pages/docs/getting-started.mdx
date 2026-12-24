@@ -49,8 +49,8 @@ export const Counter = component("Counter", {
       },
     },
   },
-  view: ({ ctx, on }) => (
-    <button onClick={on("inc")}>Count: {ctx.count}</button>
+  view: ({ ctx, send }) => (
+    <button onClick={() => send("inc")}>Count: {ctx.count}</button>
   ),
   examples: [
     {

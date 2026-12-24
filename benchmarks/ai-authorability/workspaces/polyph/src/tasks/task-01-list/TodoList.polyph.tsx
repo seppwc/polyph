@@ -22,7 +22,7 @@ export const TodoList = component("TodoList", {
       },
     },
   },
-  view: ({ queries, on }) => (
+  view: ({ queries, send }) => (
     <div class={styles.container}>
       {queries.todos.match({
         loading: () => (
@@ -38,7 +38,7 @@ export const TodoList = component("TodoList", {
             <button
               class={styles.retryBtn}
               type="button"
-              onClick={on("retry")}
+              onClick={() => send("retry")}
             >
               Retry
             </button>

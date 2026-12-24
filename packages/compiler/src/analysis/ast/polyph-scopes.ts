@@ -62,20 +62,6 @@ export function isInsideViewCallback(node: ts.Node): boolean {
   return false;
 }
 
-export function isInsideJsxExpressionWithoutFunction(node: ts.Node): boolean {
-  let current: ts.Node | undefined = node.parent;
-  while (current) {
-    if (ts.isFunctionLike(current)) {
-      return false;
-    }
-    if (ts.isJsxExpression(current)) {
-      return true;
-    }
-    current = current.parent;
-  }
-  return false;
-}
-
 export function isInsideViewBodyWithoutHandler(node: ts.Node): boolean {
   let current: ts.Node | undefined = node.parent;
   while (current) {

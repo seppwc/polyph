@@ -100,12 +100,12 @@ export const TodoPanel = component("TodoPanel", {
   contract: {
     never: [(snap) => Number(snap.ctx.count) < 0],
   },
-  view: ({ ctx, on, emit }) => {
+  view: ({ ctx, send, emit }) => {
     const todos = query(listTodos, {});
     return (
       <main>
         <h1>Todos</h1>
-        <button onClick={on("inc")}>Increment</button>
+        <button onClick={() => send("inc")}>Increment</button>
         <button onClick={() => emit("onSaved", { count: ctx.count })}>
           Save
         </button>

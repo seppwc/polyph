@@ -40,7 +40,6 @@ export function bindStores<U extends UsesMap>(
       },
       ctx: bridge.ctx,
       send: bridge.send,
-      on: bridge.on,
       can: bridge.can,
       snapshot: () => resolved.snapshot(),
       trace: () => resolved.trace(),

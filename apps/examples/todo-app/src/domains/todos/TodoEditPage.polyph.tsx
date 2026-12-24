@@ -27,7 +27,7 @@ export const TodoEditPage = component("TodoEditPage", {
       },
     },
   },
-  view: ({ queries, on }) => (
+  view: ({ queries, send }) => (
     <main class={`${sharedStyles.pageContainer} ${sharedStyles.pageContainerNarrow}`}>
       {queries.todo.match({
         loading: () => (
@@ -44,7 +44,7 @@ export const TodoEditPage = component("TodoEditPage", {
               <button
                 class={`${sharedStyles.button} ${sharedStyles.buttonPrimary}`}
                 type="button"
-                onClick={on("retry")}
+                onClick={() => send("retry")}
               >
                 Retry
               </button>

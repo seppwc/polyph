@@ -25,7 +25,7 @@ export const TodoDetail = component("TodoDetail", {
       },
     },
   },
-  view: ({ queries, on }) => (
+  view: ({ queries, send }) => (
     <div class={styles.container}>
       {queries.todo.match({
         loading: () => (
@@ -41,7 +41,7 @@ export const TodoDetail = component("TodoDetail", {
             <button
               class={styles.retryBtn}
               type="button"
-              onClick={on("retry")}
+              onClick={() => send("retry")}
             >
               Retry
             </button>

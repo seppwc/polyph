@@ -77,7 +77,7 @@ export const AccountMenu = component("AccountMenu", {
   view: ({ stores }) => (
     <div>
       {stores.session.state === "authenticated" ? (
-        <button onClick={stores.session.on("logout")}>Log out</button>
+        <button onClick={() => stores.session.send("logout")}>Log out</button>
       ) : (
         <span>Guest</span>
       )}

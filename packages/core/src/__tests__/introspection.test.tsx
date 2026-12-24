@@ -355,8 +355,8 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
             on: { toggle: { to: "collapsed", assign: (ctx) => ({ clicks: ctx.clicks + 1 }) } },
           },
         },
-        view: ({ state, ctx, on }) => (
-          <button data-testid="toggle" aria-expanded={state === "expanded"} onClick={on("toggle")}>
+        view: ({ state, ctx, send }) => (
+          <button data-testid="toggle" aria-expanded={state === "expanded"} onClick={() => send("toggle")}>
             Badge:{state}:{ctx.clicks}
           </button>
         ),
@@ -612,8 +612,8 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
           idle: { on: { go: { to: "done", assign: () => ({ n: 1 }) } } },
           done: {},
         },
-        view: ({ state, on }) => (
-          <button data-testid="go" onClick={on("go")}>
+        view: ({ state, send }) => (
+          <button data-testid="go" onClick={() => send("go")}>
             {state}
           </button>
         ),
@@ -648,8 +648,8 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       contract: {
         never: [(snap) => Number(snap.ctx.count) < 0],
       },
-      view: ({ ctx, on }) => (
-        <button data-testid="break" onClick={on("breakIt")}>
+      view: ({ ctx, send }) => (
+        <button data-testid="break" onClick={() => send("breakIt")}>
           {ctx.count}
         </button>
       ),

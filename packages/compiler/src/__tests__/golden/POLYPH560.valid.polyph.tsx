@@ -14,9 +14,9 @@ export const ValidPolyphHabits = component("ValidPolyphHabits", {
       },
     },
   },
-  view: ({ ctx, on }) => (
+  view: ({ ctx, send }) => (
     <div>
-      <button onClick={on("refresh")}>Refresh</button>
+      <button onClick={() => send("refresh")}>Refresh</button>
       <ul>
         <Each items={ctx.items} key={(item) => item.id}>
           {(item) => <li>{item.label}</li>}

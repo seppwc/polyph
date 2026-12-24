@@ -103,7 +103,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
               class={styles.primaryBtn}
               type="button"
               disabled={v.ctx.name.trim().length === 0}
-              onClick={v.on("next")}
+              onClick={() => v.send("next")}
             >
               Next
             </button>
@@ -132,7 +132,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
             <button
               class={styles.secondaryBtn}
               type="button"
-              onClick={v.on("back")}
+              onClick={() => v.send("back")}
             >
               Back
             </button>
@@ -140,7 +140,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
               class={styles.primaryBtn}
               type="button"
               disabled={v.ctx.role.trim().length === 0}
-              onClick={v.on("finish")}
+              onClick={() => v.send("finish")}
             >
               Finish
             </button>

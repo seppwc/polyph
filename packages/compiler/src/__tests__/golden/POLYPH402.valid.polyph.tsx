@@ -26,8 +26,8 @@ export const ValidTodoForm = component("ValidTodoForm", {
       },
     },
   },
-  view: ({ on }) => (
-    <form onSubmit={on("submit")}>
+  view: ({ send }) => (
+    <form onSubmit={() => send("submit")}>
       <button type="submit">Save</button>
     </form>
   ),

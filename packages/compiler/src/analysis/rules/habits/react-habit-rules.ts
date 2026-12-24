@@ -183,8 +183,8 @@ export const reactHabitsRule: DiagnosticRule = {
         why: "Polyph views do not run async submit/click handlers; dispatch an event to the machine and run async work in invoke.",
         fix: {
           description:
-            'Send an event with on("event") and handle the async call in machine invoke.',
-          replacement: 'on("submit")',
+            'Send an event with () => send("event") and handle the async call in machine invoke.',
+          replacement: '() => send("submit")',
           target: node.getText(ctx.sourceFile),
         },
       });

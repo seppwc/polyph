@@ -149,7 +149,7 @@ export const EditTodoForm = component("EditTodoForm", {
           aria-label="Completed"
           disabled={v.state === "saving"}
           checked={v.ctx.done}
-          onChange={v.on("toggleDone")}
+          onChange={() => v.send("toggleDone")}
         />
         Completed
       </label>
@@ -158,7 +158,7 @@ export const EditTodoForm = component("EditTodoForm", {
           class={styles.resetBtn}
           type="button"
           disabled={v.state === "saving"}
-          onClick={v.on("reset")}
+          onClick={() => v.send("reset")}
         >
           Reset
         </button>

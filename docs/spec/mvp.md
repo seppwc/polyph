@@ -123,8 +123,7 @@ Every stateful component and store uses a declarative statechart with plain, ser
 - **Required `onError`.** Every `invoke` block MUST define `onError` (`POLYPH410`).
 - **Immutability.** `assign` returns a partial `ctx` object merged with structural sharing. Direct mutation of `ctx` outside `assign` is forbidden (`POLYPH404`).
 - **Dispatch helpers in views:**
-  - `send(event, payload?)` dispatches an event inside a handler body. Calling `send(...)` directly in a JSX prop expression is forbidden (`POLYPH406`).
-  - `on(event)` returns a stable event handler function for JSX props (for example, `onClick={on("increment")}`).
+  - `send(event, payload?)` dispatches an event inside a handler body (for example, `onClick={() => send("increment")}`). Calling `send(...)` directly in a JSX prop expression is forbidden (`POLYPH406`).
   - `can(event)` returns `true` if the event has an enabled transition in the current state.
 
 ---
@@ -152,10 +151,10 @@ export const Counter = component("Counter", {
       },
     },
   },
-  view: ({ ctx, on, emit }) => (
+  view: ({ ctx, send, emit }) => (
     <div>
       <span>{ctx.count}</span>
-      <button onClick={on("inc")}>Add</button>
+      <button onClick={() => send("inc")}>Add</button>
       <button onClick={() => emit("onChanged", ctx.count)}>Notify</button>
     </div>
   ),
@@ -168,7 +167,7 @@ export const Counter = component("Counter", {
 - `view` MUST be pure. Side effects and API calls in `view` are forbidden (`POLYPH402`).
 - **Child-to-parent communication (D29).** Components declare emitted events in `props` with `t.event(payloadSchema?)`.
   The child calls `emit("eventName", payload)`.
-  The parent binds an event handler or `on("parentEvent")` to that prop.
+  The parent binds an event handler such as `() => send("parentEvent")` to that prop.
   Arbitrary callback props are not part of the MVP pattern.
 
 ### Built-in Control Components
@@ -364,7 +363,7 @@ Every compiler diagnostic emits a structured JSON object:
 | `POLYPH402` | Side effect or API call inside `view` or outside `invoke`                                  |
 | `POLYPH404` | Direct mutation of `ctx` or store state outside `assign`                                   |
 | `POLYPH405` | Raw `fetch` outside `query` `run`                                                      |
-| `POLYPH406` | `send(...)` evaluated outside an event-handler body (use `on(...)`)                        |
+| `POLYPH406` | `send(...)` evaluated outside an event-handler body (wrap in `() => send(...)`)      |
 | `POLYPH408` | Query result assigned into machine `ctx`                                                   |
 | `POLYPH410` | `invoke` block missing required `onError` transition                                       |
 | `POLYPH510` | Unhandled query status in `.match(...)`                                                    |
@@ -400,7 +399,7 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 | D5  | Object-only transitions `{ to?, guard?, assign? }`             | Uniform AST shape for compiler checks and agent edits.                                  |
 | D6  | Unified `(ctx, env)` callback signature                        | Removes arity mismatches; `env = { props, event, error, nav }`.                         |
 | D7  | Plain serializable `ctx` with structural sharing               | Enables deterministic `snapshot()`, `log()`, and `replay()`.                            |
-| D8  | Separate `on(event)` and `send(event, payload?)`               | Prevents `onClick={send("x")}` immediate-invocation bugs (`POLYPH406`).                 |
+| D8  | `send(event, payload?)` in handler bodies (`() => send("x")`) | Prevents `onClick={send("x")}` immediate-invocation bugs (`POLYPH406`).                 |
 | D9  | Required `onError` on every `invoke` (`POLYPH410`)             | Prevents silent unhandled async failures in AI-generated UIs.                           |
 | D10 | Thin `t` schema builder + Standard Schema v1                   | Fast TS inference, static AST metadata, and external schema interop.                    |
 | D11 | `query.read` / `query.write` split                     | Separates cached queries from state-mutating writes (`POLYPH511`).                      |
@@ -661,7 +660,7 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
   },
   view: ({ state, ctx, on }) => (
     <div>
-      <button disabled={state === "deleting"} onClick={on("remove")}>
+      <button disabled={state === "deleting"} onClick={() => send("remove")}>
         {state === "deleting" ? "Deleting..." : "Delete"}
       </button>
       {ctx.error && <span role="alert">{ctx.error}</span>}
@@ -722,7 +721,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
     },
     done: {},
   },
-  view: ({ state, ctx, send, on, can }) => (
+  view: ({ state, ctx, send, can }) => (
     <div>
       {state === "step1" && (
         <div>
@@ -730,7 +729,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
             value={ctx.name}
             onInput={(e) => send("setName", e.currentTarget.value)}
           />
-          <button disabled={!can("next")} onClick={on("next")}>
+          <button disabled={!can("next")} onClick={() => send("next")}>
             Next
           </button>
         </div>
@@ -742,8 +741,8 @@ export const OnboardingWizard = component("OnboardingWizard", {
             onInput={(e) => send("setRole", e.currentTarget.value)}
           />
           {ctx.error && <p role="alert">{ctx.error}</p>}
-          <button onClick={on("back")}>Back</button>
-          <button disabled={!can("submit")} onClick={on("submit")}>
+          <button onClick={() => send("back")}>Back</button>
+          <button disabled={!can("submit")} onClick={() => send("submit")}>
             Finish
           </button>
         </div>
@@ -797,7 +796,7 @@ export const SearchBox = component("SearchBox", {
       },
     },
   },
-  view: ({ state, ctx, send, on, emit }) => (
+  view: ({ state, ctx, send, emit }) => (
     <div>
       <input
         type="search"

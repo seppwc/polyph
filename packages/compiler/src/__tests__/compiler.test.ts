@@ -48,13 +48,12 @@ export const TodoList = component("TodoList", {
       },
     },
   },
-  view: ({ ctx, on, send }) => {
+  view: ({ ctx, send }) => {
     const todos = query(listTodos, {});
     return (
       <div>
         <span>{ctx.count}</span>
-        <button onClick={on("inc")}>Inc</button>
-        <button onClick={() => send("inc")}>Inc2</button>
+        <button onClick={() => send("inc")}>Inc</button>
         {todos.match({
           loading: () => <p>Loading...</p>,
           error: (err, retry) => <button onClick={retry}>{err.message}</button>,
@@ -263,7 +262,7 @@ export const Bad = component("Bad", {
     expect(diagnostics.map((d) => d.fix?.replacement)).toEqual([
       "guard",
       "to",
-      'on("go")',
+      '() => send("go")',
     ]);
 
     const sorted = [...diagnostics].sort((a, b) => {
@@ -299,7 +298,7 @@ export const Bad = component("Bad", {
     });
 
     expect(formatted).toContain("fix:");
-    expect(formatted).toContain('on("go")');
+    expect(formatted).toContain('() => send("go")');
   });
 
   it("flags React JSX attribute habits (dangerouslySetInnerHTML, className, htmlFor, onChange, camelCase SVG)", () => {
@@ -307,11 +306,11 @@ export const Bad = component("Bad", {
 export const ReactAttrs = component("ReactAttrs", {
   initial: "idle",
   states: { idle: { on: { update: {}, toggle: {} } } },
-  view: ({ send, on }) => (
+  view: ({ send }) => (
     <form className="box">
       <label htmlFor="name">Name</label>
       <input id="name" type="text" onChange={(e) => send("update", e.currentTarget.value)} />
-      <input type="checkbox" onChange={on("toggle")} />
+      <input type="checkbox" onChange={() => send("toggle")} />
       <div dangerouslySetInnerHTML={{ __html: "<p>hi</p>" }} />
       <svg viewBox="0 0 10 10">
         <path fillRule="evenodd" d="M0 0h10v10H0z" />

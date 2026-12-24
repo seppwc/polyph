@@ -251,7 +251,7 @@ export const HabitListPage = component("HabitListPage", {
     ],
   },
   view: (v) => {
-    const { ctx, props, stores, send, on } = v;
+    const { ctx, props, stores, send } = v;
     const habits = query(listHabits, {
       cadence: props.search.cadence,
       q: props.search.q,
@@ -276,7 +276,7 @@ export const HabitListPage = component("HabitListPage", {
               class={sharedStyles.button}
               type="button"
               aria-pressed={Boolean(stores.preferences.ctx.hideCompleted)}
-              onClick={on("toggleHideCompleted")}
+              onClick={() => send("toggleHideCompleted")}
             >
               {stores.preferences.ctx.hideCompleted
                 ? "Show completed"

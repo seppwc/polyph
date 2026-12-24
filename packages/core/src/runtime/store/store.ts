@@ -142,7 +142,6 @@ export function store<
       return m.ctx;
     },
     send: (event, payload) => m.send(event, payload),
-    on: (event) => m.on(event),
     can: (event, payload) => m.can(event, payload),
     snapshot: () => m.snapshot(),
     trace: () => m.trace(),

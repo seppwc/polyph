@@ -110,11 +110,11 @@ export const ${componentName} = component("${componentName}", {
       },
     },
   },
-  view: ({ props, ctx, on, emit }) => (
+  view: ({ props, ctx, send, emit }) => (
     <section>
       <h2>{props.label}</h2>
       <p>Count: {ctx.count}</p>
-      <button onClick={on("activate")}>Activate</button>
+      <button onClick={() => send("activate")}>Activate</button>
       <button onClick={() => emit("onAction", { count: ctx.count })}>
         Submit
       </button>

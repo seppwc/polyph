@@ -318,7 +318,7 @@ export const TodoListPage = component("TodoListPage", {
       (snap) => snap.state === "deleting" && snap.ctx.pendingDeleteId === null,
     ],
   },
-  view: ({ ctx, props, stores, queries, state, send, on }) => {
+  view: ({ ctx, props, stores, queries, state, send }) => {
     const isBusy =
       state === "creating" || state === "toggling" || state === "deleting";
 
@@ -335,7 +335,7 @@ export const TodoListPage = component("TodoListPage", {
                 ? `Signed in as ${String(stores.session.ctx.email)}`
                 : "Guest"}
             </span>
-            <button class={sharedStyles.button} type="button" onClick={on("logout")}>
+            <button class={sharedStyles.button} type="button" onClick={() => send("logout")}>
               Log out
             </button>
           </div>
@@ -447,7 +447,7 @@ export const TodoListPage = component("TodoListPage", {
               <button
                 class={`${sharedStyles.button} ${sharedStyles.buttonPrimary}`}
                 type="button"
-                onClick={on("retry")}
+                onClick={() => send("retry")}
               >
                 Retry
               </button>

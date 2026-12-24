@@ -11,7 +11,7 @@ export const ValidCounter = component("ValidCounter", {
       },
     },
   },
-  view: ({ ctx, on }) => (
-    <button onClick={on("inc")}>{ctx.count}</button>
+  view: ({ ctx, send }) => (
+    <button onClick={() => send("inc")}>{ctx.count}</button>
   ),
 });

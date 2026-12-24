@@ -54,7 +54,7 @@ describe("App stores: store(), uses, <Scope>, persist, cross-store events", () =
           <button
             data-testid="logout"
             disabled={!stores.session.can("logout")}
-            onClick={stores.session.on("logout")}
+            onClick={() => stores.session.send("logout")}
           >
             Log out
           </button>

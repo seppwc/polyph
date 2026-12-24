@@ -25,10 +25,10 @@ export const Counter = component("Counter", {
       },
     },
   },
-  view: ({ ctx, on, emit }) => (
+  view: ({ ctx, send, emit }) => (
     <div>
       <span>{ctx.count}</span>
-      <button onClick={on("inc")}>Add</button>
+      <button onClick={() => send("inc")}>Add</button>
       <button onClick={() => emit("onChanged", ctx.count)}>Notify</button>
     </div>
   ),
@@ -99,14 +99,14 @@ export const HabitDetailPage = component("HabitDetailPage", {
       },
     },
   },
-  view: ({ queries, on }) => (
+  view: ({ queries, send }) => (
     <div>
       {queries.habit.match({
         loading: () => <p>Loading...</p>,
         error: (err) => (
           <div>
             <p>{err.message}</p>
-            <button type="button" onClick={on("retry")}>
+            <button type="button" onClick={() => send("retry")}>
               Retry
             </button>
           </div>
@@ -195,7 +195,7 @@ export const Counter = component("Counter", {
   contract: {
     never: [(snap) => Number(snap.ctx.count) < 0],
   },
-  view: ({ ctx, on }) => <button onClick={on("inc")}>{ctx.count}</button>,
+  view: ({ ctx, send }) => <button onClick={() => send("inc")}>{ctx.count}</button>,
   examples: [
     {
       name: "increments count",
