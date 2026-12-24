@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.2.0 (2026-12-24)
+
+### Features
+
+- feat: add typed event payloads to components, stores, and machines (#26) (`f3e9ef3`)
+
+### Maintenance
+
+- feat(query,machine,core,compiler)!: bind endpoints with .from() (#25) (`db2f8be`)
+- feat(machine)!: rename invoke.src to invoke.run (#24) (`5c1a63f`)
+- feat!: rename component uses field to stores (#23) (`500f7b9`)
+- feat(core,machine,compiler)!: remove on() in favor of send() (#22) (`ea9e092`)
+- feat(query,compiler)!: rename defineApi to query.read / query.write (#21) (`9b49424`)
+- chore(docs,compiler): make dark mode nav logo text white and silence compiler test/golden lint warnings (`ba03c02`)
+
 ## v0.1.3 (2026-12-23)
 
 ### Features
