@@ -1,18 +1,24 @@
 import {
-  createMemo,
+  createComputed,
   createSignal,
+  createMemo,
   getOwner,
   onCleanup,
   untrack,
+  useContext,
 } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import {
   getDefaultQueryCache,
   query as baseQuery,
+  type BoundReadEndpoint,
+  type EndpointBindingSource,
+  type QueryCachePort,
   type QueryMatchHandlers,
   type QueryResult,
   type ReadEndpoint,
 } from "@polyph/query";
+import { MountRegistryContext } from "../registry/registry";
 import { scheduleUpdate } from "./scheduler";
 
 function isReconcilable(
@@ -42,12 +48,36 @@ function cloneReconcilable<T>(value: T): T {
   return value;
 }
 
+function createIdleResult<TData>(): QueryResult<TData> {
+  return {
+    status: "idle",
+    data: undefined,
+    error: null,
+    retry: () => {},
+    refetch: () => {},
+    match<TResult>(handlers: QueryMatchHandlers<TData, TResult>): TResult {
+      if (
+        !handlers ||
+        typeof handlers.loading !== "function" ||
+        typeof handlers.error !== "function" ||
+        typeof handlers.ready !== "function"
+      ) {
+        throw new Error(
+          "POLYPH510: .match() requires exhaustive { loading, error, ready } handlers.",
+        );
+      }
+      return handlers.idle ? handlers.idle() : (undefined as TResult);
+    },
+  };
+}
+
 function createInitialLoadingResult<TData>(): QueryResult<TData> {
   return {
     status: "loading",
     data: undefined,
-    error: undefined,
+    error: null,
     retry: () => {},
+    refetch: () => {},
     match<TResult>(handlers: QueryMatchHandlers<TData, TResult>): TResult {
       return handlers.loading();
     },
@@ -71,6 +101,9 @@ function createReactiveQueryResult<TData>(
     get retry() {
       return result().retry;
     },
+    get refetch() {
+      return result().refetch;
+    },
     /**
      * Reactive boundary adapter: returns a Solid `createMemo` accessor typed as
      * `TResult` so JSX expressions (`{res.match({ ... })}`) remain ergonomic and
@@ -87,6 +120,7 @@ function createReactiveQueryResult<TData>(
       }
 
       type BranchState =
+        | { readonly kind: "idle" }
         | { readonly kind: "loading" }
         | { readonly kind: "error"; readonly error: Error; readonly retry: () => void }
         | { readonly kind: "ready-store" }
@@ -101,6 +135,7 @@ function createReactiveQueryResult<TData>(
         {
           equals: (prev, next) => {
             if (prev.kind !== next.kind) return false;
+            if (prev.kind === "idle") return true;
             if (prev.kind === "loading") return true;
             if (prev.kind === "error" && next.kind === "error") {
               return prev.error === next.error;
@@ -115,6 +150,10 @@ function createReactiveQueryResult<TData>(
       );
 
       const applyResult = (current: QueryResult<TData>) => {
+        if (current.status === "idle") {
+          setBranch({ kind: "idle" });
+          return;
+        }
         if (current.status === "loading") {
           setBranch({ kind: "loading" });
           return;
@@ -146,6 +185,8 @@ function createReactiveQueryResult<TData>(
       const memoized = createMemo(() => {
         const currentBranch = branch();
         switch (currentBranch.kind) {
+          case "idle":
+            return handlers.idle ? handlers.idle() : (undefined as TResult);
           case "loading":
             return handlers.loading();
           case "error":
@@ -162,21 +203,41 @@ function createReactiveQueryResult<TData>(
   } as QueryResult<TData>;
 }
 
-export interface BoundQuery<TArgsInput, TData> {
-  readonly trigger: (args: TArgsInput) => Promise<TData>;
+export interface ReactiveBoundQuery<TData> {
   readonly result: QueryResult<TData>;
   readonly dispose: () => void;
 }
 
-export function createBoundQuery<TArgsInput, TArgsOutput, TData>(
-  endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
+export function createReactiveBoundQuery<TData>(
+  entry:
+    | ReadEndpoint<any, any, TData>
+    | BoundReadEndpoint<any, any, TData, any, any, any, any>,
+  getSource: () => EndpointBindingSource<any, any, never>,
+  getCache: () => QueryCachePort,
   isDisposed: () => boolean,
-): BoundQuery<TArgsInput, TData> {
+): ReactiveBoundQuery<TData> {
+  const isBound = entry.kind === "bound-read";
+  const endpoint: ReadEndpoint<any, any, TData> = isBound
+    ? entry.endpoint
+    : entry;
+
+  if (!endpoint || endpoint.kind !== "read") {
+    const kind =
+      entry && typeof entry === "object"
+        ? String((entry as { kind?: unknown }).kind)
+        : typeof entry;
+    throw new Error(
+      `POLYPH511: component queries only accept "read" endpoints, received "${kind}".`,
+    );
+  }
+
   const [result, setResult] = createSignal<QueryResult<TData>>(
     createInitialLoadingResult<TData>(),
   );
   const resultListeners = new Set<(next: QueryResult<TData>) => void>();
   let unsubscribe: (() => void) | null = null;
+  let currentKey: string | null = null;
+  let hasInitialized = false;
 
   const notify = (nextResult: QueryResult<TData>) => {
     if (isDisposed()) return;
@@ -186,17 +247,35 @@ export function createBoundQuery<TArgsInput, TArgsOutput, TData>(
     }
   };
 
-  const trigger = (args: TArgsInput): Promise<TData> => {
-    const cache = getDefaultQueryCache();
-    unsubscribe?.();
-    unsubscribe = cache.subscribe(endpoint, args, (nextResult) => {
-      scheduleUpdate(() => {
-        notify(nextResult);
+  createComputed(() => {
+    if (isDisposed()) return;
+    const args = isBound ? entry.select(getSource()) : undefined;
+    const cache = getCache();
+
+    if (args === null) {
+      if (!hasInitialized || currentKey !== null) {
+        hasInitialized = true;
+        currentKey = null;
+        unsubscribe?.();
+        unsubscribe = null;
+        notify(createIdleResult<TData>());
+      }
+      return;
+    }
+
+    const nextKey = cache.getCacheKey(endpoint, args);
+    if (!hasInitialized || currentKey !== nextKey) {
+      hasInitialized = true;
+      currentKey = nextKey;
+      unsubscribe?.();
+      unsubscribe = cache.subscribe(endpoint, args, (nextResult) => {
+        scheduleUpdate(() => {
+          notify(nextResult);
+        });
       });
-    });
-    notify(cache.query(endpoint, args));
-    return cache.fetchQuery(endpoint, args);
-  };
+      notify(cache.query(endpoint, args));
+    }
+  });
 
   const dispose = () => {
     unsubscribe?.();
@@ -205,7 +284,6 @@ export function createBoundQuery<TArgsInput, TArgsOutput, TData>(
   };
 
   return {
-    trigger,
     result: createReactiveQueryResult(result, resultListeners),
     dispose,
   };
@@ -213,20 +291,24 @@ export function createBoundQuery<TArgsInput, TArgsOutput, TData>(
 
 function queryFn<TArgsInput, TArgsOutput, TData>(
   endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-  args: TArgsInput,
+  ...args: [TArgsInput] extends [undefined]
+    ? [args?: TArgsInput]
+    : [args: TArgsInput]
 ): QueryResult<TData> {
-  const cache = getDefaultQueryCache();
   const owner = getOwner();
+  const registry = owner ? useContext(MountRegistryContext) : undefined;
+  const cache = registry?.queryCache ?? getDefaultQueryCache();
+  const resolvedArgs = args[0] as TArgsInput;
 
   if (!owner) {
-    return cache.query(endpoint, args);
+    return cache.query(endpoint, resolvedArgs);
   }
 
-  const initial = cache.query(endpoint, args);
+  const initial = cache.query(endpoint, resolvedArgs);
   const [result, setResult] = createSignal<QueryResult<TData>>(initial);
   const resultListeners = new Set<(next: QueryResult<TData>) => void>();
 
-  const unsubscribe = cache.subscribe(endpoint, args, (nextResult) => {
+  const unsubscribe = cache.subscribe(endpoint, resolvedArgs, (nextResult) => {
     scheduleUpdate(() => {
       setResult(() => nextResult);
       for (const fn of resultListeners) {

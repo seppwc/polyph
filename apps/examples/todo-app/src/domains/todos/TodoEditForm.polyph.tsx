@@ -20,9 +20,6 @@ export const TodoEditForm = component("TodoEditForm", {
     todo: TodoSchema,
     onSaved: t.event(TodoSchema),
   },
-  queries: {
-    update: updateTodo,
-  },
   initial: "editing",
   ctx: (props) => ({
     title: props.todo.title,
@@ -53,12 +50,11 @@ export const TodoEditForm = component("TodoEditForm", {
     },
     saving: {
       invoke: {
-        run: (ctx, env) =>
-          env.queries.update({
-            id: env.props.todo.id,
-            title: ctx.title.trim(),
-            done: ctx.done,
-          }),
+        run: updateTodo.from(({ ctx, props }) => ({
+          id: props.todo.id,
+          title: ctx.title.trim(),
+          done: ctx.done,
+        })),
         onDone: {
           to: "saved",
           assign: (_, env) => {

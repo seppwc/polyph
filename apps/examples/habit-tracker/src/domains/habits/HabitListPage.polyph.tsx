@@ -180,11 +180,10 @@ export const HabitListPage = component("HabitListPage", {
     },
     creating: {
       invoke: {
-        run: (ctx) =>
-          createHabit.run({
-            name: ctx.newName.trim(),
-            cadence: ctx.newCadence,
-          }),
+        run: createHabit.from(({ ctx }) => ({
+          name: ctx.newName.trim(),
+          cadence: ctx.newCadence,
+        })),
         onDone: {
           to: "idle",
           assign: () => ({ newName: "", error: null }),
@@ -197,15 +196,15 @@ export const HabitListPage = component("HabitListPage", {
     },
     toggling: {
       invoke: {
-        run: (ctx, env) => {
+        run: toggleHabitCheckIn.from(({ ctx, props }) => {
           const item = ctx.pendingHabit!;
-          return toggleHabitCheckIn.run({
+          return {
             id: item.id,
             completedToday: !item.completedToday,
-            cadence: env.props.search.cadence,
-            q: env.props.search.q,
-          });
-        },
+            cadence: props.search.cadence,
+            q: props.search.q,
+          };
+        }),
         onDone: {
           to: "idle",
           assign: () => ({ pendingHabit: null, error: null }),
@@ -221,12 +220,11 @@ export const HabitListPage = component("HabitListPage", {
     },
     deleting: {
       invoke: {
-        run: (ctx, env) =>
-          deleteHabit.run({
-            id: ctx.pendingDeleteId!,
-            cadence: env.props.search.cadence,
-            q: env.props.search.q,
-          }),
+        run: deleteHabit.from(({ ctx, props }) => ({
+          id: ctx.pendingDeleteId!,
+          cadence: props.search.cadence,
+          q: props.search.q,
+        })),
         onDone: {
           to: "idle",
           assign: () => ({ pendingDeleteId: null, error: null }),

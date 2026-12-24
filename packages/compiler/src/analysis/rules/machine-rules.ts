@@ -1,6 +1,7 @@
 import * as ts from "typescript";
 import { isApiEndpointNode, isUnresolvedType } from "../ast/api-query-types";
 import {
+  getNearestEnclosingMachineBuilder,
   isInsideQueryEndpointRun,
   isInsideInvokeRun,
   isInsideMachineDefinition,
@@ -40,7 +41,12 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
     const callee = node.expression;
 
     if (ts.isPropertyAccessExpression(callee) && callee.name.text === "run") {
-      if (!isInsideInvokeRun(node) && !isInsideQueryEndpointRun(node)) {
+      const enclosingBuilder = getNearestEnclosingMachineBuilder(node);
+      const inComponent = enclosingBuilder === "component";
+      if (
+        inComponent ||
+        (!isInsideInvokeRun(node) && !isInsideQueryEndpointRun(node))
+      ) {
         const target = callee.expression;
         const isApi = isApiEndpointNode(
           target,
@@ -56,14 +62,19 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
           ctx.report(node, {
             code: "POLYPH402",
             severity: "error",
-            message:
-              'API endpoint ".run()" cannot be called outside machine "invoke".',
-            why: "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
+            message: inComponent
+              ? 'API endpoint ".run()" cannot be called inside a component.'
+              : 'API endpoint ".run()" cannot be called outside machine "invoke".',
+            why: inComponent
+              ? "Components bind endpoints declaratively in queries or invoke.run using bare endpoints or endpoint.from(...)."
+              : "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
             fix: {
-              description:
-                "Move the API call into a state's invoke: { run, onDone, onError } block.",
-              replacement:
-                "invoke: { run: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
+              description: inComponent
+                ? "Pass the endpoint directly or via endpoint.from(...) to invoke.run or component queries."
+                : "Move the API call into a state's invoke: { run, onDone, onError } block.",
+              replacement: inComponent
+                ? "invoke: { run: endpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }"
+                : "invoke: { run: endpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }",
               target: node.getText(ctx.sourceFile),
             },
           });

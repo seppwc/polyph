@@ -468,4 +468,91 @@ export const appRoutes = routes({
       "POLYPH310",
     ]);
   });
+
+  it("enforces .from() binding rules for queries and invoke.run (POLYPH402, POLYPH511, POLYPH512)", () => {
+    const code = `
+import { component, query, t } from "polyph";
+
+const listAll = query.read({
+  returns: t.array(t.string()),
+  run: async () => ["a"],
+});
+
+const getOne = query.read({
+  args: t.object({ id: t.string() }),
+  returns: t.string(),
+  run: async ({ id }) => id,
+});
+
+const saveItem = query.write({
+  args: t.object({ id: t.string() }),
+  returns: t.boolean(),
+  run: async () => true,
+});
+
+export const ValidBare = component("ValidBare", {
+  queries: { all: listAll },
+  view: ({ queries }) =>
+    queries.all.match({
+      loading: () => <p>Loading</p>,
+      error: (e, retry) => <button onClick={retry}>{e.message}</button>,
+      ready: (items) => <p>{items.length}</p>,
+    }),
+});
+
+export const InvalidWriteInQueries = component("InvalidWriteInQueries", {
+  queries: {
+    bad: saveItem.from(() => ({ id: "1" })),
+  },
+  view: () => <p>x</p>,
+});
+
+export const InvalidBareWithArgs = component("InvalidBareWithArgs", {
+  queries: {
+    one: getOne,
+  },
+  initial: "saving",
+  states: {
+    saving: {
+      invoke: {
+        run: saveItem,
+        onDone: { to: "saving" },
+        onError: { to: "saving" },
+      },
+    },
+  },
+  view: () => <p>x</p>,
+});
+
+export const InvalidNullAndRunInInvoke = component("InvalidNullAndRunInInvoke", {
+  initial: "a",
+  states: {
+    a: {
+      invoke: {
+        run: saveItem.from(() => null),
+        onDone: { to: "a" },
+        onError: { to: "a" },
+      },
+    },
+    b: {
+      invoke: {
+        run: () => saveItem.run({ id: "1" }),
+        onDone: { to: "b" },
+        onError: { to: "b" },
+      },
+    },
+  },
+  view: () => <p>x</p>,
+});
+`;
+
+    const { diagnostics } = checkCode(code, "EndpointBindings.polyph.tsx");
+    expect(diagnostics.map((d) => d.code)).toEqual([
+      "POLYPH511",
+      "POLYPH512",
+      "POLYPH512",
+      "POLYPH512",
+      "POLYPH402",
+    ]);
+  });
 });

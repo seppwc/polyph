@@ -4,9 +4,19 @@ import {
   type AnyStandardSchema,
   type StandardSchemaV1,
 } from "@polyph/schema";
-import type { ReadEndpoint, ReadEndpointConfig } from "../domain/ports";
+import type {
+  BoundReadEndpoint,
+  EndpointBindingSelector,
+  ReadEndpoint,
+  ReadEndpointConfig,
+  ReadEndpointNoArgsConfig,
+} from "../domain/ports";
 import { nextEndpointId } from "./endpoint-id";
 import { registerApiEndpoint } from "./registry";
+
+export function read<ReturnsSchema extends AnyStandardSchema>(
+  config: ReadEndpointNoArgsConfig<ReturnsSchema>,
+): ReadEndpoint<undefined, undefined, StandardSchemaV1.InferOutput<ReturnsSchema>>;
 
 export function read<
   ArgsSchema extends AnyStandardSchema,
@@ -17,20 +27,35 @@ export function read<
   StandardSchemaV1.InferInput<ArgsSchema>,
   StandardSchemaV1.InferOutput<ArgsSchema>,
   StandardSchemaV1.InferOutput<ReturnsSchema>
-> {
+>;
+
+export function read<
+  ArgsSchema extends AnyStandardSchema,
+  ReturnsSchema extends AnyStandardSchema,
+>(
+  config:
+    | ReadEndpointConfig<ArgsSchema, ReturnsSchema>
+    | ReadEndpointNoArgsConfig<ReturnsSchema>,
+): ReadEndpoint<any, any, StandardSchemaV1.InferOutput<ReturnsSchema>> {
   const returnsAdapter = adaptStandardSchema(config.returns);
   const id = nextEndpointId("read");
 
   const endpoint: ReadEndpoint<
-    StandardSchemaV1.InferInput<ArgsSchema>,
-    StandardSchemaV1.InferOutput<ArgsSchema>,
+    any,
+    any,
     StandardSchemaV1.InferOutput<ReturnsSchema>
   > = {
     kind: "read",
     id,
-    args: config.args,
+    ...(config.args ? { args: config.args } : {}),
     returns: config.returns,
-    run(rawArgs) {
+    run(rawArgs?: unknown) {
+      if (!config.args) {
+        return Promise.resolve(
+          (config as ReadEndpointNoArgsConfig<ReturnsSchema>).run(),
+        ).then((rawResult) => returnsAdapter.parseAsync(rawResult));
+      }
+
       const result = config.args["~standard"].validate(rawArgs);
       if (result && typeof (result as PromiseLike<unknown>).then === "function") {
         return (
@@ -41,7 +66,9 @@ export function read<
           if (resolved.issues) {
             throw new SchemaError(resolved.issues);
           }
-          const rawResult = await config.run(resolved.value);
+          const rawResult = await (
+            config as ReadEndpointConfig<ArgsSchema, ReturnsSchema>
+          ).run(resolved.value);
           return returnsAdapter.parseAsync(rawResult);
         });
       }
@@ -51,9 +78,28 @@ export function read<
       if (syncResult.issues) {
         throw new SchemaError(syncResult.issues);
       }
-      return Promise.resolve(config.run(syncResult.value)).then((rawResult) =>
-        returnsAdapter.parseAsync(rawResult),
-      );
+      return Promise.resolve(
+        (config as ReadEndpointConfig<ArgsSchema, ReturnsSchema>).run(
+          syncResult.value,
+        ),
+      ).then((rawResult) => returnsAdapter.parseAsync(rawResult));
+    },
+    from<TProps = any, TCtx = any, TEvent = any, TResult = any>(
+      selector: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>,
+    ): BoundReadEndpoint<
+      any,
+      any,
+      StandardSchemaV1.InferOutput<ReturnsSchema>,
+      TProps,
+      TCtx,
+      TEvent,
+      TResult
+    > {
+      return {
+        kind: "bound-read",
+        endpoint,
+        select: selector,
+      };
     },
   };
 

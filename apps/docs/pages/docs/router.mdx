@@ -46,7 +46,7 @@ Each navigation pattern has one role:
 states: {
   submitting: {
     invoke: {
-      run: (ctx, env) => env.queries.login(ctx),
+      run: loginUser.from(({ ctx }) => ctx),
       onDone: { to: "authenticated" },
       onError: { to: "idle" },
     },

@@ -175,6 +175,7 @@ export function mount(
     nav: options.nav,
     router: options.router,
     stores: options.stores,
+    queryCache: options.queryCache,
   });
   let unmounted = false;
 

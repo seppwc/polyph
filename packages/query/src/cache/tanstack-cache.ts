@@ -42,19 +42,22 @@ export interface TanStackQueryCache extends QueryCachePort {
 
 function buildValidatedArgs<TArgsInput, TArgsOutput, TData>(
   endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-  rawArgs: TArgsInput,
+  rawArgs: TArgsInput | undefined,
 ): TArgsOutput {
+  if (!endpoint.args) {
+    return undefined as TArgsOutput;
+  }
   const adapter = adaptStandardSchema(endpoint.args);
   return adapter.parse(rawArgs);
 }
 
 export function buildQueryKey<TArgsInput, TArgsOutput, TData>(
   endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-  rawArgs: TArgsInput,
+  rawArgs?: TArgsInput,
 ): { readonly queryKey: QueryKey; readonly validatedArgs: TArgsOutput } {
   const validatedArgs = buildValidatedArgs(endpoint, rawArgs);
   return {
-    queryKey: [endpoint.id, validatedArgs],
+    queryKey: endpoint.args ? [endpoint.id, validatedArgs] : [endpoint.id],
     validatedArgs,
   };
 }
@@ -65,22 +68,28 @@ export function toQueryResult<TData>(
   data: TData | undefined,
   error: unknown,
   retry: () => void,
+  refetch: () => void = retry,
 ): QueryResult<TData> {
   if (
     status === "pending" ||
     (status === "error" && fetchStatus === "fetching")
   ) {
-    return createQueryResult({ status: "loading" }, retry);
+    return createQueryResult({ status: "loading" }, retry, refetch);
   }
 
   if (status === "error") {
     return createQueryResult(
       { status: "error", error: normalizeError(error) },
       retry,
+      refetch,
     );
   }
 
-  return createQueryResult({ status: "ready", data: data as TData }, retry);
+  return createQueryResult(
+    { status: "ready", data: data as TData },
+    retry,
+    refetch,
+  );
 }
 
 export function createTanStackQueryCache(
@@ -179,6 +188,22 @@ export function createTanStackQueryCache(
     };
   }
 
+  function makeRefetch(
+    queryKey: QueryKey,
+    endpoint: ReadEndpoint<any, any, any>,
+    validatedArgs: unknown,
+  ): () => void {
+    return () => {
+      void client
+        .fetchQuery({
+          queryKey,
+          queryFn: () => endpoint.run(validatedArgs as any),
+          staleTime: 0,
+        })
+        .catch(() => {});
+    };
+  }
+
   return {
     client,
 
@@ -201,16 +226,24 @@ export function createTanStackQueryCache(
 
       const state = client.getQueryState(queryKey);
       const retry = makeRetry(queryKey, endpoint, validatedArgs);
+      const refetch = makeRefetch(queryKey, endpoint, validatedArgs);
 
       if (!state) {
         return toQueryResult<
           typeof endpoint extends ReadEndpoint<any, any, infer D> ? D : never
-        >("pending", "fetching", undefined, null, retry);
+        >("pending", "fetching", undefined, null, retry, refetch);
       }
 
       return toQueryResult<
         typeof endpoint extends ReadEndpoint<any, any, infer D> ? D : never
-      >(state.status, state.fetchStatus, state.data as any, state.error, retry);
+      >(
+        state.status,
+        state.fetchStatus,
+        state.data as any,
+        state.error,
+        retry,
+        refetch,
+      );
     },
 
     async fetchQuery(endpoint, args) {
@@ -231,6 +264,7 @@ export function createTanStackQueryCache(
       });
 
       const retry = makeRetry(queryKey, endpoint, validatedArgs);
+      const refetch = makeRefetch(queryKey, endpoint, validatedArgs);
 
       const unsubscribe = observer.subscribe((result) => {
         listener(
@@ -240,6 +274,7 @@ export function createTanStackQueryCache(
             result.data as any,
             result.error,
             retry,
+            refetch,
           ),
         );
       });

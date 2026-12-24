@@ -28,11 +28,11 @@
       "line": 20,
       "column": 11
     },
-    "message": "API endpoint \".run()\" cannot be called outside machine \"invoke\".",
-    "why": "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
+    "message": "API endpoint \".run()\" cannot be called inside a component.",
+    "why": "Components bind endpoints declaratively in queries or invoke.run using bare endpoints or endpoint.from(...).",
     "fix": {
-      "description": "Move the API call into a state's invoke: { run, onDone, onError } block.",
-      "replacement": "invoke: { run: (ctx, env) => endpoint.run(...), onDone: ..., onError: ... }",
+      "description": "Pass the endpoint directly or via endpoint.from(...) to invoke.run or component queries.",
+      "replacement": "invoke: { run: endpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }",
       "target": "saveTodo.run({ title: ctx.title })"
     },
     "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"

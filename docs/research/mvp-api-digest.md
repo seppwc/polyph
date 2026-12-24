@@ -87,7 +87,7 @@ export const MyForm = component("MyForm", {
         /* optional */
       },
       invoke: {
-        run: (ctx, env) => saveItem.run({ name: ctx.name }),
+        run: saveItem.from(({ ctx }) => ({ name: ctx.name })),
         onDone: { to: "saved" },
         onError: {
           to: "editing",

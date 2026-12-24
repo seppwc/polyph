@@ -1,5 +1,6 @@
 export class TimerRegistry {
   private readonly activeTimers = new Set<ReturnType<typeof setTimeout>>();
+  private readonly cleanups = new Set<() => void>();
   private currentEpoch = 0;
 
   get epoch(): number {
@@ -16,6 +17,14 @@ export class TimerRegistry {
     return this.currentEpoch;
   }
 
+  onInvalidate(expectedEpoch: number, cleanup: () => void): void {
+    if (!this.isCurrent(expectedEpoch)) {
+      cleanup();
+      return;
+    }
+    this.cleanups.add(cleanup);
+  }
+
   schedule(delay: number, expectedEpoch: number, callback: () => void): void {
     const timer = setTimeout(() => {
       this.activeTimers.delete(timer);
@@ -30,5 +39,9 @@ export class TimerRegistry {
       clearTimeout(timer);
     }
     this.activeTimers.clear();
+    for (const cleanup of this.cleanups) {
+      cleanup();
+    }
+    this.cleanups.clear();
   }
 }

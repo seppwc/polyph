@@ -1,6 +1,79 @@
 import type { AnyStandardSchema, StandardSchemaV1 } from "@polyph/schema";
 import type { QueryResult } from "./query-result";
 
+export interface EndpointBindingSource<
+  TProps = any,
+  TCtx = any,
+  TEvent = any,
+> {
+  readonly props: TProps;
+  readonly ctx: TCtx;
+  readonly event: TEvent;
+}
+
+export type EndpointBindingSelector<
+  TProps = any,
+  TCtx = any,
+  TEvent = any,
+  TResult = any,
+> = (source: EndpointBindingSource<TProps, TCtx, TEvent>) => TResult;
+
+export interface BoundReadEndpoint<
+  TArgsInput = any,
+  TArgsOutput = any,
+  TData = any,
+  TProps = any,
+  TCtx = any,
+  TEvent = any,
+  TResult extends TArgsInput | null = TArgsInput,
+> {
+  readonly kind: "bound-read";
+  readonly endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>;
+  readonly select: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>;
+}
+
+export interface BoundWriteEndpoint<
+  TArgsInput = any,
+  TArgsOutput = any,
+  TData = any,
+  TProps = any,
+  TCtx = any,
+  TEvent = any,
+  TResult extends TArgsInput | null = TArgsInput,
+> {
+  readonly kind: "bound-write";
+  readonly endpoint: WriteEndpoint<TArgsInput, TArgsOutput, TData>;
+  readonly select: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>;
+}
+
+export type BoundEndpoint<
+  TArgsInput = any,
+  TArgsOutput = any,
+  TData = any,
+  TProps = any,
+  TCtx = any,
+  TEvent = any,
+  TResult extends TArgsInput | null = TArgsInput,
+> =
+  | BoundReadEndpoint<
+      TArgsInput,
+      TArgsOutput,
+      TData,
+      TProps,
+      TCtx,
+      TEvent,
+      TResult
+    >
+  | BoundWriteEndpoint<
+      TArgsInput,
+      TArgsOutput,
+      TData,
+      TProps,
+      TCtx,
+      TEvent,
+      TResult
+    >;
+
 export interface ReadEndpointConfig<
   ArgsSchema extends AnyStandardSchema,
   ReturnsSchema extends AnyStandardSchema,
@@ -14,6 +87,16 @@ export interface ReadEndpointConfig<
     | StandardSchemaV1.InferOutput<ReturnsSchema>;
 }
 
+export interface ReadEndpointNoArgsConfig<
+  ReturnsSchema extends AnyStandardSchema,
+> {
+  readonly args?: undefined;
+  readonly returns: ReturnsSchema;
+  readonly run: () =>
+    | Promise<StandardSchemaV1.InferOutput<ReturnsSchema>>
+    | StandardSchemaV1.InferOutput<ReturnsSchema>;
+}
+
 export interface ReadEndpoint<
   TArgsInput = any,
   TArgsOutput = any,
@@ -21,9 +104,31 @@ export interface ReadEndpoint<
 > {
   readonly kind: "read";
   readonly id: string;
-  readonly args: StandardSchemaV1<TArgsInput, TArgsOutput>;
+  readonly args: [TArgsInput] extends [undefined]
+    ? undefined
+    : StandardSchemaV1<TArgsInput, TArgsOutput>;
   readonly returns: StandardSchemaV1<any, TData>;
-  run(args: TArgsInput): Promise<TData>;
+  run(
+    ...args: [TArgsInput] extends [undefined]
+      ? [args?: TArgsInput]
+      : [args: TArgsInput]
+  ): Promise<TData>;
+  from<
+    TProps = any,
+    TCtx = any,
+    TEvent = any,
+    TResult extends TArgsInput | null = TArgsInput,
+  >(
+    selector: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>,
+  ): BoundReadEndpoint<
+    TArgsInput,
+    TArgsOutput,
+    TData,
+    TProps,
+    TCtx,
+    TEvent,
+    TResult
+  >;
 }
 
 export type InvalidationTarget<WriteArgs = any> =
@@ -71,6 +176,26 @@ export interface WriteEndpointConfig<
     | StandardSchemaV1.InferOutput<ReturnsSchema>;
 }
 
+export interface WriteEndpointNoArgsConfig<
+  ReturnsSchema extends AnyStandardSchema,
+  OptQueryArgsInput = any,
+  OptQueryArgsOutput = any,
+  OptQueryData = any,
+> {
+  readonly args?: undefined;
+  readonly returns: ReturnsSchema;
+  readonly invalidates?: ReadonlyArray<InvalidationTarget<undefined>>;
+  readonly optimistic?: OptimisticConfig<
+    undefined,
+    OptQueryArgsInput,
+    OptQueryArgsOutput,
+    OptQueryData
+  >;
+  readonly run: () =>
+    | Promise<StandardSchemaV1.InferOutput<ReturnsSchema>>
+    | StandardSchemaV1.InferOutput<ReturnsSchema>;
+}
+
 export interface WriteRunOptions {
   readonly cache?: QueryCachePort;
 }
@@ -82,11 +207,33 @@ export interface WriteEndpoint<
 > {
   readonly kind: "write";
   readonly id: string;
-  readonly args: StandardSchemaV1<TArgsInput, TArgsOutput>;
+  readonly args: [TArgsInput] extends [undefined]
+    ? undefined
+    : StandardSchemaV1<TArgsInput, TArgsOutput>;
   readonly returns: StandardSchemaV1<any, TData>;
   readonly invalidates?: ReadonlyArray<InvalidationTarget<TArgsOutput>>;
   readonly optimistic?: OptimisticConfig<TArgsOutput, any, any, any>;
-  run(args: TArgsInput, options?: WriteRunOptions): Promise<TData>;
+  run(
+    ...args: [TArgsInput] extends [undefined]
+      ? [args?: TArgsInput, options?: WriteRunOptions]
+      : [args: TArgsInput, options?: WriteRunOptions]
+  ): Promise<TData>;
+  from<
+    TProps = any,
+    TCtx = any,
+    TEvent = any,
+    TResult extends TArgsInput | null = TArgsInput,
+  >(
+    selector: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>,
+  ): BoundWriteEndpoint<
+    TArgsInput,
+    TArgsOutput,
+    TData,
+    TProps,
+    TCtx,
+    TEvent,
+    TResult
+  >;
 }
 
 export interface QueryCacheSnapshotEntry {
@@ -124,11 +271,11 @@ export type QueryCacheRestoreState =
 export interface QueryCachePort {
   query<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-    args: TArgsInput,
+    args?: TArgsInput,
   ): QueryResult<TData>;
   fetchQuery<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-    args: TArgsInput,
+    args?: TArgsInput,
   ): Promise<TData>;
   subscribe<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
@@ -141,7 +288,7 @@ export interface QueryCachePort {
   ): Promise<void>;
   getQueryData<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-    args: TArgsInput,
+    args?: TArgsInput,
   ): TData | undefined;
   setQueryData<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
@@ -154,7 +301,7 @@ export interface QueryCachePort {
   ): Promise<void>;
   getCacheKey<TArgsInput, TArgsOutput, TData>(
     endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-    args: TArgsInput,
+    args?: TArgsInput,
   ): string;
   getSnapshot?(): Record<string, QueryCacheSnapshotEntry>;
   subscribeEvents?(listener: (event: QueryCacheEvent) => void): () => void;

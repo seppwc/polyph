@@ -638,7 +638,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     expect(textOf(app, "save")).toBe("saved");
   });
 
-  it("triggers component queries via env.queries in invoke and renders queries.match in view", async () => {
+  it("binds component queries with .from() and renders queries.match in view", async () => {
     const deferred = createDeferred<{ id: string; title: string }>();
     const getItem = query.read({
       args: t.object({ id: t.string() }),
@@ -647,18 +647,8 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     });
     const ItemView = component("ItemView", {
       props: { id: t.string() },
-      queries: { item: getItem },
-      initial: "loading",
-      states: {
-        loading: {
-          invoke: {
-            run: (_, env) => env.queries.item({ id: env.props.id }),
-            onDone: { to: "ready" },
-            onError: { to: "error" },
-          },
-        },
-        ready: {},
-        error: {},
+      queries: {
+        item: getItem.from(({ props }) => ({ id: props.id })),
       },
       view: ({ queries }) => (
         <div data-testid="item">
@@ -679,6 +669,129 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     await app.flush();
 
     expect(textOf(app, "item")).toBe("ready:Ship queries");
+  });
+
+  it("skips a query when .from() returns null (status idle) and reruns when ctx changes", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    setDefaultQueryCache(createQueryCache());
+    let fetchCount = 0;
+    const getItem = query.read({
+      args: t.object({ id: t.string() }),
+      returns: t.object({ id: t.string(), title: t.string() }),
+      run: async ({ id }) => {
+        fetchCount += 1;
+        return { id, title: `Title ${id}` };
+      },
+    });
+    const ItemView = component("ItemView", {
+      queries: {
+        item: getItem.from(({ ctx }) => (ctx.selectedId ? { id: ctx.selectedId } : null)),
+      },
+      initial: "idle",
+      ctx: { selectedId: null as string | null },
+      states: {
+        idle: {
+          on: {
+            select: {
+              assign: (_, env) => ({ selectedId: String(env.event) }),
+            },
+            clear: {
+              assign: () => ({ selectedId: null }),
+            },
+          },
+        },
+      },
+      view: ({ queries, send }) => (
+        <div>
+          <div data-testid="status">{queries.item.status}</div>
+          <div data-testid="item">
+            {queries.item.match({
+              idle: () => "no-selection",
+              loading: () => "loading",
+              error: (err) => `error:${err.message}`,
+              ready: (data) => `ready:${data.title}`,
+            })}
+          </div>
+          <button data-testid="select" onClick={() => send("select", "7")}>
+            Select
+          </button>
+          <button data-testid="refetch" onClick={() => queries.item.refetch()}>
+            Refetch
+          </button>
+        </div>
+      ),
+    });
+
+    const app = trackApp(mount(() => <ItemView />));
+    expect(textOf(app, "status")).toBe("idle");
+    expect(textOf(app, "item")).toBe("no-selection");
+    expect(fetchCount).toBe(0);
+
+    app.send("select", "7");
+    await flushMicrotasks(20);
+    await app.flush();
+
+    expect(textOf(app, "status")).toBe("ready");
+    expect(textOf(app, "item")).toBe("ready:Title 7");
+    expect(fetchCount).toBe(1);
+
+    (app.container.querySelector('[data-testid="refetch"]') as HTMLButtonElement).click();
+    await flushMicrotasks(20);
+    await app.flush();
+    expect(fetchCount).toBe(2);
+  });
+
+  it("runs bound write endpoint in invoke.run with props and event", async () => {
+    savedQueryCache = getDefaultQueryCache();
+    setDefaultQueryCache(createQueryCache());
+    const renameItem = query.write({
+      args: t.object({ id: t.string(), name: t.string() }),
+      returns: t.object({ id: t.string(), name: t.string() }),
+      run: async ({ id, name }) => ({ id, name }),
+    });
+    const Editor = component("Editor", {
+      props: { id: t.string() },
+      initial: "idle",
+      ctx: { savedName: "" },
+      states: {
+        idle: {
+          on: { save: { to: "saving" } },
+        },
+        saving: {
+          invoke: {
+            run: renameItem.from(({ props, event }) => ({
+              id: props.id,
+              name: (event as { name: string }).name,
+            })),
+            onDone: {
+              to: "idle",
+              assign: (_, env) => ({
+                savedName: (env.event as { name: string }).name,
+              }),
+            },
+            onError: { to: "idle" },
+          },
+        },
+      },
+      view: ({ ctx, send }) => (
+        <div>
+          <span data-testid="saved">{ctx.savedName}</span>
+          <button
+            data-testid="save"
+            onClick={() => send("save", { name: "Renamed" })}
+          >
+            Save
+          </button>
+        </div>
+      ),
+    });
+
+    const app = trackApp(mount(() => <Editor id="9" />));
+    (app.container.querySelector('[data-testid="save"]') as HTMLButtonElement).click();
+    await flushMicrotasks(20);
+    await app.flush();
+
+    expect(textOf(app, "saved")).toBe("Renamed");
   });
 
   it("updates child component props inside <Each> when query cache invalidates", async () => {

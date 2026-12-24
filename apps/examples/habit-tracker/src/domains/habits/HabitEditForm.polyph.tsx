@@ -8,9 +8,6 @@ export const HabitEditForm = component("HabitEditForm", {
     habit: HabitSchema,
     onSaved: t.event(HabitSchema),
   },
-  queries: {
-    update: updateHabit,
-  },
   initial: "editing",
   ctx: (props) => ({
     name: props.habit.name,
@@ -48,13 +45,12 @@ export const HabitEditForm = component("HabitEditForm", {
     },
     saving: {
       invoke: {
-        run: (ctx, env) =>
-          env.queries.update({
-            id: env.props.habit.id,
-            name: ctx.name.trim(),
-            cadence: ctx.cadence,
-            notes: ctx.notes,
-          }),
+        run: updateHabit.from(({ ctx, props }) => ({
+          id: props.habit.id,
+          name: ctx.name.trim(),
+          cadence: ctx.cadence,
+          notes: ctx.notes,
+        })),
         onDone: {
           to: "saved",
           assign: (_, env) => {

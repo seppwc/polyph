@@ -93,7 +93,7 @@ Every stateful component and store uses a declarative statechart with plain, ser
       enter: (ctx, env) => { /* optional entry action */ },
       exit: (ctx, env) => { /* optional exit action */ },
       invoke: {
-        run: (ctx, env) => api.save.run(ctx),
+        run: api.save.from(({ ctx }) => ctx),
         onDone: {
           to: "idle",
           assign: (ctx, env) => ({ count: env.event.count }),
@@ -215,10 +215,11 @@ export const createTodo = query.write({
 ### Rules
 
 - Raw `fetch` is allowed only inside `query` `run` (`POLYPH405`).
-- `query(readEndpoint, args)` is called in `view` and returns `{ status: "loading" | "error" | "ready", data, error, retry }`.
-- Passing a `write` endpoint to `query()` fails at compile time (`POLYPH511`) and runtime.
-- Consumers MUST use exhaustive `.match({ loading, error, ready })` (`POLYPH510`, `POLYPH540`).
-- `write` endpoints run inside `machine` `invoke.run` via `endpoint.run(args)`.
+- `query(readEndpoint, args)` is called in `view` and returns `{ status: "idle" | "loading" | "error" | "ready", data, error, retry, refetch }`.
+- `queries` accepts `query.read` endpoints only (`POLYPH511`), listed bare when `args` is omitted or bound with `.from(({ props, ctx }) => ...)` (`POLYPH512`). Returning `null` skips the query with status `"idle"`.
+- Passing a `write` endpoint to `query()` or `queries` fails at compile time (`POLYPH511`) and runtime.
+- Consumers MUST use exhaustive `.match({ idle?, loading, error, ready })` (`POLYPH510`, `POLYPH540`).
+- `write` and `read` endpoints run inside `component` `invoke.run` via bare endpoints (when `args` is omitted) or `endpoint.from(({ props, ctx, event }) => ...)` (`null` is not allowed in `invoke.run`, `POLYPH512`). Calling `endpoint.run()` inside a component is a compile error (`POLYPH402`).
 - `invalidates` refreshes matching cached `read` queries when a `write` succeeds.
 - `optimistic: { query, args, apply }` updates the cache immediately and rolls back automatically if `invoke` enters `onError`.
 

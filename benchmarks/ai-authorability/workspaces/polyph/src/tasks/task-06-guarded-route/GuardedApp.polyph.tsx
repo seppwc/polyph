@@ -5,9 +5,6 @@ import styles from "./GuardedApp.module.css";
 
 const LoginView = component("LoginView", {
   stores: { session: SessionStore },
-  queries: {
-    login: loginUser,
-  },
   initial: "editing",
   ctx: {
     email: "",
@@ -37,11 +34,10 @@ const LoginView = component("LoginView", {
     },
     submitting: {
       invoke: {
-        run: (ctx, env) =>
-          env.queries.login({
-            email: ctx.email.trim(),
-            password: ctx.password,
-          }),
+        run: loginUser.from(({ ctx }) => ({
+          email: ctx.email.trim(),
+          password: ctx.password,
+        })),
         onDone: {
           to: "authenticated",
           assign: () => ({ error: null }),

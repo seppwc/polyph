@@ -9,13 +9,13 @@ export const HabitDetailPage = component("HabitDetailPage", {
     id: t.string(),
   },
   queries: {
-    habit: getHabit,
+    habit: getHabit.from(({ props }) => ({ id: props.id })),
   },
   initial: "loading",
   states: {
     loading: {
       invoke: {
-        run: (_, env) => env.queries.habit({ id: env.props.id }),
+        run: getHabit.from(({ props }) => ({ id: props.id })),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

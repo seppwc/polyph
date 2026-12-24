@@ -60,6 +60,72 @@ export function isReadEndpointNode(
   return typeText.startsWith("ReadEndpoint<");
 }
 
+export function isBoundWriteEndpointNode(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+  isLocalWriteEndpoint: (name: string) => boolean,
+): boolean {
+  if (
+    ts.isCallExpression(expr) &&
+    ts.isPropertyAccessExpression(expr.expression) &&
+    expr.expression.name.text === "from"
+  ) {
+    if (
+      isWriteEndpointNode(
+        expr.expression.expression,
+        typeChecker,
+        isLocalWriteEndpoint,
+      )
+    ) {
+      return true;
+    }
+  }
+  const type = typeChecker.getTypeAtLocation(expr);
+  const kindProp = type.getProperty("kind");
+  if (kindProp) {
+    const kindType = typeChecker.getTypeOfSymbolAtLocation(kindProp, expr);
+    if (kindType.isStringLiteral() && kindType.value === "bound-write") {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function endpointRequiresArgs(
+  expr: ts.Expression,
+  typeChecker: ts.TypeChecker,
+): boolean {
+  const type = typeChecker.getTypeAtLocation(expr);
+  const argsProp = type.getProperty("args");
+  if (!argsProp) return false;
+  const argsType = typeChecker.getTypeOfSymbolAtLocation(argsProp, expr);
+  const nonUndefined = typeChecker.getNonNullableType(argsType);
+  if (nonUndefined.flags & ts.TypeFlags.Never) {
+    return false;
+  }
+  // If args?: undefined (omitted), argsType is undefined (or optional undefined)
+  if (argsType.flags & ts.TypeFlags.Undefined) {
+    return false;
+  }
+  if (argsType.isUnion()) {
+    const nonUndefMembers = argsType.types.filter(
+      (t) => !(t.flags & ts.TypeFlags.Undefined),
+    );
+    return nonUndefMembers.length > 0;
+  }
+  return true;
+}
+
+export function typeIncludesNull(type: ts.Type): boolean {
+  if (type.flags & ts.TypeFlags.Null) {
+    return true;
+  }
+  if (type.isUnion()) {
+    return type.types.some((t) => (t.flags & ts.TypeFlags.Null) !== 0);
+  }
+  return false;
+}
+
 export function isApiEndpointNode(
   expr: ts.Expression,
   typeChecker: ts.TypeChecker,

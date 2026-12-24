@@ -7,9 +7,6 @@ import { PolyphLogo } from "../../shared/components/PolyphLogo.polyph";
 
 export const LoginPage = component("LoginPage", {
   stores: { session: SessionStore },
-  queries: {
-    login: loginUser,
-  },
   initial: "editing",
   ctx: {
     email: "",
@@ -40,11 +37,10 @@ export const LoginPage = component("LoginPage", {
     },
     submitting: {
       invoke: {
-        run: (ctx, env) =>
-          env.queries.login({
-            email: ctx.email.trim(),
-            password: ctx.password,
-          }),
+        run: loginUser.from(({ ctx }) => ({
+          email: ctx.email.trim(),
+          password: ctx.password,
+        })),
         onDone: {
           to: "authenticated",
           assign: () => ({ error: null }),

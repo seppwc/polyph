@@ -186,4 +186,60 @@ describe("query read & write", () => {
     await expect(createItem.run("")).rejects.toThrow(SchemaError);
     expect(runSpy).not.toHaveBeenCalled();
   });
+
+  it("supports omitting args on query.read and query.write", async () => {
+    const cache = createQueryCache();
+    let count = 0;
+    const getCount = query.read({
+      returns: t.object({ count: t.int() }),
+      run: async () => ({ count }),
+    });
+    const increment = query.write({
+      returns: t.object({ count: t.int() }),
+      invalidates: [getCount],
+      run: async () => {
+        count += 1;
+        return { count };
+      },
+    });
+
+    expect(await cache.fetchQuery(getCount)).toEqual({ count: 0 });
+    expect(await increment.run(undefined, { cache })).toEqual({ count: 1 });
+    expect(await cache.fetchQuery(getCount)).toEqual({ count: 1 });
+  });
+
+  it("creates bound read and write endpoints via .from()", () => {
+    const getTodo = query.read({
+      args: t.object({ id: t.string() }),
+      returns: TodoSchema,
+      run: async ({ id }) => ({ id, title: "Task", done: false }),
+    });
+    const renameTodo = query.write({
+      args: t.object({ id: t.string(), title: t.string() }),
+      returns: TodoSchema,
+      run: async ({ id, title }) => ({ id, title, done: false }),
+    });
+
+    const boundRead = getTodo.from(({ props }) => ({ id: props.id }));
+    const boundWrite = renameTodo.from(({ props, event }) => ({
+      id: props.id,
+      title: event.title,
+    }));
+
+    expect(boundRead.kind).toBe("bound-read");
+    expect(boundRead.endpoint).toBe(getTodo);
+    expect(
+      boundRead.select({ props: { id: "42" }, ctx: {}, event: undefined }),
+    ).toEqual({ id: "42" });
+
+    expect(boundWrite.kind).toBe("bound-write");
+    expect(boundWrite.endpoint).toBe(renameTodo);
+    expect(
+      boundWrite.select({
+        props: { id: "42" },
+        ctx: {},
+        event: { title: "Updated" },
+      }),
+    ).toEqual({ id: "42", title: "Updated" });
+  });
 });

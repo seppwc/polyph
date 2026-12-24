@@ -1,11 +1,34 @@
 import * as ts from "typescript";
 import {
+  endpointRequiresArgs,
+  isApiEndpointNode,
+  isBoundWriteEndpointNode,
   isQueryResultExpression,
   isWriteEndpointNode,
+  typeIncludesNull,
 } from "../ast/api-query-types";
 import { isInsideQueryEndpointRun } from "../ast/polyph-scopes";
-import { hasObjectProperty } from "../ast/ts-ast";
+import { getPropertyValue, hasObjectProperty } from "../ast/ts-ast";
 import type { DiagnosticRule } from "./types";
+
+function unwrapParens(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (ts.isParenthesizedExpression(current) || ts.isAsExpression(current)) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function isComponentDefCall(
+  node: ts.Node,
+): node is ts.CallExpression & { arguments: ts.NodeArray<ts.Expression> } {
+  return (
+    ts.isCallExpression(node) &&
+    ts.isIdentifier(node.expression) &&
+    node.expression.text === "component" &&
+    node.arguments.length >= 2
+  );
+}
 
 export const rawFetchRule: DiagnosticRule = {
   id: "POLYPH405",
@@ -41,35 +64,181 @@ export const rawFetchRule: DiagnosticRule = {
 export const queryWriteEndpointRule: DiagnosticRule = {
   id: "POLYPH511",
   visit(node, ctx) {
-    if (!ts.isCallExpression(node)) return;
-    const callee = node.expression;
-    if (
-      ts.isIdentifier(callee) &&
-      callee.text === "query" &&
-      node.arguments.length >= 1
-    ) {
-      const firstArg = node.arguments[0];
+    if (ts.isCallExpression(node)) {
+      const callee = node.expression;
       if (
-        firstArg &&
-        isWriteEndpointNode(
-          firstArg,
-          ctx.typeChecker,
-          ctx.isLocalWriteEndpoint,
-        )
+        ts.isIdentifier(callee) &&
+        callee.text === "query" &&
+        node.arguments.length >= 1
       ) {
-        ctx.report(firstArg, {
-          code: "POLYPH511",
+        const firstArg = node.arguments[0];
+        if (
+          firstArg &&
+          isWriteEndpointNode(
+            firstArg,
+            ctx.typeChecker,
+            ctx.isLocalWriteEndpoint,
+          )
+        ) {
+          ctx.report(firstArg, {
+            code: "POLYPH511",
+            severity: "error",
+            message: "Cannot pass a query.write endpoint to query().",
+            why: "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.run.",
+            fix: {
+              description:
+                "Use a query.read endpoint in query(), or bind the write endpoint in invoke.run.",
+              replacement:
+                "invoke: { run: writeEndpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }",
+              target: firstArg.getText(ctx.sourceFile),
+            },
+          });
+        }
+      }
+    }
+
+    if (isComponentDefCall(node)) {
+      const defArg = unwrapParens(node.arguments[1]!);
+      if (!ts.isObjectLiteralExpression(defArg)) return;
+      const queriesExpr = getPropertyValue(defArg, "queries");
+      if (!queriesExpr) return;
+      const queriesObj = unwrapParens(queriesExpr);
+      if (!ts.isObjectLiteralExpression(queriesObj)) return;
+
+      for (const prop of queriesObj.properties) {
+        let valExpr: ts.Expression | undefined;
+        if (ts.isPropertyAssignment(prop)) {
+          valExpr = unwrapParens(prop.initializer);
+        } else if (ts.isShorthandPropertyAssignment(prop)) {
+          valExpr = prop.name;
+        }
+        if (!valExpr) continue;
+        if (
+          isWriteEndpointNode(
+            valExpr,
+            ctx.typeChecker,
+            ctx.isLocalWriteEndpoint,
+          ) ||
+          isBoundWriteEndpointNode(
+            valExpr,
+            ctx.typeChecker,
+            ctx.isLocalWriteEndpoint,
+          )
+        ) {
+          ctx.report(valExpr, {
+            code: "POLYPH511",
+            severity: "error",
+            message: "Component queries only accept query.read endpoints.",
+            why: "queries is for declarative reads only; write endpoints must run inside machine invoke.run.",
+            fix: {
+              description:
+                "Use a query.read endpoint in queries, or move the write endpoint to invoke.run.",
+              replacement:
+                "invoke: { run: writeEndpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }",
+              target: valExpr.getText(ctx.sourceFile),
+            },
+          });
+        }
+      }
+    }
+  },
+};
+
+export const endpointBindingRule: DiagnosticRule = {
+  id: "POLYPH512",
+  visit(node, ctx) {
+    if (!isComponentDefCall(node)) return;
+    const defArg = unwrapParens(node.arguments[1]!);
+    if (!ts.isObjectLiteralExpression(defArg)) return;
+
+    const checkBindingExpr = (
+      valExpr: ts.Expression,
+      location: "queries" | "invoke.run",
+    ): void => {
+      if (
+        ts.isCallExpression(valExpr) &&
+        ts.isPropertyAccessExpression(valExpr.expression) &&
+        valExpr.expression.name.text === "from"
+      ) {
+        if (location === "invoke.run" && valExpr.arguments.length >= 1) {
+          const selector = valExpr.arguments[0]!;
+          const selectorType = ctx.typeChecker.getTypeAtLocation(selector);
+          const sigs = selectorType.getCallSignatures();
+          if (sigs.some((sig) => typeIncludesNull(sig.getReturnType()))) {
+            ctx.report(selector, {
+              code: "POLYPH512",
+              severity: "error",
+              message: "null is not allowed in invoke.run.",
+              why: "Returning null skips a read in queries (status idle), but invoke.run always executes an endpoint.",
+              fix: {
+                description: "Return endpoint args without null in invoke.run.",
+                replacement: "endpoint.from(({ props, ctx, event }) => ({ ... }))",
+                target: selector.getText(ctx.sourceFile),
+              },
+            });
+          }
+        }
+        return;
+      }
+
+      if (
+        isApiEndpointNode(
+          valExpr,
+          ctx.typeChecker,
+          ctx.isLocalReadEndpoint,
+          ctx.isLocalWriteEndpoint,
+        ) &&
+        endpointRequiresArgs(valExpr, ctx.typeChecker)
+      ) {
+        ctx.report(valExpr, {
+          code: "POLYPH512",
           severity: "error",
-          message: "Cannot pass a query.write endpoint to query().",
-          why: "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.run.",
+          message: `Endpoint "${valExpr.getText(ctx.sourceFile)}" has args and must be bound with .from() in ${location}.`,
+          why: "Only endpoints with no args can be listed bare; endpoints with args must use .from() to bind args from props, ctx, or event.",
           fix: {
-            description:
-              "Use a query.read endpoint in query(), or call writeEndpoint.run(...) in invoke.run.",
-            replacement:
-              "invoke: { run: (ctx, env) => writeEndpoint.run(...), onDone: ..., onError: ... }",
-            target: firstArg.getText(ctx.sourceFile),
+            description: "Bind endpoint arguments using .from().",
+            replacement: `${valExpr.getText(ctx.sourceFile)}.from(({ props, ctx }) => ({ ... }))`,
+            target: valExpr.getText(ctx.sourceFile),
           },
         });
+      }
+    };
+
+    const queriesExpr = getPropertyValue(defArg, "queries");
+    if (queriesExpr) {
+      const queriesObj = unwrapParens(queriesExpr);
+      if (ts.isObjectLiteralExpression(queriesObj)) {
+        for (const prop of queriesObj.properties) {
+          let valExpr: ts.Expression | undefined;
+          if (ts.isPropertyAssignment(prop)) {
+            valExpr = unwrapParens(prop.initializer);
+          } else if (ts.isShorthandPropertyAssignment(prop)) {
+            valExpr = prop.name;
+          }
+          if (valExpr) {
+            checkBindingExpr(valExpr, "queries");
+          }
+        }
+      }
+    }
+
+    const statesExpr = getPropertyValue(defArg, "states");
+    if (statesExpr) {
+      const statesObj = unwrapParens(statesExpr);
+      if (ts.isObjectLiteralExpression(statesObj)) {
+        for (const stateProp of statesObj.properties) {
+          if (!ts.isPropertyAssignment(stateProp)) continue;
+          const stateObj = unwrapParens(stateProp.initializer);
+          if (!ts.isObjectLiteralExpression(stateObj)) continue;
+          const invokeExpr = getPropertyValue(stateObj, "invoke");
+          if (!invokeExpr) continue;
+          const invokeObj = unwrapParens(invokeExpr);
+          if (!ts.isObjectLiteralExpression(invokeObj)) continue;
+          const runExpr = getPropertyValue(invokeObj, "run");
+          if (runExpr) {
+            checkBindingExpr(unwrapParens(runExpr), "invoke.run");
+          }
+        }
       }
     }
   },
@@ -118,5 +287,6 @@ export const exhaustiveQueryMatchRule: DiagnosticRule = {
 export const apiQueryRules: ReadonlyArray<DiagnosticRule> = [
   rawFetchRule,
   queryWriteEndpointRule,
+  endpointBindingRule,
   exhaustiveQueryMatchRule,
 ];

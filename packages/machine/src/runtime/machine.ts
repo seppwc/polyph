@@ -1,5 +1,8 @@
 import type {
   ExtractEvents,
+  InvokeBareEndpoint,
+  InvokeBoundEndpoint,
+  InvokeEndpointRunner,
   MachineDefinition,
   MachineEnv,
   MachineInstance,
@@ -18,15 +21,30 @@ const DEFAULT_NAV: MachineNav = {
   go: () => {},
 };
 
+function runFallbackEndpoint(
+  target: InvokeBareEndpoint | InvokeBoundEndpoint<any, any, any, any>,
+  source: { readonly props: any; readonly ctx: any; readonly event: any },
+): Promise<unknown> {
+  if (target.kind === "bound-read" || target.kind === "bound-write") {
+    const args = target.select(source);
+    if (args === null) {
+      return Promise.reject(
+        new Error("POLYPH512: null is not allowed in invoke.run."),
+      );
+    }
+    return Promise.resolve(target.endpoint.run(args));
+  }
+  return Promise.resolve(target.run());
+}
+
 export class StateMachineRuntime<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Props, Stores, Queries>
+    StateConfig<Ctx, string, Props, Stores>
   >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
-  Queries = Record<string, any>,
 > implements
     MachineInstance<Ctx, keyof States & string, ExtractEvents<States>>
 {
@@ -34,13 +52,12 @@ export class StateMachineRuntime<
     Ctx,
     States,
     Props,
-    Stores,
-    Queries
+    Stores
   >;
   private readonly props: Props;
   private readonly nav: MachineNav;
   private readonly stores: Stores;
-  private readonly queries: Queries;
+  private readonly runEndpoint?: InvokeEndpointRunner<Ctx, Props>;
   private readonly timers = new TimerRegistry();
   private readonly traceLog: TraceLog<Ctx, keyof States & string>;
   private readonly listeners = new Set<
@@ -52,15 +69,15 @@ export class StateMachineRuntime<
   private stopped = false;
 
   constructor(
-    def: MachineDefinition<Ctx, States, Props, Stores, Queries>,
-    options: MachineOptions<Props, Stores, Queries> = {},
+    def: MachineDefinition<Ctx, States, Props, Stores>,
+    options: MachineOptions<Props, Stores, Ctx> = {},
   ) {
     validateDefinition(def);
     this.def = def;
     this.props = (options.props ?? {}) as Props;
     this.nav = options.nav ?? DEFAULT_NAV;
     this.stores = (options.stores ?? {}) as Stores;
-    this.queries = (options.queries ?? {}) as Queries;
+    this.runEndpoint = options.runEndpoint;
     this.traceLog = new TraceLog<Ctx, keyof States & string>({
       maxLength: options.maxTraceLength,
       clock: options.clock,
@@ -155,13 +172,12 @@ export class StateMachineRuntime<
   private createEnv<EventPayload, ErrorValue>(
     event: EventPayload,
     error: ErrorValue,
-  ): MachineEnv<Props, EventPayload, ErrorValue, Stores, Queries> {
+  ): MachineEnv<Props, EventPayload, ErrorValue, Stores> {
     return {
       props: this.props,
       event,
       error,
       stores: this.stores,
-      queries: this.queries,
     };
   }
 
@@ -174,7 +190,7 @@ export class StateMachineRuntime<
 
   private enterState(
     stateName: keyof States & string,
-    env: MachineEnv<Props, any, any, Stores, Queries>,
+    env: MachineEnv<Props, any, any, Stores>,
   ): void {
     if (this.stopped) return;
     const stateDef = this.def.states[stateName];
@@ -193,7 +209,7 @@ export class StateMachineRuntime<
           ? (
               stateDef.redirect as (
                 ctx: Ctx,
-                env: MachineEnv<Props, any, any, Stores, Queries>,
+                env: MachineEnv<Props, any, any, Stores>,
               ) => unknown
             )(this.currentCtx, env)
           : stateDef.redirect;
@@ -225,15 +241,36 @@ export class StateMachineRuntime<
 
     if (stateDef.invoke) {
       const invokeConfig = stateDef.invoke;
-      const invokeEnv = this.createEnv(undefined, undefined);
+      const invokeEnv = this.createEnv(env.event, undefined);
 
       let resultPromise: Promise<unknown>;
+      let cancelInvoke: (() => void) | undefined;
       try {
-        resultPromise = Promise.resolve(
-          invokeConfig.run(this.currentCtx, invokeEnv),
-        );
+        if (typeof invokeConfig.run === "function") {
+          resultPromise = Promise.resolve(
+            invokeConfig.run(this.currentCtx, invokeEnv),
+          );
+        } else if (this.runEndpoint) {
+          const started = this.runEndpoint(invokeConfig.run, {
+            props: this.props,
+            ctx: this.currentCtx,
+            event: env.event,
+          });
+          resultPromise = started.promise;
+          cancelInvoke = started.cancel;
+        } else {
+          resultPromise = runFallbackEndpoint(invokeConfig.run, {
+            props: this.props,
+            ctx: this.currentCtx,
+            event: env.event,
+          });
+        }
       } catch (err) {
         resultPromise = Promise.reject(err);
+      }
+
+      if (cancelInvoke) {
+        this.timers.onInvalidate(enterEpoch, cancelInvoke);
       }
 
       resultPromise.then(
@@ -268,11 +305,10 @@ export class StateMachineRuntime<
       Props,
       any,
       any,
-      Stores,
-      Queries
+      Stores
     >,
     payload: unknown,
-    env: MachineEnv<Props, any, any, Stores, Queries>,
+    env: MachineEnv<Props, any, any, Stores>,
   ): boolean {
     if (transition.guard && !transition.guard(this.currentCtx, env)) {
       this.traceLog.recordBlocked(this.currentState, eventName, payload);
@@ -317,14 +353,13 @@ export function machine<
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
-    StateConfig<Ctx, string, Props, Stores, Queries>
+    StateConfig<Ctx, string, Props, Stores>
   >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
-  Queries = Record<string, any>,
 >(
-  def: MachineDefinition<Ctx, States, Props, Stores, Queries>,
-  options: MachineOptions<Props, Stores, Queries> = {},
+  def: MachineDefinition<Ctx, States, Props, Stores>,
+  options: MachineOptions<Props, Stores, Ctx> = {},
 ): MachineInstance<Ctx, keyof States & string, ExtractEvents<States>> {
   return new StateMachineRuntime(def, options);
 }

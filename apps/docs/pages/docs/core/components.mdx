@@ -82,12 +82,14 @@ export const getHabit = query.read({
 
 export const HabitDetailPage = component("HabitDetailPage", {
   props: { id: t.string() },
-  queries: { habit: getHabit },
+  queries: {
+    habit: getHabit.from(({ props }) => ({ id: props.id })),
+  },
   initial: "loading",
   states: {
     loading: {
       invoke: {
-        run: (_, env) => env.queries.habit({ id: env.props.id }),
+        run: getHabit.from(({ props }) => ({ id: props.id })),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },
@@ -118,9 +120,9 @@ export const HabitDetailPage = component("HabitDetailPage", {
 });
 ```
 
-- For read endpoints, `env.queries.<alias>(args)` subscribes to the query cache and fetches data.
-- `queries.<alias>` in `view` exposes the reactive `QueryResult` (`.match({ loading, error, ready })`).
-- For write endpoints, `env.queries.<alias>(args)` calls `endpoint.run(args)`.
+- `queries` accepts `query.read` endpoints only (listed bare when they have no `args`, or bound with `.from(({ props, ctx }) => ...)`). Returning `null` skips the query with status `"idle"`.
+- `queries.<alias>` in `view` exposes the reactive `QueryResult` (`.match({ idle?, loading, error, ready })`, `retry`, and `refetch`).
+- `invoke.run` binds one read or write endpoint directly or via `.from(({ props, ctx, event }) => ...)`.
 
 ## Keyed Lists with `<Each>`
 

@@ -14,7 +14,9 @@ export function setDefaultQueryCache(cache: QueryCachePort): void {
 
 export function query<TArgsInput, TArgsOutput, TData>(
   endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
-  args: TArgsInput,
+  ...args: [TArgsInput] extends [undefined]
+    ? [args?: TArgsInput]
+    : [args: TArgsInput]
 ): QueryResult<TData> {
-  return defaultQueryCache.query(endpoint, args);
+  return defaultQueryCache.query(endpoint, args[0]);
 }

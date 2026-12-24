@@ -38,7 +38,7 @@ export function getRegisteredApiSchemas(): ReadonlyArray<ApiSchemaSummary> {
       result.push({
         id: ep.id,
         kind: "read",
-        args: serializeSchema(ep.args as AnyStandardSchema),
+        args: ep.args ? serializeSchema(ep.args as AnyStandardSchema) : undefined,
         returns: serializeSchema(ep.returns as AnyStandardSchema),
       });
     } else {
@@ -48,7 +48,7 @@ export function getRegisteredApiSchemas(): ReadonlyArray<ApiSchemaSummary> {
       result.push({
         id: ep.id,
         kind: "write",
-        args: serializeSchema(ep.args as AnyStandardSchema),
+        args: ep.args ? serializeSchema(ep.args as AnyStandardSchema) : undefined,
         returns: serializeSchema(ep.returns as AnyStandardSchema),
         ...(invalidates && invalidates.length > 0 ? { invalidates } : {}),
         ...(ep.optimistic ? { hasOptimistic: true } : {}),

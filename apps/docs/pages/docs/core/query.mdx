@@ -55,14 +55,13 @@ import { component, t } from "polyph";
 export const TodoDetailPage = component("TodoDetailPage", {
   props: { id: t.string() },
   queries: {
-    todo: getTodo,
-    toggle: toggleTodo,
+    todo: getTodo.from(({ props }) => ({ id: props.id })),
   },
   initial: "loading",
   states: {
     loading: {
       invoke: {
-        run: (_, env) => env.queries.todo({ id: env.props.id }),
+        run: getTodo.from(({ props }) => ({ id: props.id })),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },
@@ -74,7 +73,7 @@ export const TodoDetailPage = component("TodoDetailPage", {
     },
     toggling: {
       invoke: {
-        run: (_, env) => env.queries.toggle({ id: env.props.id }),
+        run: toggleTodo.from(({ props }) => ({ id: props.id })),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },
@@ -108,12 +107,12 @@ export const TodoDetailPage = component("TodoDetailPage", {
 });
 ```
 
-- For `query.read` endpoints, `env.queries.<alias>(args)` subscribes to the query cache and fetches data.
-- `queries.<alias>` in `view` exposes `{ status: "loading" | "error" | "ready", data, error, retry }` and `.match({ loading, error, ready })`.
-- `.match({ loading, error, ready })` requires all three handlers (`POLYPH510`).
+- `queries` takes `query.read` endpoints only, listed bare when they have no `args` or bound with `.from(({ props, ctx }) => ...)`. Returning `null` skips the query with status `"idle"`.
+- `queries.<alias>` in `view` exposes `{ status: "idle" | "loading" | "error" | "ready", data, error, retry, refetch }` and `.match({ idle?, loading, error, ready })`.
+- `.match({ loading, error, ready })` requires `loading`, `error`, and `ready` handlers (`POLYPH510`).
 - Concurrent reads for the same endpoint and normalized `args` share one request.
 - Never copy query results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
-- For `query.write` endpoints, `env.queries.<alias>(args)` calls `endpoint.run(args)` (including optimistic updates and invalidation).
+- `invoke.run` binds one `query.read` or `query.write` endpoint directly or with `.from(({ props, ctx, event }) => ...)` (calling `endpoint.run()` inside a component is a compile error, `POLYPH402`).
 
 ## Invalidation
 

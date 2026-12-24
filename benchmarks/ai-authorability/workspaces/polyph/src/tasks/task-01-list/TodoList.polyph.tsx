@@ -4,13 +4,13 @@ import styles from "./TodoList.module.css";
 
 export const TodoList = component("TodoList", {
   queries: {
-    todos: listTodos,
+    todos: listTodos.from(() => ({})),
   },
   initial: "loading",
   states: {
     loading: {
       invoke: {
-        run: (_, env) => env.queries.todos({}),
+        run: listTodos.from(() => ({})),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

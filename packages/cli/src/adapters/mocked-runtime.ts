@@ -61,8 +61,11 @@ export class MockedRuntimeFactory {
 
       const originalRun = endpoint.run;
       (
-        endpoint as { run: (args: unknown, options?: unknown) => Promise<unknown> }
-      ).run = async (args: unknown) => {
+        endpoint as { run: (args?: unknown, options?: unknown) => Promise<unknown> }
+      ).run = async (args?: unknown) => {
+        if (!endpoint.args) {
+          return executeMock(undefined);
+        }
         const argsAdapter = coreMod.adaptStandardSchema(endpoint.args);
         const validatedArgs = await argsAdapter.parseAsync(args);
         return executeMock(validatedArgs);

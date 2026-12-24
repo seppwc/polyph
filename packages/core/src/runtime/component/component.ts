@@ -8,9 +8,15 @@ import {
   machine,
   type StateConfig,
 } from "@polyph/machine";
-import type { QueryResult, ReadEndpoint, WriteEndpoint } from "@polyph/query";
+import {
+  getDefaultQueryCache,
+  type BoundReadEndpoint,
+  type QueryResult,
+  type ReadEndpoint,
+  type WriteEndpoint,
+} from "@polyph/query";
 import { ScopeContext } from "../../primitives/control/scope";
-import { createBoundQuery } from "../mount/query";
+import { createReactiveBoundQuery } from "../mount/query";
 import {
   MountRegistryContext,
   ParentComponentContext,
@@ -42,23 +48,21 @@ export type InferStores<S extends StoresMap> = {
   readonly [K in keyof S]: S[K];
 };
 
-export type QueriesMap = Record<
+export type QueryEntry<TProps = any, TCtx = any> =
+  | ReadEndpoint<undefined, undefined, any>
+  | BoundReadEndpoint<any, any, any, TProps, TCtx, never, any>;
+
+export type QueriesMap<TProps = any, TCtx = any> = Record<
   string,
-  ReadEndpoint<any, any, any> | WriteEndpoint<any, any, any>
+  QueryEntry<TProps, TCtx>
 >;
 
-export type InferEnvQueries<Q extends QueriesMap> = {
-  readonly [K in keyof Q]: Q[K] extends ReadEndpoint<infer A, any, infer D>
-    ? (args: A) => Promise<D>
-    : Q[K] extends WriteEndpoint<infer A, any, infer D>
-      ? (args: A) => Promise<D>
-      : never;
-};
-
-export type InferViewQueries<Q extends QueriesMap> = {
+export type InferViewQueries<Q extends QueriesMap<any, any>> = {
   readonly [K in keyof Q]: Q[K] extends ReadEndpoint<any, any, infer D>
     ? QueryResult<D>
-    : never;
+    : Q[K] extends BoundReadEndpoint<any, any, infer D, any, any, any, any>
+      ? QueryResult<D>
+      : never;
 };
 
 export interface ViewContext<
@@ -67,7 +71,7 @@ export interface ViewContext<
   StateName extends string,
   EventName extends string,
   U extends StoresMap = Record<string, never>,
-  Q extends QueriesMap = Record<string, never>,
+  Q extends QueriesMap<any, any> = Record<string, never>,
 > {
   readonly props: InferOutputProps<P>;
   readonly state: StateName;
@@ -148,12 +152,14 @@ export interface StatefulComponentDef<
       NoInfer<Ctx>,
       string,
       InferOutputProps<P>,
-      InferStores<U>,
-      InferEnvQueries<Q>
+      InferStores<U>
     >
   >,
   U extends StoresMap = Record<string, never>,
-  Q extends QueriesMap = Record<string, never>,
+  Q extends QueriesMap<InferOutputProps<P>, NoInfer<Ctx>> = Record<
+    string,
+    never
+  >,
 > {
   readonly props?: P;
   readonly stores?: U;
@@ -178,14 +184,19 @@ export interface StatefulComponentDef<
 export interface StatelessComponentDef<
   P extends PropsSchemaMap,
   U extends StoresMap = Record<string, never>,
+  Q extends QueriesMap<InferOutputProps<P>, Record<string, never>> = Record<
+    string,
+    never
+  >,
 > {
   readonly props?: P;
   readonly stores?: U;
+  readonly queries?: Q;
   readonly initial?: undefined;
   readonly ctx?: undefined;
   readonly states?: undefined;
   readonly view: (
-    vc: ViewContext<P, Record<string, never>, never, never, U>,
+    vc: ViewContext<P, Record<string, never>, never, never, U, Q>,
   ) => JSX.Element;
   readonly examples?: ReadonlyArray<ComponentExample<P>>;
   readonly contract?: ComponentContract;
@@ -203,7 +214,7 @@ export type PolyphComponent<P extends PropsSchemaMap = PropsSchemaMap> = ((
 export function component<
   P extends PropsSchemaMap,
   U extends StoresMap,
-  Q extends QueriesMap,
+  Q extends QueriesMap<InferOutputProps<P>, NoInfer<Ctx>>,
   Ctx extends Record<string, unknown>,
   States extends Record<
     string,
@@ -211,8 +222,7 @@ export function component<
       NoInfer<Ctx>,
       string,
       InferOutputProps<P>,
-      InferStores<U>,
-      InferEnvQueries<Q>
+      InferStores<U>
     >
   >,
 >(
@@ -223,9 +233,13 @@ export function component<
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
   U extends StoresMap = Record<string, never>,
+  Q extends QueriesMap<InferOutputProps<P>, Record<string, never>> = Record<
+    string,
+    never
+  >,
 >(
   name: string,
-  def: StatelessComponentDef<P, U>,
+  def: StatelessComponentDef<P, U, Q>,
 ): PolyphComponent<P>;
 
 let componentInstanceCounter = 0;
@@ -233,7 +247,7 @@ let componentInstanceCounter = 0;
 export function component<
   P extends PropsSchemaMap = Record<string, never>,
   U extends StoresMap = Record<string, never>,
-  Q extends QueriesMap = Record<string, never>,
+  Q extends QueriesMap<any, any> = Record<string, never>,
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   States extends Record<
     string,
@@ -241,8 +255,7 @@ export function component<
       NoInfer<Ctx>,
       string,
       InferOutputProps<P>,
-      InferStores<U>,
-      InferEnvQueries<Q>
+      InferStores<U>
     >
   > = Record<
     string,
@@ -250,13 +263,12 @@ export function component<
       Ctx,
       string,
       InferOutputProps<P>,
-      InferStores<U>,
-      InferEnvQueries<Q>
+      InferStores<U>
     >
   >,
 >(
   name: string,
-  def: StatefulComponentDef<P, Ctx, States, U, Q> | StatelessComponentDef<P, U>,
+  def: StatefulComponentDef<P, Ctx, States, U, Q> | StatelessComponentDef<P, U, Q>,
 ): PolyphComponent<P> {
   const ComponentFn = (rawProps: InferInputProps<P>): JSX.Element => {
     const registry = useContext(MountRegistryContext);
@@ -265,10 +277,12 @@ export function component<
     componentInstanceCounter += 1;
     const componentId = `${name}#${componentInstanceCounter}`;
     const propsObj = (rawProps ?? {}) as Record<string, unknown>;
-    const initialParsedProps = parseProps(def.props, propsObj);
+    parseProps(def.props, propsObj);
     const reactiveProps = createReactivePropsProxy(def.props, propsObj);
     const emittedLog: EmittedRecord[] = [];
     let disposed = false;
+
+    const getCache = () => registry?.queryCache ?? getDefaultQueryCache();
 
     const { viewStores, envStores, cleanup: cleanupStores } = bindStores(
       def.stores,
@@ -277,27 +291,35 @@ export function component<
       () => disposed,
     );
 
-    const envQueries: Record<string, (args: any) => Promise<any>> = {};
-    const viewQueries: Record<string, QueryResult<any>> = {};
-    const boundQueryDisposers: Array<() => void> = [];
-    const declaredQueries = (def as StatefulComponentDef<P, Ctx, States, U, Q>)
-      .queries;
-    if (declaredQueries) {
-      for (const [alias, endpoint] of Object.entries(declaredQueries)) {
-        if (endpoint.kind === "read") {
-          const bound = createBoundQuery(endpoint, () => disposed);
-          envQueries[alias] = bound.trigger;
+    const bindDeclaredQueries = (getCtx: () => Record<string, unknown>) => {
+      const viewQueries: Record<string, QueryResult<any>> = {};
+      const boundQueryDisposers: Array<() => void> = [];
+      const declaredQueries = def.queries;
+      if (declaredQueries) {
+        for (const [alias, entry] of Object.entries(declaredQueries)) {
+          const bound = createReactiveBoundQuery(
+            entry as any,
+            () => ({
+              props: reactiveProps,
+              ctx: getCtx(),
+              event: undefined as never,
+            }),
+            getCache,
+            () => disposed,
+          );
           viewQueries[alias] = bound.result;
           boundQueryDisposers.push(bound.dispose);
-        } else {
-          envQueries[alias] = (args: unknown) => endpoint.run(args);
         }
       }
-    }
-    const cleanupQueries = () => {
-      for (const dispose of boundQueryDisposers) {
-        dispose();
-      }
+      const cleanupQueries = () => {
+        for (const dispose of boundQueryDisposers) {
+          dispose();
+        }
+      };
+      return {
+        viewQueries: viewQueries as InferViewQueries<Q>,
+        cleanupQueries,
+      };
     };
 
     const getBindings = (): ComponentBindingsInfo => {
@@ -334,8 +356,7 @@ export function component<
         Ctx,
         States,
         InferOutputProps<P>,
-        InferStores<U>,
-        InferEnvQueries<Q>
+        InferStores<U>
       >(
         {
           initial: def.initial,
@@ -343,10 +364,52 @@ export function component<
           states: def.states,
         },
         {
-          props: initialParsedProps,
+          props: reactiveProps,
           nav: registry?.nav,
           stores: envStores,
-          queries: envQueries as InferEnvQueries<Q>,
+          runEndpoint: (target, source) => {
+            const cache = getCache();
+            if (target.kind === "bound-read" || target.kind === "bound-write") {
+              const args = target.select({
+                props: reactiveProps,
+                ctx: source.ctx,
+                event: source.event,
+              });
+              if (args === null) {
+                return {
+                  promise: Promise.reject(
+                    new Error("POLYPH512: null is not allowed in invoke.run."),
+                  ),
+                };
+              }
+              if (target.endpoint.kind === "read") {
+                const ep = target.endpoint as ReadEndpoint<any, any, any>;
+                return {
+                  promise: cache.fetchQuery(ep, args),
+                  cancel: () => {
+                    void cache.cancelQueries(ep, args);
+                  },
+                };
+              }
+              const writeEp = target.endpoint as WriteEndpoint<any, any, any>;
+              return {
+                promise: writeEp.run(args, { cache }),
+              };
+            }
+            if (target.kind === "read") {
+              const ep = target as ReadEndpoint<any, any, any>;
+              return {
+                promise: cache.fetchQuery(ep, undefined),
+                cancel: () => {
+                  void cache.cancelQueries(ep, undefined);
+                },
+              };
+            }
+            const writeEp = target as WriteEndpoint<any, any, any>;
+            return {
+              promise: writeEp.run(undefined, { cache }),
+            };
+          },
         },
       );
       const bridge = createSignalMachineBridge<
@@ -354,6 +417,10 @@ export function component<
         keyof States & string,
         ExtractEvents<States>
       >(m, () => disposed);
+
+      const { viewQueries, cleanupQueries } = bindDeclaredQueries(
+        () => bridge.ctx,
+      );
 
       const unregister = registry?.registerComponent({
         id: componentId,
@@ -395,7 +462,7 @@ export function component<
         },
         ctx: bridge.ctx,
         stores: viewStores,
-        queries: viewQueries as InferViewQueries<Q>,
+        queries: viewQueries,
         send: bridge.send,
         can: bridge.can,
         emit,
@@ -410,6 +477,8 @@ export function component<
         },
       });
     }
+
+    const { viewQueries, cleanupQueries } = bindDeclaredQueries(() => ({}));
 
     const unregister = registry?.registerComponent({
       id: componentId,
@@ -440,7 +509,8 @@ export function component<
       Record<string, never>,
       never,
       never,
-      U
+      U,
+      Q
     > = {
       props: reactiveProps,
       get state(): never {
@@ -448,7 +518,7 @@ export function component<
       },
       ctx: {},
       stores: viewStores,
-      queries: {} as InferViewQueries<Record<string, never>>,
+      queries: viewQueries,
       send: () => false,
       can: () => false,
       emit,
@@ -458,7 +528,7 @@ export function component<
       value: componentId,
       get children() {
         return untrack(() =>
-          (def as StatelessComponentDef<P, U>).view(statelessViewCtx),
+          (def as StatelessComponentDef<P, U, Q>).view(statelessViewCtx),
         );
       },
     });

@@ -4,8 +4,7 @@ import styles from "./TodoDeleteList.module.css";
 
 export const TodoDeleteList = component("TodoDeleteList", {
   queries: {
-    todos: listTodos,
-    remove: deleteTodo,
+    todos: listTodos.from(() => ({})),
   },
   initial: "loading",
   ctx: {
@@ -15,7 +14,7 @@ export const TodoDeleteList = component("TodoDeleteList", {
   states: {
     loading: {
       invoke: {
-        run: (_, env) => env.queries.todos({}),
+        run: listTodos.from(() => ({})),
         onDone: { to: "idle" },
         onError: { to: "error" },
       },
@@ -51,7 +50,7 @@ export const TodoDeleteList = component("TodoDeleteList", {
     },
     deleting: {
       invoke: {
-        run: (ctx, env) => env.queries.remove({ id: ctx.pendingDeleteId! }),
+        run: deleteTodo.from(({ ctx }) => ({ id: ctx.pendingDeleteId! })),
         onDone: {
           to: "idle",
           assign: () => ({ pendingDeleteId: null, error: null }),

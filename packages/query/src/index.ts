@@ -12,6 +12,11 @@ export {
 } from "./api/registry";
 
 export type {
+  BoundEndpoint,
+  BoundReadEndpoint,
+  BoundWriteEndpoint,
+  EndpointBindingSelector,
+  EndpointBindingSource,
   InvalidationTarget,
   OptimisticConfig,
   QueryCacheEvent,
@@ -21,8 +26,10 @@ export type {
   QueryCacheSnapshotEntry,
   ReadEndpoint,
   ReadEndpointConfig,
+  ReadEndpointNoArgsConfig,
   WriteEndpoint,
   WriteEndpointConfig,
+  WriteEndpointNoArgsConfig,
   WriteRunOptions,
 } from "./domain/ports";
 

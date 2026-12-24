@@ -26,6 +26,25 @@ export function validateTransition(
   }
 }
 
+function isInvokeEndpointTarget(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  if (
+    (value.kind === "read" || value.kind === "write") &&
+    typeof value.run === "function"
+  ) {
+    return true;
+  }
+  if (
+    (value.kind === "bound-read" || value.kind === "bound-write") &&
+    isPlainObject(value.endpoint) &&
+    typeof value.endpoint.run === "function" &&
+    typeof value.select === "function"
+  ) {
+    return true;
+  }
+  return false;
+}
+
 export function validateDefinition<
   Ctx extends Record<string, unknown>,
   States extends Record<string, StateConfig<Ctx, string, Props, Stores>>,
@@ -63,9 +82,12 @@ export function validateDefinition<
       if (!isPlainObject(stateDef.invoke)) {
         throw new Error(`State "${stateName}.invoke" must be a plain object`);
       }
-      if (typeof stateDef.invoke.run !== "function") {
+      if (
+        typeof stateDef.invoke.run !== "function" &&
+        !isInvokeEndpointTarget(stateDef.invoke.run)
+      ) {
         throw new Error(
-          `State "${stateName}.invoke.run" must be a function`,
+          `State "${stateName}.invoke.run" must be a function or endpoint`,
         );
       }
       if (!stateDef.invoke.onError) {

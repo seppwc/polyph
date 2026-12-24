@@ -3,9 +3,6 @@ import { submitProfile } from "../../shared/api";
 import styles from "./OnboardingWizard.module.css";
 
 export const OnboardingWizard = component("OnboardingWizard", {
-  queries: {
-    submit: submitProfile,
-  },
   initial: "step1",
   ctx: {
     name: "",
@@ -49,11 +46,10 @@ export const OnboardingWizard = component("OnboardingWizard", {
     },
     submitting: {
       invoke: {
-        run: (ctx, env) =>
-          env.queries.submit({
-            name: ctx.name.trim(),
-            role: ctx.role.trim(),
-          }),
+        run: submitProfile.from(({ ctx }) => ({
+          name: ctx.name.trim(),
+          role: ctx.role.trim(),
+        })),
         onDone: {
           to: "complete",
           assign: (_, env) => {

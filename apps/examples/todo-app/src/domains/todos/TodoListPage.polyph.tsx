@@ -157,10 +157,10 @@ export const TodoListPage = component("TodoListPage", {
   },
   stores: { session: SessionStore },
   queries: {
-    todos: listTodos,
-    create: createTodo,
-    update: updateTodo,
-    remove: deleteTodo,
+    todos: listTodos.from(({ props }) => ({
+      filter: props.search.filter,
+      q: props.search.q,
+    })),
   },
   initial: "loading",
   ctx: (props) => ({
@@ -173,11 +173,10 @@ export const TodoListPage = component("TodoListPage", {
   states: {
     loading: {
       invoke: {
-        run: (_, env) =>
-          env.queries.todos({
-            filter: env.props.search.filter,
-            q: env.props.search.q,
-          }),
+        run: listTodos.from(({ props }) => ({
+          filter: props.search.filter,
+          q: props.search.q,
+        })),
         onDone: { to: "idle" },
         onError: { to: "error" },
       },
@@ -248,7 +247,7 @@ export const TodoListPage = component("TodoListPage", {
     },
     creating: {
       invoke: {
-        run: (ctx, env) => env.queries.create({ title: ctx.newTitle.trim() }),
+        run: createTodo.from(({ ctx }) => ({ title: ctx.newTitle.trim() })),
         onDone: {
           to: "idle",
           assign: () => ({ newTitle: "", error: null }),
@@ -261,14 +260,14 @@ export const TodoListPage = component("TodoListPage", {
     },
     toggling: {
       invoke: {
-        run: (ctx, env) => {
+        run: updateTodo.from(({ ctx }) => {
           const item = ctx.pendingTodo!;
-          return env.queries.update({
+          return {
             id: item.id,
             title: item.title,
             done: !item.done,
-          });
-        },
+          };
+        }),
         onDone: {
           to: "idle",
           assign: () => ({ pendingTodo: null, error: null }),
@@ -284,12 +283,11 @@ export const TodoListPage = component("TodoListPage", {
     },
     deleting: {
       invoke: {
-        run: (ctx, env) =>
-          env.queries.remove({
-            id: ctx.pendingDeleteId!,
-            filter: env.props.search.filter,
-            q: env.props.search.q,
-          }),
+        run: deleteTodo.from(({ ctx, props }) => ({
+          id: ctx.pendingDeleteId!,
+          filter: props.search.filter,
+          q: props.search.q,
+        })),
         onDone: {
           to: "idle",
           assign: () => ({ pendingDeleteId: null, error: null }),

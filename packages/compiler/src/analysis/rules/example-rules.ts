@@ -150,7 +150,15 @@ function collectRegisteredReadEndpoints(
     } else if (ts.isShorthandPropertyAssignment(prop)) {
       valExpr = prop.name;
     }
-    if (valExpr && ts.isIdentifier(valExpr) && isReadEndpointNode(valExpr, typeChecker)) {
+    if (!valExpr) continue;
+    if (
+      ts.isCallExpression(valExpr) &&
+      ts.isPropertyAccessExpression(valExpr.expression) &&
+      valExpr.expression.name.text === "from"
+    ) {
+      valExpr = unwrapParens(valExpr.expression.expression);
+    }
+    if (ts.isIdentifier(valExpr) && isReadEndpointNode(valExpr, typeChecker)) {
       endpoints.add(valExpr.text);
     }
   }

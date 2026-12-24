@@ -113,4 +113,26 @@ describe("QueryResult", () => {
     expect(result.error).toBeInstanceOf(Error);
     expect(result.error?.message).toBe("plain string failure");
   });
+
+  it("refetches ready queries when refetch() is called", async () => {
+    const cache = createQueryCache();
+    let version = 1;
+    const getCount = query.read({
+      returns: t.object({ version: t.int() }),
+      run: async () => ({ version }),
+    });
+
+    cache.query(getCount);
+    await flushPromises();
+    const readyRes = cache.query(getCount);
+    expect(readyRes.status).toBe("ready");
+    expect(readyRes.data).toEqual({ version: 1 });
+
+    version = 2;
+    readyRes.refetch();
+    await flushPromises();
+    const refreshed = cache.query(getCount);
+    expect(refreshed.status).toBe("ready");
+    expect(refreshed.data).toEqual({ version: 2 });
+  });
 });

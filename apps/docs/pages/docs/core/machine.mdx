@@ -84,7 +84,7 @@ const form = machine({
     },
     saving: {
       invoke: {
-        run: (ctx) => saveItem.run({ title: ctx.title }),
+        run: saveItem.from(({ ctx }) => ({ title: ctx.title })),
         onDone: {
           to: "saved",
         },

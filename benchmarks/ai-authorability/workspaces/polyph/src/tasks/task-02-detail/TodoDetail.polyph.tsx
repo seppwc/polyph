@@ -7,13 +7,13 @@ export const TodoDetail = component("TodoDetail", {
     id: t.string(),
   },
   queries: {
-    todo: getTodo,
+    todo: getTodo.from(({ props }) => ({ id: props.id })),
   },
   initial: "loading",
   states: {
     loading: {
       invoke: {
-        run: (_, env) => env.queries.todo({ id: env.props.id }),
+        run: getTodo.from(({ props }) => ({ id: props.id })),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

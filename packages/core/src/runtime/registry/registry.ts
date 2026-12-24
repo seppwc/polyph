@@ -1,5 +1,6 @@
 import { createContext } from "solid-js";
 import type { MachineNav, TraceEvent } from "@polyph/machine";
+import type { QueryCachePort } from "@polyph/query";
 import type { RouterInstance } from "@polyph/router";
 import type { StoreInstance } from "../store/store";
 
@@ -51,6 +52,7 @@ export interface MountRegistry {
   registerStore?(store: StoreInstance<any, any, any>): () => void;
   registerRouter?(router: RouterInstance): () => void;
   nav?: MachineNav;
+  readonly queryCache?: QueryCachePort;
 }
 
 export const MountRegistryContext = createContext<MountRegistry | undefined>(
@@ -61,6 +63,7 @@ export interface CreateMountRegistryOptions {
   readonly nav?: MachineNav;
   readonly router?: RouterInstance;
   readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
+  readonly queryCache?: QueryCachePort;
 }
 
 export interface MountRegistryState {
@@ -95,6 +98,7 @@ export function createMountRegistry(
     get nav() {
       return options.nav ?? getActiveRouter()?.nav;
     },
+    queryCache: options.queryCache,
     registerComponent(record) {
       components.add(record);
       return () => {

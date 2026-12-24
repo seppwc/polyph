@@ -4,7 +4,7 @@ import styles from "./SearchableList.module.css";
 
 export const SearchableList = component("SearchableList", {
   queries: {
-    items: searchItems,
+    items: searchItems.from(({ ctx }) => ({ q: ctx.q, status: ctx.status })),
   },
   initial: "loading",
   ctx: {
@@ -14,7 +14,7 @@ export const SearchableList = component("SearchableList", {
   states: {
     loading: {
       invoke: {
-        run: (ctx, env) => env.queries.items({ q: ctx.q, status: ctx.status }),
+        run: searchItems.from(({ ctx }) => ({ q: ctx.q, status: ctx.status })),
         onDone: { to: "ready" },
         onError: { to: "error" },
       },

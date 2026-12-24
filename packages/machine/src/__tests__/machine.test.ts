@@ -762,6 +762,77 @@ describe("@polyph/machine", () => {
     expect(streamed).toHaveLength(3);
   });
 
+  it("passes triggering event to bound invoke.run and cancels on state exit", async () => {
+    const cancelSpy = vi.fn();
+    let resolveRun!: (v: unknown) => void;
+    const receivedSources: Array<{ props: unknown; ctx: unknown; event: unknown }> = [];
+
+    const m = machine(
+      {
+        initial: "idle",
+        ctx: { prefix: "hello", result: "" },
+        states: {
+          idle: {
+            on: { save: { to: "saving" } },
+          },
+          saving: {
+            on: { cancel: { to: "idle" } },
+            invoke: {
+              run: {
+                kind: "bound-write",
+                endpoint: {
+                  kind: "write",
+                  run: async () => "ok",
+                },
+                select: ({ props, ctx, event }) => {
+                  receivedSources.push({ props, ctx, event });
+                  return { id: props.id, title: (event as { name: string }).name };
+                },
+              },
+              onDone: {
+                to: "idle",
+                assign: (_, env) => ({ result: String(env.event) }),
+              },
+              onError: { to: "idle" },
+            },
+          },
+        },
+      },
+      {
+        props: { id: "42" },
+        runEndpoint: (target, source) => {
+          if (target.kind === "bound-write") {
+            target.select(source);
+          }
+          return {
+            promise: new Promise((resolve) => {
+              resolveRun = resolve;
+            }),
+            cancel: cancelSpy,
+          };
+        },
+      },
+    );
+
+    m.send("save", { name: "World" });
+    expect(m.state).toBe("saving");
+    expect(receivedSources).toEqual([
+      {
+        props: { id: "42" },
+        ctx: { prefix: "hello", result: "" },
+        event: { name: "World" },
+      },
+    ]);
+
+    m.send("cancel");
+    expect(m.state).toBe("idle");
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+
+    resolveRun("late");
+    await flushMicrotasks();
+    expect(m.ctx.result).toBe("");
+  });
+
   async function flushMicrotasks(): Promise<void> {
     await Promise.resolve();
     await Promise.resolve();

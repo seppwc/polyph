@@ -71,7 +71,7 @@ In Polyph, `SearchableList` models debouncing as a `debouncing` state with `afte
 states: {
   loading: {
     invoke: {
-      run: (ctx, env) => env.queries.items({ q: ctx.q, status: ctx.status }),
+      run: searchItems.from(({ ctx }) => ({ q: ctx.q, status: ctx.status })),
       onDone: { to: "ready" },
       onError: { to: "error" },
     },
@@ -121,7 +121,7 @@ In Polyph, `deleteTodo` declares `optimistic` rollback on the endpoint, and `Tod
 // Polyph: TodoDeleteList.polyph.tsx
 deleting: {
   invoke: {
-    run: (ctx, env) => env.queries.remove({ id: ctx.pendingDeleteId! }),
+    run: deleteTodo.from(({ ctx }) => ({ id: ctx.pendingDeleteId! })),
     onDone: {
       to: "idle",
       assign: () => ({ pendingDeleteId: null, error: null }),
