@@ -79,6 +79,9 @@ Use `invoke` on a state to run async work. Every `invoke` block must define `onD
 
 ```ts
 const form = machine({
+  events: {
+    submit: null,
+  },
   initial: "editing",
   ctx: { title: "Draft", error: null as string | null },
   states: {
@@ -105,7 +108,7 @@ const form = machine({
 ```
 
 - While `form` is in `saving`, `submit` has no transition, which prevents double-submit.
-- If the machine exits `saving` or calls `stop()` before `src` settles, the runtime ignores the stale result.
+- If the machine exits `saving` or calls `stop()` before `run` settles, the runtime ignores the stale result.
 
 ## Timers and Lifecycle
 
@@ -113,6 +116,9 @@ States support `enter`, `exit`, and `after` delay timers.
 
 ```ts
 const search = machine({
+  events: {
+    type: t.string(),
+  },
   initial: "idle",
   ctx: { text: "" },
   states: {
@@ -120,7 +126,7 @@ const search = machine({
       on: {
         type: {
           to: "debouncing",
-          assign: (_, env) => ({ text: String(env.event) }),
+          assign: (_, env) => ({ text: env.event }),
         },
       },
     },
@@ -128,7 +134,7 @@ const search = machine({
       on: {
         type: {
           to: "debouncing",
-          assign: (_, env) => ({ text: String(env.event) }),
+          assign: (_, env) => ({ text: env.event }),
         },
       },
       after: {

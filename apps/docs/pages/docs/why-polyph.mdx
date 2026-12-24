@@ -11,7 +11,7 @@ Polyph flips the priority. It keeps a clean, readable TypeScript API while remov
 | Infinite effect loops | Missing or unstable `useEffect` dependencies | No hooks; `view` runs once per instance (`POLYPH560`). |
 | Immediate event dispatch | Passing `onClick={send("x")}` instead of a callback | `POLYPH406` rejects `send(...)` outside a handler body and suggests `() => send("x")`. |
 | Silent async failures | Forgetting `try/catch` or error branches in submit handlers | Every `invoke` block requires `onError` (`POLYPH410`). |
-| Unhandled loading or error UI | Checking `data` without handling `loading` or `error` | `query(...).match({ loading, error, ready })` is exhaustive (`POLYPH510`). |
+| Unhandled loading or error UI | Checking `data` without handling `loading` or `error` | `queries.<alias>.match({ loading, error, ready })` is exhaustive (`POLYPH510`). |
 | Duplicated server state | Copying fetched data into component or store state | `POLYPH408` and `POLYPH710` forbid query results in `ctx` or stores. |
 | Impure rendering | Calling `fetch`, `setTimeout`, or `.run()` inside render | `POLYPH402` and `POLYPH405` keep side effects in `invoke` and `query`. |
 | Broken list updates | Omitting `key` or using `.map()` inconsistently | `<Each>` requires `key` (`POLYPH610`); `.map()` JSX triggers `POLYPH560`. |

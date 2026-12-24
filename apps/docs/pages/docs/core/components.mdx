@@ -14,6 +14,9 @@ export const Counter = component("Counter", {
     initialCount: t.default(t.int(), 0),
     onChanged: t.event(t.int()),
   },
+  events: {
+    inc: null,
+  },
   initial: "ready",
   ctx: (props) => ({ count: props.initialCount }),
   states: {
@@ -82,6 +85,7 @@ export const getHabit = query.read({
 
 export const HabitDetailPage = component("HabitDetailPage", {
   props: { id: t.string() },
+  events: { retry: null },
   queries: {
     habit: getHabit.from(({ props }) => ({ id: props.id })),
   },
@@ -185,6 +189,7 @@ Components can co-locate `examples` and `contract` invariants in `component(name
 
 ```tsx
 export const Counter = component("Counter", {
+  events: { inc: null },
   initial: "idle",
   ctx: { count: 0 },
   states: {

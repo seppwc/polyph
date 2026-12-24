@@ -12,7 +12,7 @@ Run all checks with [`polyph test`](/docs/cli#test-components-polyph-test).
 | Feature | What It Checks | How `polyph test` Runs It |
 | --- | --- | --- |
 | [`examples`](/docs/testing/examples) | Specific scenarios (`props`, `mocks`, `steps`, `expect`) | Mounts the component, runs each step, and checks `state`, `ctx`, `emitted`, and `a11y`. |
-| [`contract`](/docs/testing/contract) | Universal state invariants (`contract.never`) | Fuzzes randomized `stateEvents` sequences and shrinks any failing sequence. |
+| [`contract`](/docs/testing/contract) | Universal state invariants (`contract.never`) | Fuzzes randomized `events` sequences and shrinks any failing sequence. |
 
 ## Benefits Over Traditional Unit Tests
 

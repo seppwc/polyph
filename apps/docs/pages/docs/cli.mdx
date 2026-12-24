@@ -83,6 +83,12 @@ export const TodoPanel = component("TodoPanel", {
   props: {
     onSaved: t.event(t.object({ count: t.int() })),
   },
+  events: {
+    inc: null,
+  },
+  queries: {
+    todos: listTodos.from(() => ({})),
+  },
   initial: "idle",
   ctx: { count: 0 },
   states: {
@@ -100,29 +106,26 @@ export const TodoPanel = component("TodoPanel", {
   contract: {
     never: [(snap) => Number(snap.ctx.count) < 0],
   },
-  view: ({ ctx, send, emit }) => {
-    const todos = query(listTodos, {});
-    return (
-      <main>
-        <h1>Todos</h1>
-        <button onClick={() => send("inc")}>Increment</button>
-        <button onClick={() => emit("onSaved", { count: ctx.count })}>
-          Save
-        </button>
-        {todos.match({
-          loading: () => <p>Loading</p>,
-          error: (err) => <p role="alert">{err.message}</p>,
-          ready: (items) => (
-            <ul>
-              <Each items={items} key={(item) => item.id}>
-                {(item) => <li>{item.title}</li>}
-              </Each>
-            </ul>
-          ),
-        })}
-      </main>
-    );
-  },
+  view: ({ ctx, queries, send, emit }) => (
+    <main>
+      <h1>Todos</h1>
+      <button onClick={() => send("inc")}>Increment</button>
+      <button onClick={() => emit("onSaved", { count: ctx.count })}>
+        Save
+      </button>
+      {queries.todos.match({
+        loading: () => <p>Loading</p>,
+        error: (err) => <p role="alert">{err.message}</p>,
+        ready: (items) => (
+          <ul>
+            <Each items={items} key={(item) => item.id}>
+              {(item) => <li>{item.title}</li>}
+            </Each>
+          </ul>
+        ),
+      })}
+    </main>
+  ),
   examples: [
     {
       name: "loads todos, increments, and emits onSaved",

@@ -38,6 +38,9 @@ export const Counter = component("Counter", {
   props: {
     initialCount: t.default(t.int(), 0),
   },
+  events: {
+    inc: null,
+  },
   initial: "ready",
   ctx: (props) => ({ count: props.initialCount }),
   states: {

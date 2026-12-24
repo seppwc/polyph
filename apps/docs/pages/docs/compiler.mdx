@@ -57,8 +57,8 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 | `POLYPH408` | Query result assigned into machine `ctx` |
 | `POLYPH410` | `invoke` block missing required `onError` transition |
 | `POLYPH411` | Event used in `on` or `send(...)` is not declared in `events` |
-| `POLYPH510` | Incomplete `query(...).match(...)` handlers |
-| `POLYPH511` | `query.write` endpoint passed to `query(...)` |
+| `POLYPH510` | Incomplete `queries.<alias>.match(...)` handlers |
+| `POLYPH511` | `query.write` endpoint passed to `queries` |
 | `POLYPH540` | Missing query-status example coverage (`ready` / `error`) in `polyph test` or `polyph check --strict` |
 | `POLYPH550` | Object literal or string key used in example `mocks` |
 | `POLYPH560` | React or XState habit detected (hooks, `setState`, async JSX handlers, `.map()` JSX, `cond`, `services`, `actions`, `target`, `context`) |
@@ -80,6 +80,6 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 ## Example & Coverage Rules (`POLYPH540`, `POLYPH550`)
 
 - **`POLYPH550` (always enforced):** Rejects object literals and raw string keys in component `examples` `mocks`. Use `new Map([[endpointRef, mockValue]])` so mocks stay bound to [`query`](/docs/core/query) schemas.
-- **`POLYPH540` (`polyph check --strict` and `polyph test`):** Checks that every `query(endpoint, ...)` in a component has `examples` covering both `ready` and `error` outcomes. Iterative `vite dev` builds do not block on `POLYPH540`.
+- **`POLYPH540` (`polyph check --strict` and `polyph test`):** Checks that every `queries` entry in a component has `examples` covering both `ready` and `error` outcomes. Iterative `vite dev` builds do not block on `POLYPH540`.
 
 For terminal and CI usage, see [CLI (`/docs/cli`)](/docs/cli) and [Why Polyph (`/docs/why-polyph`)](/docs/why-polyph).

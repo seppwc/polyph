@@ -17,8 +17,8 @@ export const Counter = component("Counter", {
   states: {
     idle: {
       on: {
-        inc: { assign: (ctx) => ({ ...ctx, count: ctx.count + 1 }) },
-        dec: { assign: (ctx) => ({ ...ctx, count: ctx.count - 1 }) },
+        inc: { assign: (ctx) => ({ count: ctx.count + 1 }) },
+        dec: { assign: (ctx) => ({ count: ctx.count - 1 }) },
       },
     },
   },
@@ -28,7 +28,7 @@ export const Counter = component("Counter", {
       (snap) => snap.ctx.count > snap.ctx.max,
     ],
   },
-  render: () => <div />,
+  view: () => <div />,
 });
 ```
 

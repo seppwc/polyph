@@ -7,7 +7,7 @@ Each example mounts the component with optional `props`, `stores`, and `mocks`, 
 
 ```tsx
 export const TodoPanel = component("TodoPanel", {
-  // ...state machine and render...
+  // ...state machine and view...
   examples: [
     {
       name: "renders loaded todos and increments count",
@@ -73,5 +73,5 @@ steps: [
 
 ## Query-Status Coverage (`POLYPH540`)
 
-When a component uses `query(...)` and reads its status (`loading`, `error`, or `ready`), `@polyph/compiler` checks that `examples` exercise every handled status.
+When a component uses `queries` and reads its status (`loading`, `error`, or `ready`), `@polyph/compiler` checks that `examples` exercise every handled status.
 Run `polyph check --strict` or `polyph test` to enforce `POLYPH540`.

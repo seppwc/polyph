@@ -54,6 +54,7 @@ import { component, t } from "polyph";
 
 export const TodoDetailPage = component("TodoDetailPage", {
   props: { id: t.string() },
+  events: { toggle: null, retry: null },
   queries: {
     todo: getTodo.from(({ props }) => ({ id: props.id })),
   },
