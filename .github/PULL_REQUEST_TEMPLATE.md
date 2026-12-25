@@ -18,5 +18,6 @@
 - [ ] `pnpm build` passes
 - [ ] `pnpm test` passes
 - [ ] `pnpm lint` passes
+- [ ] `pnpm typecheck` passes
 - [ ] Added or updated tests for behavioral changes
 - [ ] Updated documentation if public APIs or options changed
