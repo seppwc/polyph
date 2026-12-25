@@ -18,6 +18,7 @@ export function optional<S extends AnyTSchema>(
     },
     {
       coerceString: inner.coerceString,
+      coerceStringList: inner.coerceStringList,
       coerceRecord: inner.coerceRecord,
     },
   );
@@ -45,6 +46,7 @@ export function defaultSchema<S extends AnyTSchema>(
     },
     {
       coerceString: inner.coerceString,
+      coerceStringList: inner.coerceStringList,
       coerceRecord: inner.coerceRecord,
     },
   );

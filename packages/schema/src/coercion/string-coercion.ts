@@ -12,21 +12,45 @@ export function coerceBooleanString(raw: string): unknown {
   return raw;
 }
 
+/** Raw string fields, such as URL search params; a repeated key holds a list. */
+export type RawStringRecord = Readonly<
+  Record<string, string | ReadonlyArray<string>>
+>;
+
 export function createObjectRecordCoercer(
   shape: Readonly<
     Record<
       string,
-      { readonly coerceString?: ((raw: string) => unknown) | undefined }
+      {
+        readonly ast?: { readonly kind: string };
+        readonly coerceString?: ((raw: string) => unknown) | undefined;
+        readonly coerceStringList?:
+          | ((raw: ReadonlyArray<string>) => unknown)
+          | undefined;
+      }
     >
   >,
-): (raw: Readonly<Record<string, string>>) => Record<string, unknown> {
+): (raw: RawStringRecord) => Record<string, unknown> {
   return (raw) => {
     const result: Record<string, unknown> = {};
-    for (const [key, val] of Object.entries(raw)) {
+    for (const [key, value] of Object.entries(raw)) {
       const fieldSchema = shape[key];
+      if (fieldSchema?.coerceStringList) {
+        result[key] = fieldSchema.coerceStringList(
+          typeof value === "string" ? [value] : value,
+        );
+        continue;
+      }
+      const single = typeof value === "string" ? value : value.at(-1) ?? "";
       result[key] = fieldSchema?.coerceString
-        ? fieldSchema.coerceString(val)
-        : val;
+        ? fieldSchema.coerceString(single)
+        : single;
+    }
+    // A string record cannot represent an empty list, so it is simply absent.
+    for (const [key, fieldSchema] of Object.entries(shape)) {
+      if (fieldSchema.ast?.kind === "array" && !(key in raw)) {
+        result[key] = [];
+      }
     }
     return result;
   };
@@ -34,7 +58,7 @@ export function createObjectRecordCoercer(
 
 export function coerceStringRecord(
   schema: AnyStandardSchema,
-  raw: Readonly<Record<string, string>>,
+  raw: RawStringRecord,
 ): Record<string, unknown> {
   if (
     "coerceRecord" in schema &&
@@ -43,7 +67,7 @@ export function coerceStringRecord(
     return (
       schema as {
         coerceRecord: (
-          record: Readonly<Record<string, string>>,
+          record: RawStringRecord,
         ) => Record<string, unknown>;
       }
     ).coerceRecord(raw);

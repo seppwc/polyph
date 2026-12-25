@@ -68,6 +68,9 @@ export function array<S extends AnyTSchema>(
       return { issues };
     }
     return { value: out };
+  }, {
+    coerceStringList: (raw) =>
+      raw.map((item) => element.coerceString?.(item) ?? item),
   });
 }
 

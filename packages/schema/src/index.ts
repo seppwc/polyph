@@ -5,7 +5,10 @@ export {
   type SyncStandardSchemaProps,
   type TSchema,
 } from "./builders";
-export { coerceStringRecord } from "./coercion/string-coercion";
+export {
+  coerceStringRecord,
+  type RawStringRecord,
+} from "./coercion/string-coercion";
 export {
   adaptStandardSchema,
   isStandardSchema,
