@@ -1,4 +1,4 @@
-import { Boundary, component, Link, t } from "polyph";
+import { Boundary, component, Link, mock, t } from "polyph";
 import { getHabit } from "./habits.api";
 import { appRoutes } from "../../app/routes";
 import { sharedStyles } from "../../app/styles";
@@ -92,7 +92,7 @@ export const HabitDetailPage = component("HabitDetailPage", {
     {
       name: "shows loading state while fetching habit",
       props: { id: "1" },
-      mocks: new Map([[getHabit, () => new Promise(() => {})]]),
+      mocks: [mock.pending(getHabit)],
       expect: {
         state: "loading",
         a11y: [{ role: "status", name: "Loading habit...", exists: true }],
@@ -101,19 +101,16 @@ export const HabitDetailPage = component("HabitDetailPage", {
     {
       name: "renders HabitEditForm when habit loads",
       props: { id: "1" },
-      mocks: new Map([
-        [
-          getHabit,
-          {
-            id: "1",
-            name: "Morning walk",
-            cadence: "daily",
-            streak: 5,
-            completedToday: true,
-            notes: "Park loop",
-          },
-        ],
-      ]),
+      mocks: [
+        mock(getHabit, {
+          id: "1",
+          name: "Morning walk",
+          cadence: "daily",
+          streak: 5,
+          completedToday: true,
+          notes: "Park loop",
+        }),
+      ],
       expect: {
         state: "ready",
         a11y: [
@@ -125,14 +122,7 @@ export const HabitDetailPage = component("HabitDetailPage", {
     {
       name: "renders error alert and retry button when getHabit fails",
       props: { id: "missing" },
-      mocks: new Map([
-        [
-          getHabit,
-          () => {
-            throw new Error("Habit not found");
-          },
-        ],
-      ]),
+      mocks: [mock.error(getHabit, "Habit not found")],
       expect: {
         state: "error",
         a11y: [

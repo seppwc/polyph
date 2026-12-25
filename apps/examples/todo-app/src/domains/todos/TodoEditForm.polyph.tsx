@@ -1,6 +1,11 @@
-import { component, Link, t } from "polyph";
+import { component, Link, mock, t } from "polyph";
 import { defineStyles } from "vaporcss";
-import { TodoSchema, updateTodo } from "./todos.api";
+import {
+  TodoChangesSchema,
+  TodoSchema,
+  updateTodo,
+  type TodoChanges,
+} from "./todos.api";
 import { appRoutes } from "../../app/routes";
 import { sharedStyles } from "../../app/styles";
 
@@ -20,36 +25,22 @@ export const TodoEditForm = component("TodoEditForm", {
     todo: TodoSchema,
     onSaved: t.event(TodoSchema),
   },
-  events: {
-    setTitle: t.string(),
-    toggleDone: null,
-    submit: null,
+  events: { save: TodoChangesSchema },
+  form: {
+    submit: "save",
+    initial: ({ todo }) => ({ title: todo.title, done: todo.done }),
   },
   initial: "editing",
-  ctx: (props) => ({
-    title: props.todo.title,
-    done: props.todo.done,
+  ctx: {
+    changes: null as TodoChanges | null,
     error: null as string | null,
-  }),
+  },
   states: {
     editing: {
       on: {
-        setTitle: {
-          assign: (_, env) => ({
-            title: env.event,
-            error: null,
-          }),
-        },
-        toggleDone: {
-          assign: (ctx) => ({
-            done: !ctx.done,
-            error: null,
-          }),
-        },
-        submit: {
+        save: {
           to: "saving",
-          guard: (ctx) => ctx.title.trim().length > 0,
-          assign: () => ({ error: null }),
+          assign: (_, { event }) => ({ changes: event, error: null }),
         },
       },
     },
@@ -57,23 +48,11 @@ export const TodoEditForm = component("TodoEditForm", {
       invoke: {
         run: updateTodo.from(({ ctx, props }) => ({
           id: props.todo.id,
-          title: ctx.title.trim(),
-          done: ctx.done,
+          ...ctx.changes!,
         })),
         onDone: {
           to: "saved",
-          assign: (_, env) => {
-            const updated = env.event as {
-              id: string;
-              title: string;
-              done: boolean;
-            };
-            return {
-              title: updated.title,
-              done: updated.done,
-              error: null,
-            };
-          },
+          effect: (_, { event, props }) => props.onSaved?.(event),
         },
         onError: {
           to: "editing",
@@ -82,28 +61,16 @@ export const TodoEditForm = component("TodoEditForm", {
       },
     },
     saved: {
-      enter: (_, env) => {
-        const updated = env.event as {
-          id: string;
-          title: string;
-          done: boolean;
-        };
-        if (updated) {
-          env.props.onSaved?.(updated);
-        }
-      },
       redirect: () => appRoutes.todos(),
     },
   },
   contract: {
     never: [
       (snap) => snap.state === "saving" && snap.ctx.error !== null,
-      (snap) =>
-        snap.state === "saving" &&
-        String(snap.ctx.title ?? "").trim().length === 0,
+      (snap) => snap.state === "saving" && snap.ctx.changes === null,
     ],
   },
-  view: ({ ctx, state, send }) => (
+  view: ({ ctx, form, state }) => (
     <section>
       <h1 class={sharedStyles.heading}>Edit Todo</h1>
       {ctx.error ? (
@@ -111,29 +78,22 @@ export const TodoEditForm = component("TodoEditForm", {
           {ctx.error}
         </p>
       ) : null}
-      <form
-        class={sharedStyles.stackForm}
-        onSubmit={(e) => {
-          e.preventDefault();
-          send("submit");
-        }}
-      >
+      <form class={sharedStyles.stackForm} {...form.props}>
         <label class={sharedStyles.field}>
           Title
           <input
             class={sharedStyles.input}
             type="text"
             aria-label="Title"
-            value={ctx.title}
-            onInput={(e) => send("setTitle", e.currentTarget.value)}
+            {...form.field("title")}
           />
         </label>
+        <p class={sharedStyles.alert} {...form.errorProps("title")} />
         <label class={styles.checkboxField}>
           <input
             type="checkbox"
             aria-label="Completed"
-            checked={ctx.done}
-            onChange={() => send("toggleDone")}
+            {...form.field("done")}
           />
           Completed
         </label>
@@ -158,17 +118,15 @@ export const TodoEditForm = component("TodoEditForm", {
       props: {
         todo: { id: "1", title: "Draft spec", done: false },
       },
-      mocks: new Map([
-        [updateTodo, { id: "1", title: "Final spec", done: true }],
-      ]),
+      mocks: [mock(updateTodo, { id: "1", title: "Final spec", done: true })],
       steps: [
         { input: { role: "textbox", name: "Title" }, value: "Final spec" },
-        { send: "toggleDone" },
+        { click: { role: "checkbox", name: "Completed" } },
         { click: { role: "button", name: "Save changes" } },
       ],
       expect: {
         state: "saved",
-        ctx: { title: "Final spec", done: true, error: null },
+        ctx: { changes: { title: "Final spec", done: true }, error: null },
         a11y: [{ role: "heading", name: "Edit Todo", level: 1 }],
       },
     },
@@ -177,14 +135,7 @@ export const TodoEditForm = component("TodoEditForm", {
       props: {
         todo: { id: "1", title: "Draft spec", done: false },
       },
-      mocks: new Map([
-        [
-          updateTodo,
-          () => {
-            throw new Error("Save failed");
-          },
-        ],
-      ]),
+      mocks: [mock.error(updateTodo, "Save failed")],
       steps: [{ click: { role: "button", name: "Save changes" } }],
       expect: {
         state: "editing",

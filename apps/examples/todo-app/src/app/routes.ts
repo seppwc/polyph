@@ -1,6 +1,7 @@
 import { route, routes, t } from "polyph";
 import { LoginPage } from "../domains/auth/LoginPage.polyph";
 import { NotFoundPage } from "./NotFoundPage.polyph";
+import { TodoFilterSchema } from "../domains/todos/todos.api";
 import { TodoEditPage } from "../domains/todos/TodoEditPage.polyph";
 import { TodoListPage } from "../domains/todos/TodoListPage.polyph";
 
@@ -10,7 +11,7 @@ export const appRoutes = routes({
   }),
   todos: route("/", {
     search: t.object({
-      filter: t.default(t.string(), "all"),
+      filter: t.default(TodoFilterSchema, "all"),
       q: t.default(t.string(), ""),
     }),
     guard: ({ stores, redirect }) =>
