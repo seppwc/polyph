@@ -37,3 +37,10 @@ Every `POLYPHxxx` diagnostic includes `why`, `docRef`, and a structured `fix` ob
 Because `ctx` is plain serializable data and transitions are explicit events, `mount()` gives you `snapshot()`, `log()`, and `verify()` out of the box. You can inspect exact component states and trace every transition in headless tests.
 
 Use [`polyph test`](/docs/cli#test-components-polyph-test) to run co-located `examples`, validate endpoint-keyed `mocks` (`POLYPH550`), enforce query-status coverage (`POLYPH540`), and fuzz `contract.never` invariants with minimal counterexample output.
+
+## What Polyph Does Not Do
+
+- **Server rendering.** Pages render in the browser. Choose another framework if your pages must be in the HTML for search engines or slow connections.
+- **Styling.** Use any CSS approach that Vite supports. The examples use CSS Modules and [VaporCSS](https://github.com/seppwc/vaporcss).
+- **Ready-made components.** There is no component library. DOM libraries can be used through [`connect`](/docs/core/components#libraries-timers-and-sockets-connect-unreleased) _(Unreleased)_; React components cannot.
+- **Stability.** Polyph is below version 1.0, and [minor releases can break code](/docs/guides/upgrading).

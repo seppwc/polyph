@@ -45,6 +45,41 @@ export const SessionStore = store("Session", {
 - Stores never mirror query results (`POLYPH710`); server data stays in the query cache (`queries`).
 - Direct mutation of `stores` outside `assign` fails at compile time (`POLYPH404`).
 
+### Persistence and Options
+
+`persist` restores `ctx`, not the state. After a reload the store above has its `token` again but starts in `guest`, so check `ctx.token` where it matters, or send `login` again when the app starts.
+
+The third argument of `store` takes options:
+
+| Option | Description |
+| --- | --- |
+| `storage` | Where `persist` saves, with `getItem` and `setItem`. Pass `sessionStorage`, or an object of your own in tests. |
+| `maxTraceLength` | How many events `trace()` keeps. |
+| `onTrace` | Called with each event, for logging. |
+
+`localStorage` can be read by any script on the page. Prefer cookies that scripts cannot read for long-lived credentials.
+
+### A Fresh Store per Test
+
+A store is created when its module loads and is shared by everything that imports it. Export a function that creates one as well, so that each example can start clean:
+
+```ts
+export function createCounterStore() {
+  return store("Counter", {
+    initial: "ready",
+    ctx: { count: 0 },
+    events: { add: null },
+    states: {
+      ready: {
+        on: { add: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
+      },
+    },
+  });
+}
+
+export const CounterStore = createCounterStore();
+```
+
 ## Cross-Store Event Subscriptions
 
 A store can subscribe to events from another store with `"<StoreName>.<eventName>"` keys in `on`, taking the payload schema from the source store's `events`.
@@ -114,3 +149,12 @@ const snap = app.snapshot();
 const events = app.log();
 // Store trace events include { ..., store: "Session" }
 ```
+
+## What Belongs in a Store
+
+| Kind of state | Where it goes |
+| --- | --- |
+| Used by one component | `ctx` of that component |
+| Loaded from the server | [`queries`](/docs/core/query); copying it to a store is an error (`POLYPH710`) |
+| Should survive sharing the URL, such as filters | [`search`](/docs/router#params-and-search) of the route |
+| Used in several places, such as the session or a theme | A store |

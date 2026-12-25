@@ -7,12 +7,15 @@
   },
   "why-polyph": "Why Polyph",
   "getting-started": "Getting Started",
+  "tutorial": "Tutorial",
   "core": "Core",
   "stores": "Stores",
   "router": "Router",
   "testing": "Testing",
+  "guides": "Guides",
   "compiler": "Compiler",
   "diagnostics": "Diagnostics",
   "cli": "CLI",
+  "api": "API Overview",
   "benchmark": "Benchmark"
 }

@@ -120,7 +120,7 @@ Every stateful component and store uses a declarative statechart with plain, ser
 - **Object-only transitions.** Every transition is an object `{ to?, guard?, assign?, effect? }`. `effect` runs after the new state is set.
 - **Typed state names.** `initial` and `to` MUST name a state in `states` (`POLYPH412`).
 - **Unified callback signature.** `guard`, `assign`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
-- **`env` shape:** `{ props, event, error, stores, queries }`.
+- **`env` shape:** `{ props, event, error, stores }`.
   - In `onDone`, `env.event` holds the resolved value from `invoke.run`.
   - In `onError`, `env.error` holds the thrown error.
 - **Declared `events`.** Every event used in `on` or sent from `view` MUST be declared in `events` with a payload schema or `null` (`POLYPH411`). Payloads are validated at runtime in development and tests, and schema defaults and transforms apply in every build. In production an invalid payload is passed through unchanged.
