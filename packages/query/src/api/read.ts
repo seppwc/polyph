@@ -11,8 +11,14 @@ import type {
   ReadEndpointConfig,
   ReadEndpointNoArgsConfig,
 } from "../domain/ports";
-import { nextEndpointId } from "./endpoint-id";
+import { resolveEndpointId } from "./endpoint-id";
 import { registerApiEndpoint } from "./registry";
+
+function isPromiseLike<Value>(
+  value: Value | PromiseLike<Value>,
+): value is PromiseLike<Value> {
+  return typeof (value as PromiseLike<Value> | null)?.then === "function";
+}
 
 export function read<ReturnsSchema extends AnyStandardSchema>(
   config: ReadEndpointNoArgsConfig<ReturnsSchema>,
@@ -38,52 +44,43 @@ export function read<
     | ReadEndpointNoArgsConfig<ReturnsSchema>,
 ): ReadEndpoint<any, any, StandardSchemaV1.InferOutput<ReturnsSchema>> {
   const returnsAdapter = adaptStandardSchema(config.returns);
-  const id = nextEndpointId("read");
+  const id = resolveEndpointId("read", config.id);
 
-  const endpoint: ReadEndpoint<
-    any,
-    any,
-    StandardSchemaV1.InferOutput<ReturnsSchema>
-  > = {
+  const runParsed = async (
+    parsedArgs: StandardSchemaV1.InferOutput<ArgsSchema> | undefined,
+  ): Promise<StandardSchemaV1.InferOutput<ReturnsSchema>> => {
+    const rawResult = await (config.args
+      ? (config as ReadEndpointConfig<ArgsSchema, ReturnsSchema>).run(
+          parsedArgs as StandardSchemaV1.InferOutput<ArgsSchema>,
+        )
+      : (config as ReadEndpointNoArgsConfig<ReturnsSchema>).run());
+    return returnsAdapter.parseAsync(rawResult);
+  };
+
+  const runResolved = (
+    result: StandardSchemaV1.Result<unknown>,
+  ): Promise<StandardSchemaV1.InferOutput<ReturnsSchema>> => {
+    if (result.issues) {
+      throw new SchemaError(result.issues);
+    }
+    return runParsed(result.value as StandardSchemaV1.InferOutput<ArgsSchema>);
+  };
+
+  const endpoint = {
     kind: "read",
     id,
     ...(config.args ? { args: config.args } : {}),
     returns: config.returns,
     run(rawArgs?: unknown) {
       if (!config.args) {
-        return Promise.resolve(
-          (config as ReadEndpointNoArgsConfig<ReturnsSchema>).run(),
-        ).then((rawResult) => returnsAdapter.parseAsync(rawResult));
+        return runParsed(undefined);
       }
-
       const result = config.args["~standard"].validate(rawArgs);
-      if (result && typeof (result as PromiseLike<unknown>).then === "function") {
-        return (
-          result as Promise<
-            StandardSchemaV1.Result<StandardSchemaV1.InferOutput<ArgsSchema>>
-          >
-        ).then(async (resolved) => {
-          if (resolved.issues) {
-            throw new SchemaError(resolved.issues);
-          }
-          const rawResult = await (
-            config as ReadEndpointConfig<ArgsSchema, ReturnsSchema>
-          ).run(resolved.value);
-          return returnsAdapter.parseAsync(rawResult);
-        });
-      }
-      const syncResult = result as StandardSchemaV1.Result<
-        StandardSchemaV1.InferOutput<ArgsSchema>
-      >;
-      if (syncResult.issues) {
-        throw new SchemaError(syncResult.issues);
-      }
-      return Promise.resolve(
-        (config as ReadEndpointConfig<ArgsSchema, ReturnsSchema>).run(
-          syncResult.value,
-        ),
-      ).then((rawResult) => returnsAdapter.parseAsync(rawResult));
+      return isPromiseLike(result)
+        ? Promise.resolve(result).then((resolved) => runResolved(resolved))
+        : runResolved(result);
     },
+    runParsed,
     from<TProps = any, TCtx = any, TEvent = any, TResult = any>(
       selector: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>,
     ): BoundReadEndpoint<
@@ -101,7 +98,7 @@ export function read<
         select: selector,
       };
     },
-  };
+  } as ReadEndpoint<any, any, StandardSchemaV1.InferOutput<ReturnsSchema>>;
 
   registerApiEndpoint(endpoint);
   return endpoint;

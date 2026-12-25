@@ -1,10 +1,14 @@
 import type { QueryCachePort, ReadEndpoint } from "../domain/ports";
 import type { QueryResult } from "../domain/query-result";
-import { createTanStackQueryCache } from "./tanstack-cache";
 
-export let defaultQueryCache: QueryCachePort = createTanStackQueryCache();
+let defaultQueryCache: QueryCachePort | undefined;
 
 export function getDefaultQueryCache(): QueryCachePort {
+  if (!defaultQueryCache) {
+    throw new Error(
+      "No default query cache is set. Call setDefaultQueryCache() first.",
+    );
+  }
   return defaultQueryCache;
 }
 
@@ -18,5 +22,5 @@ export function query<TArgsInput, TArgsOutput, TData>(
     ? [args?: TArgsInput]
     : [args: TArgsInput]
 ): QueryResult<TData> {
-  return defaultQueryCache.query(endpoint, args[0]);
+  return getDefaultQueryCache().query(endpoint, args[0]);
 }

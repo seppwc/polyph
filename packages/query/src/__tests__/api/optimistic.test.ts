@@ -252,4 +252,98 @@ describe("optimistic updates", () => {
       setDefaultQueryCache(prevDefault);
     }
   });
+
+  it("keeps a newer optimistic update when an older write rolls back", async () => {
+    const cache = createQueryCache();
+    const listNames = query.read({
+      returns: t.array(t.string()),
+      run: async () => ["base"],
+    });
+    const writes = { first: deferred<boolean>(), second: deferred<boolean>() };
+    const addName = query.write({
+      args: t.object({ name: t.string() }),
+      returns: t.boolean(),
+      optimistic: {
+        query: listNames,
+        args: undefined,
+        apply: (names, { name }) => [...names, name],
+      },
+      run: ({ name }) => writes[name as "first" | "second"].promise,
+    });
+    await cache.fetchQuery(listNames);
+    const first = addName.run({ name: "first" }, { cache });
+    const second = addName.run({ name: "second" }, { cache });
+    await flushPromises();
+
+    writes.second.resolve(true);
+    await second;
+    writes.first.reject(new Error("rejected"));
+    await expect(first).rejects.toThrow("rejected");
+
+    expect(cache.getQueryData(listNames)).toEqual(["base", "second"]);
+  });
+
+  it("does not restore stale data over a refetch that lands before the rollback", async () => {
+    const cache = createQueryCache();
+    let serverName = "old";
+    const getNames = query.read({
+      returns: t.array(t.string()),
+      run: async () => [serverName],
+    });
+    const pending = deferred<boolean>();
+    const addName = query.write({
+      returns: t.boolean(),
+      optimistic: {
+        query: getNames,
+        args: undefined,
+        apply: (names) => [...names, "draft"],
+      },
+      run: () => pending.promise,
+    });
+    const unsubscribe = cache.subscribe(getNames, undefined, () => {});
+    await flushPromises();
+    const write = addName.run(undefined, { cache });
+    await flushPromises();
+
+    serverName = "new";
+    await cache.invalidate(getNames);
+    pending.reject(new Error("rejected"));
+    await expect(write).rejects.toThrow("rejected");
+    await flushPromises();
+
+    expect(cache.getQueryData(getNames)).toEqual(["new"]);
+    unsubscribe();
+  });
+
+  it("starts every invalidation without waiting for the previous one", async () => {
+    const cache = createQueryCache();
+    const slow = deferred<string>();
+    let slowRuns = 0;
+    let fastRuns = 0;
+    const slowRead = query.read({
+      returns: t.string(),
+      run: () => (++slowRuns === 1 ? "initial" : slow.promise),
+    });
+    const fastRead = query.read({
+      returns: t.number(),
+      run: () => ++fastRuns,
+    });
+    const save = query.write({
+      returns: t.boolean(),
+      invalidates: [slowRead, fastRead],
+      run: () => true,
+    });
+    const unsubscribeSlow = cache.subscribe(slowRead, undefined, () => {});
+    const unsubscribeFast = cache.subscribe(fastRead, undefined, () => {});
+    await flushPromises();
+
+    const write = save.run(undefined, { cache });
+    await flushPromises();
+
+    expect(fastRuns).toBe(2);
+    slow.resolve("done");
+    await write;
+    unsubscribeSlow();
+    unsubscribeFast();
+  });
 });

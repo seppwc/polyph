@@ -182,7 +182,7 @@ export function createTanStackQueryCache(
       void client
         .fetchQuery({
           queryKey,
-          queryFn: () => endpoint.run(validatedArgs as any),
+          queryFn: () => endpoint.runParsed(validatedArgs),
         })
         .catch(() => {});
     };
@@ -197,7 +197,7 @@ export function createTanStackQueryCache(
       void client
         .fetchQuery({
           queryKey,
-          queryFn: () => endpoint.run(validatedArgs as any),
+          queryFn: () => endpoint.runParsed(validatedArgs),
           staleTime: 0,
         })
         .catch(() => {});
@@ -219,7 +219,7 @@ export function createTanStackQueryCache(
         void client
           .fetchQuery({
             queryKey,
-            queryFn: () => endpoint.run(validatedArgs as unknown as typeof args),
+            queryFn: () => endpoint.runParsed(validatedArgs),
           })
           .catch(() => {});
       }
@@ -251,7 +251,7 @@ export function createTanStackQueryCache(
       const { queryKey, validatedArgs } = buildQueryKey(endpoint, args);
       return client.fetchQuery({
         queryKey,
-        queryFn: () => endpoint.run(validatedArgs as unknown as typeof args),
+        queryFn: () => endpoint.runParsed(validatedArgs),
       });
     },
 
@@ -260,7 +260,7 @@ export function createTanStackQueryCache(
       const { queryKey, validatedArgs } = buildQueryKey(endpoint, args);
       const observer = new QueryObserver(client, {
         queryKey,
-        queryFn: () => endpoint.run(validatedArgs as unknown as typeof args),
+        queryFn: () => endpoint.runParsed(validatedArgs),
       });
 
       const retry = makeRetry(queryKey, endpoint, validatedArgs);
