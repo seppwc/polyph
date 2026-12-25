@@ -12,10 +12,11 @@
     "message": "routes() definition is missing required \"notFound\" route.",
     "why": "Every route table must define a fallback notFound route.",
     "fix": {
+      "kind": "hint",
       "description": "Add notFound: route('*', { component: NotFoundPage }).",
       "replacement": "notFound: route(\"*\", { component: NotFoundPage })",
       "target": "{\n  home: route(\"/\", { component: HomePage }),\n}"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph730"
   }
 ]

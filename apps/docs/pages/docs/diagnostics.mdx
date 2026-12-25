@@ -1,0 +1,524 @@
+---
+title: Diagnostics
+description: What each POLYPH code means, with code that reports it and code that does not.
+---
+
+{/* Generated from packages/compiler/src/core/diagnostic-catalog.ts by its test. */}
+
+# Diagnostics
+
+`polyph check` reports these codes, and `polyph explain POLYPH406` _(Unreleased)_ prints one of them in the terminal.
+
+A fix marked `safe` can be applied as it is, which is what `polyph check --fix` _(Unreleased)_ does. A `hint` shows the shape of the change and needs editing.
+
+## POLYPH100
+
+**Syntax error.** The file is not valid TypeScript or TSX, so nothing else was checked.
+
+## POLYPH101
+
+**JSX compilation failed.** The file parsed, but its JSX could not be turned into DOM code.
+
+## POLYPH310
+
+**Untyped or invalid route.** Links and redirects take a route helper, not a URL string, so that renamed routes and missing params fail the check.
+
+Reported:
+
+```tsx
+const Nav = () => <Link to="/todos">Todos</Link>;
+```
+
+Instead:
+
+```tsx
+const Nav = () => <Link to={appRoutes.todos()}>Todos</Link>;
+```
+
+## POLYPH402
+
+**Side effect outside invoke.** view only describes output. Async work belongs in a state's invoke, which tracks loading, errors and cancellation. Timers, sockets and DOM libraries belong in connect, which returns its cleanup.
+
+Reported:
+
+```tsx
+component("Clock", {
+  view: () => {
+    setInterval(tick, 1000);
+    return <p>Clock</p>;
+  },
+});
+```
+
+Instead:
+
+```tsx
+component("Clock", {
+  initial: "running",
+  events: { tick: null },
+  states: { running: { on: { tick: {} } } },
+  connect: ({ send }) => {
+    const timer = setInterval(() => send("tick"), 1000);
+    return () => clearInterval(timer);
+  },
+  view: () => <p>Clock</p>,
+});
+```
+
+## POLYPH404
+
+**ctx or a store was mutated.** ctx is read-only. Return the changed fields from assign, so every change is a traced transition.
+
+Reported:
+
+```tsx
+machine({
+  initial: "idle",
+  ctx: { count: 0 },
+  events: { add: null },
+  states: { idle: { on: { add: { assign: (ctx) => { ctx.count++; } } } } },
+});
+```
+
+Instead:
+
+```tsx
+machine({
+  initial: "idle",
+  ctx: { count: 0 },
+  events: { add: null },
+  states: { idle: { on: { add: { assign: (ctx) => ({ count: ctx.count + 1 }) } } } },
+});
+```
+
+## POLYPH405
+
+**fetch outside an endpoint.** Requests go through query.read or query.write, which validate the response and make it mockable in examples.
+
+Reported:
+
+```tsx
+const loadTodos = () => fetch("/api/todos");
+```
+
+Instead:
+
+```tsx
+const listTodos = query.read({
+  returns: t.array(t.string()),
+  run: () => fetch("/api/todos").then((response) => response.json()),
+});
+```
+
+## POLYPH406
+
+**send called while rendering.** send(...) in JSX runs at once. Pass a function that calls it.
+
+Reported:
+
+```tsx
+component("Save", {
+  initial: "idle",
+  events: { save: null },
+  states: { idle: { on: { save: {} } } },
+  view: ({ send }) => <button onClick={send("save")}>Save</button>,
+});
+```
+
+Instead:
+
+```tsx
+component("Save", {
+  initial: "idle",
+  events: { save: null },
+  states: { idle: { on: { save: {} } } },
+  view: ({ send }) => <button onClick={() => send("save")}>Save</button>,
+});
+```
+
+## POLYPH408
+
+**Query data copied into ctx.** Server data lives in the query cache. A copy in ctx goes out of date; read it from queries instead.
+
+Reported:
+
+```tsx
+const todos = query(listTodos);
+component("Todos", {
+  initial: "idle",
+  ctx: { todos: todos.data },
+  states: { idle: {} },
+  view: ({ ctx }) => <p>{ctx.todos.length}</p>,
+});
+```
+
+Instead:
+
+```tsx
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) => <p>{queries.todos.data?.length}</p>,
+});
+```
+
+## POLYPH410
+
+**invoke without onError.** Every request can fail, so every invoke says where a failure leads.
+
+Reported:
+
+```tsx
+machine({
+  initial: "saving",
+  ctx: {},
+  states: { saving: { invoke: { run: save, onDone: { to: "saved" } } }, saved: {} },
+});
+```
+
+Instead:
+
+```tsx
+machine({
+  initial: "saving",
+  ctx: { error: null },
+  states: {
+    saving: {
+      invoke: {
+        run: save,
+        onDone: { to: "saved" },
+        onError: { to: "failed", assign: (_, env) => ({ error: env.error.message }) },
+      },
+    },
+    saved: {},
+    failed: {},
+  },
+});
+```
+
+## POLYPH411
+
+**Undeclared event.** Events are declared once in events, with a payload schema or null, so sends and handlers are typed.
+
+Reported:
+
+```tsx
+component("Counter", {
+  initial: "idle",
+  events: { add: null },
+  states: { idle: { on: { add: {} } } },
+  view: ({ send }) => <button onClick={() => send("increment")}>Add</button>,
+});
+```
+
+Instead:
+
+```tsx
+component("Counter", {
+  initial: "idle",
+  events: { add: null },
+  states: { idle: { on: { add: {} } } },
+  view: ({ send }) => <button onClick={() => send("add")}>Add</button>,
+});
+```
+
+## POLYPH412
+
+**Transition to a missing state.** to and initial must name a key of states. Otherwise mounting throws.
+
+Reported:
+
+```tsx
+machine({
+  initial: "idle",
+  ctx: {},
+  events: { save: null },
+  states: { idle: { on: { save: { to: "savng" } } }, saving: {} },
+});
+```
+
+Instead:
+
+```tsx
+machine({
+  initial: "idle",
+  ctx: {},
+  events: { save: null },
+  states: { idle: { on: { save: { to: "saving" } } }, saving: {} },
+});
+```
+
+## POLYPH413
+
+**Unreachable state.** No transition leads to the state, so it is dead code or a transition is missing.
+
+Reported:
+
+```tsx
+machine({ initial: "idle", ctx: {}, states: { idle: {}, saved: {} } });
+```
+
+Instead:
+
+```tsx
+machine({
+  initial: "idle",
+  ctx: {},
+  events: { save: null },
+  states: { idle: { on: { save: { to: "saved" } } }, saved: {} },
+});
+```
+
+## POLYPH414
+
+**Unhandled event.** The event is declared, but sending it does nothing in any state.
+
+Reported:
+
+```tsx
+machine({ initial: "idle", ctx: {}, events: { save: null }, states: { idle: {} } });
+```
+
+Instead:
+
+```tsx
+machine({
+  initial: "idle",
+  ctx: {},
+  events: { save: null },
+  states: { idle: { on: { save: { to: "saved" } } }, saved: {} },
+});
+```
+
+## POLYPH420
+
+**Value in view that never updates.** view runs once. The compiler keeps const values, returned conditions and early returns live, but not let, loops, switch, ...rest, or an if that does not return.
+
+Reported:
+
+```tsx
+component("Save", {
+  initial: "idle",
+  states: { idle: {} },
+  view: ({ state }) => {
+    let label = "Save";
+    if (state === "saving") label = "Saving...";
+    return <p>{label}</p>;
+  },
+});
+```
+
+Instead:
+
+```tsx
+component("Save", {
+  initial: "idle",
+  states: { idle: {} },
+  view: ({ state }) => {
+    const label = state === "saving" ? "Saving..." : "Save";
+    return <p>{label}</p>;
+  },
+});
+```
+
+## POLYPH510
+
+**Incomplete query match.** match needs loading, error and ready, so no request state is forgotten.
+
+Reported:
+
+```tsx
+import { component, query, t } from "polyph";
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) => queries.todos.match({ ready: (todos) => <p>{todos.length}</p> }),
+});
+```
+
+Instead:
+
+```tsx
+import { component, query, t } from "polyph";
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) =>
+    queries.todos.match({
+      loading: () => <p>Loading...</p>,
+      error: (error) => <p role="alert">{error.message}</p>,
+      ready: (todos) => <p>{todos.length}</p>,
+    }),
+});
+```
+
+## POLYPH511
+
+**Write endpoint used as a query.** Reading must not change data. Run query.write endpoints from invoke or tasks.
+
+Reported:
+
+```tsx
+const addTodo = query.write({ returns: t.string(), run: async () => "1" });
+const result = query(addTodo);
+```
+
+Instead:
+
+```tsx
+const addTodo = query.write({ returns: t.string(), run: async () => "1" });
+component("Add", {
+  initial: "saving",
+  states: {
+    saving: { invoke: { run: addTodo, onDone: { to: "done" }, onError: { to: "done" } } },
+    done: {},
+  },
+  view: ({ state }) => <p>{state}</p>,
+});
+```
+
+## POLYPH512
+
+**Endpoint arguments missing or null.** Bind arguments with endpoint.from(...). Only queries may return null, which means not to fetch yet.
+
+## POLYPH540
+
+**Query status without an example.** With --strict, each query needs an example where it succeeds and one where it fails.
+
+Reported:
+
+```tsx
+import { component, mock, query, t } from "polyph";
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) => <p>{queries.todos.status}</p>,
+  examples: [{ mocks: [mock(listTodos, ["Buy milk"])], expect: { state: null } }],
+});
+```
+
+Instead:
+
+```tsx
+import { component, mock, query, t } from "polyph";
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) => <p>{queries.todos.status}</p>,
+  examples: [
+    { mocks: [mock(listTodos, ["Buy milk"])], expect: { state: null } },
+    { mocks: [mock.error(listTodos, "Offline")], expect: { state: null } },
+  ],
+});
+```
+
+## POLYPH550
+
+**Mock not tied to an endpoint.** Mocks refer to the endpoint itself, so their values are checked against its returns schema.
+
+Reported:
+
+```tsx
+component("Todos", {
+  view: () => <p>Todos</p>,
+  examples: [{ mocks: { "/api/todos": [] }, expect: { state: null } }],
+});
+```
+
+Instead:
+
+```tsx
+component("Todos", {
+  view: () => <p>Todos</p>,
+  examples: [{ mocks: [mock(listTodos, [])], expect: { state: null } }],
+});
+```
+
+## POLYPH560
+
+**React or XState habit.** Hooks, className, .map() in JSX, and XState names such as cond and target look right but do not exist here. The fix names the Polyph equivalent.
+
+Reported:
+
+```tsx
+component("Name", { view: () => <p className="name">Ada</p> });
+```
+
+Instead:
+
+```tsx
+component("Name", { view: () => <p class="name">Ada</p> });
+```
+
+## POLYPH610
+
+**Each without a key.** The key tells which row is which, so rows keep their DOM and focus when the list changes.
+
+Reported:
+
+```tsx
+const List = () => <Each items={names}>{(name) => <li>{name}</li>}</Each>;
+```
+
+Instead:
+
+```tsx
+const List = () => (
+  <Each items={names} key={(name) => name}>{(name) => <li>{name}</li>}</Each>
+);
+```
+
+## POLYPH620
+
+**Control or image without a name.** Buttons, links, fields and images need a name that assistive technology can announce. Example steps find elements by the same name.
+
+Reported:
+
+```tsx
+const Search = () => <input type="search" placeholder="Search" />;
+```
+
+Instead:
+
+```tsx
+const Search = () => <input type="search" aria-label="Search" placeholder="Search" />;
+```
+
+## POLYPH710
+
+**Query data copied into a store.** Stores hold client state. Components that need server data list the same endpoint in queries.
+
+Reported:
+
+```tsx
+const todos = query(listTodos);
+const Todos = store("Todos", { initial: "idle", ctx: { items: todos.data }, states: { idle: {} } });
+```
+
+Instead:
+
+```tsx
+const Filter = store("Filter", { initial: "idle", ctx: { text: "" }, states: { idle: {} } });
+```
+
+## POLYPH720
+
+**Guard redirect loop.** Two or more guards redirect to each other, so navigation never settles.
+
+## POLYPH730
+
+**Missing notFound route.** routes(...) needs a notFound route for URLs that match nothing.
+
+Reported:
+
+```tsx
+const appRoutes = routes({ home: route("/", { component: Home }) });
+```
+
+Instead:
+
+```tsx
+const appRoutes = routes({
+  home: route("/", { component: Home }),
+  notFound: route("*", { component: NotFound }),
+});
+```

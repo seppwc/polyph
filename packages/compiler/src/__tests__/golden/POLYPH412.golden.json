@@ -1,0 +1,102 @@
+[
+  {
+    "code": "POLYPH412",
+    "severity": "error",
+    "file": "POLYPH412.invalid.polyph.tsx",
+    "span": {
+      "start": 197,
+      "end": 204,
+      "line": 7,
+      "column": 31
+    },
+    "message": "State \"savng\" does not exist; did you mean \"saving\"?",
+    "why": "\"to\" and \"initial\" must name a key of \"states\" (idle, saving); anything else throws when the component mounts.",
+    "fix": {
+      "kind": "safe",
+      "description": "Change \"savng\" to \"saving\".",
+      "replacement": "\"saving\"",
+      "target": "\"savng\""
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph412"
+  },
+  {
+    "code": "POLYPH412",
+    "severity": "error",
+    "file": "POLYPH412.invalid.polyph.tsx",
+    "span": {
+      "start": 221,
+      "end": 232,
+      "line": 7,
+      "column": 55
+    },
+    "message": "State \"elsewhere\" does not exist.",
+    "why": "\"to\" and \"initial\" must name a key of \"states\" (idle, saving); anything else throws when the component mounts.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add the missing state to \"states\", or use an existing one.",
+      "replacement": "elsewhere: {},",
+      "target": "\"elsewhere\""
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph412"
+  },
+  {
+    "code": "POLYPH412",
+    "severity": "error",
+    "file": "POLYPH412.invalid.polyph.tsx",
+    "span": {
+      "start": 402,
+      "end": 411,
+      "line": 14,
+      "column": 28
+    },
+    "message": "State \"timeout\" does not exist.",
+    "why": "\"to\" and \"initial\" must name a key of \"states\" (idle, saving); anything else throws when the component mounts.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add the missing state to \"states\", or use an existing one.",
+      "replacement": "timeout: {},",
+      "target": "\"timeout\""
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph412"
+  },
+  {
+    "code": "POLYPH412",
+    "severity": "error",
+    "file": "POLYPH412.invalid.polyph.tsx",
+    "span": {
+      "start": 354,
+      "end": 362,
+      "line": 12,
+      "column": 24
+    },
+    "message": "State \"failed\" does not exist.",
+    "why": "\"to\" and \"initial\" must name a key of \"states\" (idle, saving); anything else throws when the component mounts.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add the missing state to \"states\", or use an existing one.",
+      "replacement": "failed: {},",
+      "target": "\"failed\""
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph412"
+  },
+  {
+    "code": "POLYPH412",
+    "severity": "error",
+    "file": "POLYPH412.invalid.polyph.tsx",
+    "span": {
+      "start": 147,
+      "end": 153,
+      "line": 5,
+      "column": 12
+    },
+    "message": "State \"idel\" does not exist; did you mean \"idle\"?",
+    "why": "\"to\" and \"initial\" must name a key of \"states\" (idle, saving); anything else throws when the component mounts.",
+    "fix": {
+      "kind": "safe",
+      "description": "Change \"idel\" to \"idle\".",
+      "replacement": "\"idle\"",
+      "target": "\"idel\""
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph412"
+  }
+]

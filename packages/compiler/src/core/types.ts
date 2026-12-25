@@ -15,12 +15,19 @@ export type PolyphDiagnosticCode =
   | "POLYPH408"
   | "POLYPH410"
   | "POLYPH411"
+  | "POLYPH412"
+  | "POLYPH413"
+  | "POLYPH414"
+  | "POLYPH415"
+  | "POLYPH420"
   | "POLYPH510"
   | "POLYPH511"
+  | "POLYPH520"
   | "POLYPH540"
   | "POLYPH550"
   | "POLYPH560"
   | "POLYPH610"
+  | "POLYPH620"
   | "POLYPH710"
   | "POLYPH720"
   | "POLYPH730"
@@ -35,7 +42,15 @@ export interface PolyphDiagnosticSpan {
   readonly column: number;
 }
 
+/**
+ * `safe` fixes can replace the span (`fix.span`, or the diagnostic's own) as
+ * they are, which is what `polyph check --fix` does. `hint` fixes show the
+ * shape of the change and need editing.
+ */
+export type PolyphDiagnosticFixKind = "safe" | "hint";
+
 export interface PolyphDiagnosticFix {
+  readonly kind: PolyphDiagnosticFixKind;
   readonly description: string;
   readonly replacement: string;
   readonly span?: PolyphDiagnosticSpan;

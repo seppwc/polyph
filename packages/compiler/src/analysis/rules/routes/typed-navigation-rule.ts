@@ -112,6 +112,7 @@ function validateRouteCallArgs(
         message: `Route "${routeName}" is missing required params: ${missing}.`,
         why: "Typed route helpers require all declared path params to prevent broken URLs.",
         fix: {
+          kind: "hint",
           description: `Pass required params { ${Array.from(info.requiredParams).map((p) => `${p}: ...`).join(", ")} }.`,
           replacement: formatReplacement(paramsSnippet),
           target: node.getText(ctx.sourceFile),
@@ -143,6 +144,7 @@ function validateRouteCallArgs(
           message: `Unknown route param "${key}" for route "${routeName}".`,
           why: "Route helper arguments must match the route's declared params schema.",
           fix: {
+            kind: "hint",
             description: `Remove unknown param "${key}" or declare it on the route.`,
             replacement: "",
             target: prop.getText(ctx.sourceFile),
@@ -162,6 +164,7 @@ function validateRouteCallArgs(
           message: `Route "${routeName}" is missing required params: ${missing.join(", ")}.`,
           why: "Typed route helpers require all declared path params to prevent broken URLs.",
           fix: {
+            kind: "hint",
             description: `Provide missing params: ${missing.join(", ")}.`,
             replacement: `{ ${missing.map((p) => `${p}: ...`).join(", ")} }`,
             target: arg.getText(ctx.sourceFile),
@@ -237,6 +240,7 @@ function checkGuardRedirectCall(
     message: `Unknown route "${routeName}" in guard "redirect()".`,
     why: "Guard redirects must reference a declared route in routes().",
     fix: {
+      kind: "hint",
       description: "Replace with a valid route name from routes().",
       replacement: `"${Array.from(tables[0]?.routes.keys() ?? ["home"])[0]}"`,
       target: firstArg.getText(ctx.sourceFile),
@@ -298,6 +302,7 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
           message: '<Link> is missing required "to" prop with a typed RouteRef.',
           why: "Navigation must use typed route helpers from routes() rather than raw URL strings.",
           fix: {
+            kind: "hint",
             description: "Pass a typed route helper to <Link to={...} />.",
             replacement: "<Link to={appRoutes.home()}>",
             target: node.getText(ctx.sourceFile),
@@ -315,6 +320,7 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
               'Raw URL string in <Link to="..."> is forbidden; use a typed route helper.',
             why: "Polyph forbids stringly-typed URLs so broken links and missing params fail at compile time.",
             fix: {
+              kind: "hint",
               description: "Replace the raw URL string with a routes() helper call.",
               replacement: "{appRoutes.home()}",
               target: toAttr.initializer.getText(ctx.sourceFile),
@@ -334,6 +340,7 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
               "Raw URL string in <Link to={...}> is forbidden; use a typed route helper.",
             why: "Polyph forbids stringly-typed URLs so broken links and missing params fail at compile time.",
             fix: {
+              kind: "hint",
               description:
                 "Replace the string expression with a routes() helper call.",
               replacement: "appRoutes.home()",
@@ -380,6 +387,7 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
               'Raw URL string in "redirect" is forbidden; use a typed route helper.',
             why: "Polyph forbids stringly-typed URLs so broken routes and missing params fail at compile time.",
             fix: {
+              kind: "hint",
               description: "Replace the raw URL string with a routes() helper call.",
               replacement: "appRoutes.home()",
               target: targetExpr.getText(ctx.sourceFile),

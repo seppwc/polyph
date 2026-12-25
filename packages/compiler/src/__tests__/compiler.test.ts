@@ -213,7 +213,7 @@ export const Broken = component("Broken", {
     expect(diagnostics[0]?.code).toBe("POLYPH100");
     expect(diagnostics[0]?.severity).toBe("error");
     expect(diagnostics[0]?.why).toBeTruthy();
-    expect(diagnostics[0]?.docRef).toContain("polyphxxx");
+    expect(diagnostics[0]?.docRef).toContain("diagnostics#polyph100");
   });
 
   it("formats terminal diagnostic with source snippet, caret, why, and doc", () => {
@@ -325,7 +325,7 @@ export const Bad = component("Bad", {
       sourceByFile: { [diagnostics[0]!.file]: code },
     });
 
-    expect(formatted).toContain("fix:");
+    expect(formatted).toContain("fix (safe):");
     expect(formatted).toContain('() => send("go")');
   });
 
@@ -339,7 +339,7 @@ export const ReactAttrs = component("ReactAttrs", {
     <form className="box">
       <label htmlFor="name">Name</label>
       <input id="name" type="text" onChange={(e) => send("update", e.currentTarget.value)} />
-      <input type="checkbox" onChange={() => send("toggle")} />
+      <input type="checkbox" aria-label="Done" onChange={() => send("toggle")} />
       <div dangerouslySetInnerHTML={{ __html: "<p>hi</p>" }} />
       <svg viewBox="0 0 10 10">
         <path fillRule="evenodd" d="M0 0h10v10H0z" />
@@ -560,7 +560,7 @@ export const InvalidNullAndRunInInvoke = component("InvalidNullAndRunInInvoke", 
     a: {
       invoke: {
         run: saveItem.from(() => null),
-        onDone: { to: "a" },
+        onDone: { to: "b" },
         onError: { to: "a" },
       },
     },

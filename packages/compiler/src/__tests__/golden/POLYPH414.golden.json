@@ -1,0 +1,22 @@
+[
+  {
+    "code": "POLYPH414",
+    "severity": "warning",
+    "file": "POLYPH414.invalid.polyph.tsx",
+    "span": {
+      "start": 121,
+      "end": 127,
+      "line": 4,
+      "column": 25
+    },
+    "message": "Event \"cancel\" is declared but no state handles it.",
+    "why": "Sending an event that no state handles does nothing, so the control that sends it appears broken.",
+    "fix": {
+      "kind": "hint",
+      "description": "Handle \"cancel\" in a state's \"on\", or remove it from \"events\".",
+      "replacement": "on: { cancel: { to: \"...\" } }",
+      "target": "cancel"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph414"
+  }
+]

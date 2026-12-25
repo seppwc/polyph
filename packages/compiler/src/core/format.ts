@@ -45,7 +45,8 @@ export function formatDiagnostic(
 
   lines.push(`  why: ${why}`);
   if (fix) {
-    lines.push(`  fix: ${fix.description} (${fix.replacement})`);
+    const label = fix.kind === "safe" ? "fix (safe)" : "fix";
+    lines.push(`  ${label}: ${fix.description} (${fix.replacement})`);
   }
   lines.push(`  doc: ${docRef}`);
   return lines.join("\n");

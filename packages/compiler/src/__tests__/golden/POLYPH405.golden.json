@@ -12,10 +12,11 @@
     "message": "Raw \"fetch\" is only allowed inside query.read or query.write run.",
     "why": "Network requests must live in query.read or query.write so caching, invalidation, and mocking work deterministically.",
     "fix": {
+      "kind": "hint",
       "description": "Move fetch into query.read({ run }) or query.write({ run }).",
       "replacement": "query.read({ args: t.object({}), returns: ..., run: async () => fetch(...) })",
       "target": "fetch(\"/api/items\")"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph405"
   }
 ]

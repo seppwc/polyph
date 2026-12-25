@@ -12,11 +12,12 @@
     "message": "Side effect \"setTimeout()\" is forbidden inside view.",
     "why": "view must be pure and run-once; move side effects into machine invoke or enter.",
     "fix": {
+      "kind": "hint",
       "description": "Move the side effect into a machine invoke or enter callback.",
       "replacement": "invoke: { run: async () => { ... }, onDone: ..., onError: ... }",
       "target": "setTimeout(() => {}, 100)"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph402"
   },
   {
     "code": "POLYPH402",
@@ -31,10 +32,11 @@
     "message": "API endpoint \".run()\" cannot be called inside a component.",
     "why": "Components bind endpoints declaratively in queries or invoke.run using bare endpoints or endpoint.from(...).",
     "fix": {
+      "kind": "hint",
       "description": "Pass the endpoint directly or via endpoint.from(...) to invoke.run or component queries.",
       "replacement": "invoke: { run: endpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }",
       "target": "saveTodo.run({ title: ctx.title })"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph402"
   }
 ]

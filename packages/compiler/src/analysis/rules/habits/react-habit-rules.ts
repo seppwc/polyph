@@ -15,6 +15,17 @@ const REACT_HABIT_HOOKS = new Set([
   "setState",
 ]);
 
+const HOOK_ALTERNATIVES: ReadonlyMap<string, string> = new Map([
+  ["useState", 'Keep the value in "ctx" and change it with an event whose transition has "assign".'],
+  ["useReducer", 'Model the reducer as "states" and "on" transitions.'],
+  ["useEffect", 'Load data with "queries" or "invoke". For DOM libraries, timers and sockets, use "connect", which returns its cleanup.'],
+  ["useRef", 'Name the element with ref={ref("name")} and use it in "connect".'],
+  ["useMemo", 'Compute the value in a plain "const"; the compiler memoizes it.'],
+  ["useCallback", "Use a plain function; views run once, so it keeps its identity."],
+  ["useContext", 'List the shared store in "stores".'],
+  ["createContext", "Share state with store(...)."],
+]);
+
 const REACT_JSX_ATTR_REPLACEMENTS: ReadonlyMap<string, string> = new Map([
   ["className", "class"],
   ["htmlFor", "for"],
@@ -110,6 +121,7 @@ export const reactHabitsRule: DiagnosticRule = {
         message: "React import detected in Polyph file.",
         why: "Polyph uses its own signal-based component runtime from polyph, not React.",
         fix: {
+          kind: "hint",
           description: "Remove React import and use polyph primitives.",
           replacement: 'import { component, t } from "polyph";',
           target: node.getText(ctx.sourceFile),
@@ -132,8 +144,11 @@ export const reactHabitsRule: DiagnosticRule = {
           message: `React API "${name}()" is not supported in Polyph.`,
           why: "Polyph views run once without React hooks or setState; use machine ctx, states, and invoke instead.",
           fix: {
-            description: `Replace ${name}() with machine ctx, transitions, or invoke.`,
-            replacement: "ctx",
+            kind: "hint",
+            description:
+              HOOK_ALTERNATIVES.get(name) ??
+              `Replace ${name}() with ctx and transitions.`,
+            replacement: "send(...)",
             target: node.getText(ctx.sourceFile),
           },
         });
@@ -158,6 +173,7 @@ export const reactHabitsRule: DiagnosticRule = {
               "Array .map() returning JSX is not allowed in Polyph views.",
             why: "Polyph views run once and require <Each items={...} key={...}> for keyed reactive lists.",
             fix: {
+              kind: "hint",
               description: "Replace .map(...) with <Each items={...} key={...}>.",
               replacement:
                 "<Each items={items} key={(item) => item.id}>{(item) => ...}</Each>",
@@ -182,6 +198,7 @@ export const reactHabitsRule: DiagnosticRule = {
         message: "Async JSX event handler is not allowed in Polyph views.",
         why: "Polyph views do not run async submit/click handlers; dispatch an event to the machine and run async work in invoke.",
         fix: {
+          kind: "hint",
           description:
             'Send an event with () => send("event") and handle the async call in machine invoke.',
           replacement: '() => send("submit")',
@@ -217,6 +234,7 @@ export const reactHabitsRule: DiagnosticRule = {
             'React prop "dangerouslySetInnerHTML" is not supported in Polyph.',
           why: 'Polyph compiles JSX with dom-expressions; use "innerHTML" instead of React\'s dangerouslySetInnerHTML.',
           fix: {
+            kind: "hint",
             description: "Replace dangerouslySetInnerHTML with innerHTML.",
             replacement: "innerHTML",
             target: attrName,
@@ -233,6 +251,7 @@ export const reactHabitsRule: DiagnosticRule = {
           message: `React JSX attribute "${attrName}" used; prefer "${reactAttrReplacement}" in Polyph.`,
           why: `Polyph uses native DOM attribute names ("${reactAttrReplacement}") instead of React aliases.`,
           fix: {
+            kind: "safe",
             description: `Replace "${attrName}" with "${reactAttrReplacement}".`,
             replacement: reactAttrReplacement,
             target: attrName,
@@ -257,6 +276,7 @@ export const reactHabitsRule: DiagnosticRule = {
               'Use "onInput" instead of "onChange" on text inputs in Polyph.',
             why: 'Polyph uses native DOM event semantics where "onChange" fires only on blur/commit, whereas "onInput" fires on every keystroke.',
             fix: {
+              kind: "safe",
               description: 'Replace "onChange" with "onInput".',
               replacement: "onInput",
               target: attrName,
@@ -275,6 +295,7 @@ export const reactHabitsRule: DiagnosticRule = {
             message: `CamelCase SVG attribute "${attrName}" used; use "${svgAttrReplacement}" in Polyph.`,
             why: "dom-expressions expects kebab-case SVG presentation attributes so they apply reliably to SVG DOM elements.",
             fix: {
+              kind: "safe",
               description: `Replace "${attrName}" with "${svgAttrReplacement}".`,
               replacement: svgAttrReplacement,
               target: attrName,

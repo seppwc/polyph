@@ -12,10 +12,11 @@
     "message": "invoke block is missing required \"onError\" transition.",
     "why": "Every async invoke must explicitly handle errors to prevent silent failures.",
     "fix": {
+      "kind": "hint",
       "description": "Add an onError transition object.",
       "replacement": "onError: { to: ..., assign: (_, env) => ({ error: env.error.message }) }",
       "target": "{\n        run: async () => 1,\n        onDone: { to: \"ready\" },\n      }"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph410"
   }
 ]

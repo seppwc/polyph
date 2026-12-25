@@ -12,10 +12,11 @@
     "message": "<Each> is missing required \"key\" prop.",
     "why": "List rendering requires an explicit key extractor for stable DOM reconciliation.",
     "fix": {
+      "kind": "hint",
       "description": "Add key={(item) => item.id} to <Each>.",
       "replacement": "<Each items={items} key={(item) => item.id}>",
       "target": "<Each items={[{ id: \"1\", name: \"Alpha\" }]}>"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph610"
   }
 ]
