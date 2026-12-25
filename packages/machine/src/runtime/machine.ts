@@ -1,6 +1,5 @@
 import { adaptStandardSchema } from "@polyph/schema";
 import type {
-  EventSendArgs,
   EventsSchemaMap,
   InvokeBareEndpoint,
   InvokeBoundEndpoint,
@@ -17,7 +16,8 @@ import type {
 import { TraceLog, type TraceEvent } from "../trace/trace-log";
 import { validateDefinition } from "../validation/validate-definition";
 import { mergeCtx, normalizeError } from "./context";
-import { TimerRegistry } from "./timer-registry";
+import { RunToCompletionQueue } from "./run-to-completion-queue";
+import { StateLifetime } from "./state-lifetime";
 
 const DEFAULT_NAV: MachineNav = {
   go: () => {},
@@ -51,7 +51,7 @@ function runFallbackEndpoint(
     }
     return Promise.resolve(target.endpoint.run(args));
   }
-  return Promise.resolve(target.run());
+  return Promise.resolve((target as InvokeBareEndpoint).run());
 }
 
 export class StateMachineRuntime<
@@ -78,7 +78,9 @@ export class StateMachineRuntime<
   private readonly nav: MachineNav;
   private readonly stores: Stores;
   private readonly runEndpoint?: InvokeEndpointRunner<Ctx, Props>;
-  private readonly timers = new TimerRegistry();
+  private readonly lifetime = new StateLifetime();
+  private readonly queue = new RunToCompletionQueue();
+  private readonly onTransition: MachineOptions["onTransition"];
   private readonly traceLog: TraceLog<Ctx, keyof States & string>;
   private readonly listeners = new Set<
     (snapshot: MachineSnapshot<Ctx, keyof States & string>) => void
@@ -99,6 +101,7 @@ export class StateMachineRuntime<
     this.nav = options.nav ?? DEFAULT_NAV;
     this.stores = (options.stores ?? {}) as Stores;
     this.runEndpoint = options.runEndpoint;
+    this.onTransition = options.onTransition;
     this.traceLog = new TraceLog<Ctx, keyof States & string>({
       maxLength: options.maxTraceLength,
       clock: options.clock,
@@ -110,8 +113,10 @@ export class StateMachineRuntime<
     this.currentCtx = Object.freeze({ ...initialRawCtx });
     this.currentState = def.initial;
 
-    this.traceLog.recordInit(this.currentState, this.currentCtx);
-    this.enterState(this.currentState, this.createEnv(undefined, undefined));
+    this.queue.run(() => {
+      this.traceLog.recordInit(this.currentState, this.currentCtx);
+      this.enterState(this.currentState, this.createEnv(undefined, undefined));
+    }, undefined);
   }
 
   get state(): keyof States & string {
@@ -122,8 +127,12 @@ export class StateMachineRuntime<
     return this.currentCtx;
   }
 
-  get events(): Readonly<Events> {
-    return this.eventsMap;
+  get events(): MachineInstance<Ctx, keyof States & string, Events>["events"] {
+    return this.eventsMap as MachineInstance<
+      Ctx,
+      keyof States & string,
+      Events
+    >["events"];
   }
 
   readonly snapshot = (): MachineSnapshot<Ctx, keyof States & string> => ({
@@ -131,31 +140,47 @@ export class StateMachineRuntime<
     ctx: this.currentCtx,
   });
 
-  private validateEventPayload(event: string, payload: unknown): unknown {
-    if (!isDevOrTest() || !(event in this.eventsMap)) {
+  /**
+   * Applies the event schema, including its defaults and transforms. Invalid
+   * payloads throw in development and tests, and pass through unparsed in
+   * production.
+   */
+  private parseEventPayload(event: string, payload: unknown): unknown {
+    if (!(event in this.eventsMap)) {
       return payload;
     }
     const schema = this.eventsMap[event];
     if (schema === null || schema === undefined) {
-      if (payload !== undefined) {
+      if (payload !== undefined && isDevOrTest()) {
         throw new Error(`Event "${event}" does not accept a payload`);
       }
-      return undefined;
+      return payload;
     }
-    return adaptStandardSchema(schema).parse(payload);
+    const adapted = adaptStandardSchema(schema);
+    if (isDevOrTest()) {
+      return adapted.parse(payload);
+    }
+    const result = adapted.safeParse(payload);
+    return result.success ? result.data : payload;
   }
 
-  readonly send = <K extends keyof Events & string>(
-    event: K,
-    ...args: EventSendArgs<Events, K>
-  ): boolean => {
-    const payload = args[0];
+  /**
+   * Sends an event and returns whether it caused a transition. An event sent
+   * while the machine is mid-transition (from `enter`, `exit`, `assign`,
+   * `onTrace`, or a subscriber) runs after that transition completes, and
+   * `send` returns `true` to mean it was queued.
+   */
+  readonly send = ((event: string, payload?: unknown): boolean => {
+    return this.queue.run(() => this.processEvent(event, payload), true);
+  }) as MachineInstance<Ctx, keyof States & string, Events>["send"];
+
+  private processEvent(event: string, payload: unknown): boolean {
     if (this.stopped) {
       this.traceLog.recordIgnored(this.currentState, event, payload, "stopped");
       return false;
     }
 
-    const validatedPayload = this.validateEventPayload(event, payload);
+    const validatedPayload = this.parseEventPayload(event, payload);
 
     const stateDef = this.def.states[this.currentState];
     const transition = stateDef?.on?.[event];
@@ -175,26 +200,22 @@ export class StateMachineRuntime<
       validatedPayload,
       this.createEnv(validatedPayload, undefined),
     );
-  };
+  }
 
-  readonly can = <K extends keyof Events & string>(
-    event: K,
-    ...args: EventSendArgs<Events, K>
-  ): boolean => {
-    const payload = args[0];
+  readonly can = ((event: string, payload?: unknown): boolean => {
     if (this.stopped) return false;
     const stateDef = this.def.states[this.currentState];
     const transition = stateDef?.on?.[event];
     if (!transition) return false;
-    const validatedPayload = this.validateEventPayload(event, payload);
+    const validatedPayload = this.parseEventPayload(event, payload);
     if (!transition.guard) return true;
     return Boolean(
       transition.guard(
         this.currentCtx,
-        this.createEnv(validatedPayload, undefined),
+        this.createEnv<any, undefined>(validatedPayload, undefined),
       ),
     );
-  };
+  }) as MachineInstance<Ctx, keyof States & string, Events>["can"];
 
   readonly trace = (): ReadonlyArray<
     TraceEvent<Ctx, keyof States & string>
@@ -212,7 +233,7 @@ export class StateMachineRuntime<
   readonly stop = (): void => {
     if (this.stopped) return;
     this.stopped = true;
-    this.timers.invalidate();
+    this.lifetime.invalidate();
     this.listeners.clear();
   };
 
@@ -243,11 +264,11 @@ export class StateMachineRuntime<
     const stateDef = this.def.states[stateName];
     if (!stateDef) return;
 
-    const enterEpoch = this.timers.epoch;
+    const enterEpoch = this.lifetime.epoch;
 
     if (stateDef.enter) {
       stateDef.enter(this.currentCtx, env);
-      if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
+      if (this.stopped || !this.lifetime.isCurrent(enterEpoch)) return;
     }
 
     if (stateDef.redirect !== undefined) {
@@ -267,28 +288,46 @@ export class StateMachineRuntime<
         target !== ""
       ) {
         this.nav.go(target);
-        if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
+        if (this.stopped || !this.lifetime.isCurrent(enterEpoch)) return;
       }
     }
 
-    if (stateDef.after) {
-      for (const [delayKey, transition] of Object.entries(stateDef.after)) {
-        const delay = Number(delayKey);
-        this.timers.schedule(delay, enterEpoch, () => {
-          if (this.stopped) return;
+    // An event sent by `enter` may leave this state again; settle it before
+    // starting work that belongs to the state.
+    this.queue.runAfterPending(() => {
+      if (this.stopped || !this.lifetime.isCurrent(enterEpoch)) return;
+      this.scheduleDelayedTransitions(stateDef, enterEpoch);
+      this.startInvoke(stateDef, enterEpoch, env.event);
+    });
+  }
+
+  private scheduleDelayedTransitions(
+    stateDef: States[keyof States & string],
+    enterEpoch: number,
+  ): void {
+    for (const [delayKey, transition] of Object.entries(stateDef.after ?? {})) {
+      const delay = Number(delayKey);
+      this.lifetime.schedule(delay, enterEpoch, () => {
+        this.runWhileCurrent(enterEpoch, () =>
           this.executeTransition(
             `after:${delay}`,
             transition,
             undefined,
             this.createEnv(undefined, undefined),
-          );
-        });
-      }
+          ),
+        );
+      });
     }
+  }
 
+  private startInvoke(
+    stateDef: States[keyof States & string],
+    enterEpoch: number,
+    event: any,
+  ): void {
     if (stateDef.invoke) {
       const invokeConfig = stateDef.invoke;
-      const invokeEnv = this.createEnv(env.event, undefined);
+      const invokeEnv = this.createEnv(event, undefined);
 
       let resultPromise: Promise<unknown>;
       let cancelInvoke: (() => void) | undefined;
@@ -301,7 +340,7 @@ export class StateMachineRuntime<
           const started = this.runEndpoint(invokeConfig.run, {
             props: this.props,
             ctx: this.currentCtx,
-            event: env.event,
+            event,
           });
           resultPromise = started.promise;
           cancelInvoke = started.cancel;
@@ -309,7 +348,7 @@ export class StateMachineRuntime<
           resultPromise = runFallbackEndpoint(invokeConfig.run, {
             props: this.props,
             ctx: this.currentCtx,
-            event: env.event,
+            event,
           });
         }
       } catch (err) {
@@ -317,31 +356,40 @@ export class StateMachineRuntime<
       }
 
       if (cancelInvoke) {
-        this.timers.onInvalidate(enterEpoch, cancelInvoke);
+        this.lifetime.onInvalidate(enterEpoch, cancelInvoke);
       }
 
       resultPromise.then(
         (data) => {
-          if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
-          this.executeTransition(
-            "invoke.done",
-            invokeConfig.onDone,
-            data,
-            this.createEnv(data, undefined),
+          this.runWhileCurrent(enterEpoch, () =>
+            this.executeTransition(
+              "invoke.done",
+              invokeConfig.onDone,
+              data,
+              this.createEnv(data, undefined),
+            ),
           );
         },
         (err) => {
-          if (this.stopped || !this.timers.isCurrent(enterEpoch)) return;
           const error = normalizeError(err);
-          this.executeTransition(
-            "invoke.error",
-            invokeConfig.onError,
-            error,
-            this.createEnv(undefined, error),
+          this.runWhileCurrent(enterEpoch, () =>
+            this.executeTransition(
+              "invoke.error",
+              invokeConfig.onError,
+              error,
+              this.createEnv(undefined, error),
+            ),
           );
         },
       );
     }
+  }
+
+  private runWhileCurrent(epoch: number, task: () => void): void {
+    this.queue.run(() => {
+      if (this.stopped || !this.lifetime.isCurrent(epoch)) return;
+      task();
+    }, undefined);
   }
 
   private executeTransition(
@@ -368,16 +416,17 @@ export class StateMachineRuntime<
       isExternal ? transition.to : prevState
     ) as keyof States & string;
 
+    // Run user callbacks before changing anything, so that a throw leaves the
+    // current state and its timers intact.
+    const nextCtx = transition.assign
+      ? mergeCtx(this.currentCtx, transition.assign(this.currentCtx, env))
+      : this.currentCtx;
     if (isExternal) {
-      this.timers.invalidate();
       this.def.states[prevState]?.exit?.(this.currentCtx, env);
+      this.lifetime.invalidate();
     }
 
-    if (transition.assign) {
-      const partial = transition.assign(this.currentCtx, env);
-      this.currentCtx = mergeCtx(this.currentCtx, partial);
-    }
-
+    this.currentCtx = nextCtx;
     this.currentState = targetState;
     this.traceLog.recordTransition(
       prevState,
@@ -392,6 +441,7 @@ export class StateMachineRuntime<
     }
 
     this.notify();
+    this.onTransition?.({ event: eventName, payload });
     return true;
   }
 }
@@ -404,7 +454,7 @@ export function machine<
     StateConfig<NoInfer<Ctx>, string, Props, Stores, NoInfer<Events>>
   > = Record<
     string,
-    StateConfig<NoInfer<Ctx>, string, Props, Stores, NoInfer<Events>>
+    StateConfig<NoInfer<Ctx>, string, any, any, NoInfer<Events>>
   >,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,

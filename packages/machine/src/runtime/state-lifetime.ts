@@ -1,4 +1,12 @@
-export class TimerRegistry {
+/** Longest delay `setTimeout` supports; anything larger fires immediately. */
+const MAX_TIMEOUT_MS = 2 ** 31 - 1;
+
+/**
+ * Owns the timers and cleanups that live as long as one machine state. Each
+ * external transition starts a new epoch, which ends everything scheduled
+ * during the previous one.
+ */
+export class StateLifetime {
   private readonly activeTimers = new Set<ReturnType<typeof setTimeout>>();
   private readonly cleanups = new Set<() => void>();
   private currentEpoch = 0;
@@ -29,8 +37,12 @@ export class TimerRegistry {
     const timer = setTimeout(() => {
       this.activeTimers.delete(timer);
       if (!this.isCurrent(expectedEpoch)) return;
+      if (delay > MAX_TIMEOUT_MS) {
+        this.schedule(delay - MAX_TIMEOUT_MS, expectedEpoch, callback);
+        return;
+      }
       callback();
-    }, delay);
+    }, Math.min(delay, MAX_TIMEOUT_MS));
     this.activeTimers.add(timer);
   }
 
