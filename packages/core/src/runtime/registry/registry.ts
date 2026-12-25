@@ -2,6 +2,8 @@ import { createContext } from "solid-js";
 import type { MachineNav, TraceEvent } from "@polyph/machine";
 import type { QueryCachePort } from "@polyph/query";
 import type { RouterInstance } from "@polyph/router";
+import type { FormSnapshot } from "../component/form";
+import type { TaskSnapshot } from "../component/tasks";
 import type { AnyStoreInstance } from "../store/store";
 
 export interface EmittedRecord {
@@ -28,6 +30,8 @@ export interface ComponentRuntimeRecord {
     readonly component: string;
     readonly state: string | null;
     readonly ctx: Record<string, unknown>;
+    readonly tasks?: Readonly<Record<string, TaskSnapshot>>;
+    readonly form?: FormSnapshot;
     readonly emitted: ReadonlyArray<EmittedRecord>;
   };
   readonly bindings?: () => ComponentBindingsInfo;
