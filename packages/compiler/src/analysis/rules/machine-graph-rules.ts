@@ -108,10 +108,37 @@ export const unhandledEventRule: DiagnosticRule = {
   },
 };
 
+export const taskEventConflictRule: DiagnosticRule = {
+  id: "POLYPH415",
+  visit(node, ctx) {
+    const definition = getMachineDefinition(node);
+    const tasks = definition && readKeys(getPropertyValue(definition, "tasks"));
+    if (!tasks || tasks.length === 0) return;
+    for (const state of readMachineGraph(definition)?.states ?? []) {
+      for (const eventName of state.handledEvents) {
+        if (!tasks.includes(eventName)) continue;
+        ctx.report(state.nameNode, {
+          code: "POLYPH415",
+          severity: "error",
+          message: `Event "${eventName}" starts a task, so "on.${eventName}" in state "${state.name}" never runs.`,
+          why: "An event goes either to its task or to the current state, never to both.",
+          fix: {
+            kind: "hint",
+            description: `Remove "${eventName}" from "on", or run its request with "invoke" instead of "tasks".`,
+            replacement: `tasks: { ${eventName}: { run: endpoint.from(({ event }) => ({ id: event })) } }`,
+            target: state.name,
+          },
+        });
+      }
+    }
+  },
+};
+
 export const machineGraphRules: ReadonlyArray<DiagnosticRule> = [
   missingStateRule,
   unreachableStateRule,
   unhandledEventRule,
+  taskEventConflictRule,
 ];
 
 function hasUnknownStateNames({ definition, states }: MachineGraph): boolean {

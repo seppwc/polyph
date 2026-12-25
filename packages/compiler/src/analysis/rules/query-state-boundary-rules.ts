@@ -55,8 +55,8 @@ function checkObjectLiteralForQueryValues(
         fix: {
           kind: "hint",
           description:
-            "Read the query directly in view with query(endpoint, args).match(...).",
-          replacement: "const data = query(endpoint, args);",
+            'Declare the query in "queries" and read it in view with queries.items.match(...).',
+          replacement: "queries: { items: endpoint }",
           target: prop.getText(ctx.sourceFile),
         },
       });

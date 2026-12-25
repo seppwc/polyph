@@ -1,0 +1,22 @@
+[
+  {
+    "code": "POLYPH520",
+    "severity": "warning",
+    "file": "POLYPH520.invalid.polyph.tsx",
+    "span": {
+      "start": 281,
+      "end": 313,
+      "line": 11,
+      "column": 28
+    },
+    "message": "query(endpoint, args) in view is deprecated; declare the query in queries.",
+    "why": "Queries declared next to props and states can be read by polyph check, polyph test and polyph digest, and view stays free of requests.",
+    "fix": {
+      "kind": "hint",
+      "description": "Move the call to \"queries\" and read \"queries.<name>\" in view.",
+      "replacement": "queries: { result: getItem.from(({ props, ctx }) => ({ id: props.id })) }",
+      "target": "query(getItem, { id: props.id })"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph520"
+  }
+]

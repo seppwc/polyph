@@ -13,8 +13,8 @@
     "why": "Server state lives in the query cache as the single source of truth, never duplicated in machine ctx.",
     "fix": {
       "kind": "hint",
-      "description": "Read the query directly in view with query(endpoint, args).match(...).",
-      "replacement": "const data = query(endpoint, args);",
+      "description": "Declare the query in \"queries\" and read it in view with queries.items.match(...).",
+      "replacement": "queries: { items: endpoint }",
       "target": "todos: query(listTodos, {})"
     },
     "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph408"
@@ -33,8 +33,8 @@
     "why": "Server state lives in the query cache as the single source of truth, never duplicated in machine ctx.",
     "fix": {
       "kind": "hint",
-      "description": "Read the query directly in view with query(endpoint, args).match(...).",
-      "replacement": "const data = query(endpoint, args);",
+      "description": "Declare the query in \"queries\" and read it in view with queries.items.match(...).",
+      "replacement": "queries: { items: endpoint }",
       "target": "todos: q"
     },
     "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph408"

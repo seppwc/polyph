@@ -68,13 +68,13 @@ export const TodoList = component("TodoList", {
       },
     },
   },
-  view: ({ ctx, send }) => {
-    const todos = query(listTodos, {});
+  queries: { todos: listTodos.from(() => ({})) },
+  view: ({ ctx, queries, send }) => {
     return (
       <div>
         <span>{ctx.count}</span>
         <button onClick={() => send("inc")}>Inc</button>
-        {todos.match({
+        {queries.todos.match({
           loading: () => <p>Loading...</p>,
           error: (err, retry) => <button onClick={retry}>{err.message}</button>,
           ready: (items) => (
