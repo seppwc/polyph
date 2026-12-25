@@ -1,4 +1,4 @@
-import { store } from "polyph";
+import { store, t } from "polyph";
 
 export interface SessionCtx {
   userId: string | null;
@@ -8,6 +8,14 @@ export interface SessionCtx {
 
 export function createSessionStore() {
   return store("Session", {
+    events: {
+      login: t.object({
+        userId: t.string(),
+        email: t.string(),
+        token: t.string(),
+      }),
+      logout: null,
+    },
     initial: "guest",
     ctx: {
       userId: null as string | null,

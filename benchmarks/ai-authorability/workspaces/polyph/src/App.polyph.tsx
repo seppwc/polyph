@@ -1,5 +1,6 @@
 import { component, Each, t } from "polyph";
 import styles from "./App.module.css";
+import { TodoSchema } from "./shared/api";
 import { TodoList } from "./tasks/task-01-list/TodoList.polyph";
 import { TodoDetail } from "./tasks/task-02-detail/TodoDetail.polyph";
 import { EditTodoForm } from "./tasks/task-03-prefilled-edit/EditTodoForm.polyph";
@@ -19,6 +20,7 @@ const TASKS = [
 ];
 
 export const App = component("BenchmarkApp", {
+  events: { selectTask: t.string(), saved: TodoSchema },
   initial: "ready",
   ctx: {
     activeTask: "task-01",

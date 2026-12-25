@@ -1,4 +1,4 @@
-import { component, Each, type ExampleEndpoint, type ExampleMockValue } from "polyph";
+import { component, Each, t, type ExampleEndpoint, type ExampleMockValue } from "polyph";
 import { deleteTodo, listTodos } from "../../shared/api";
 import styles from "./TodoDeleteList.module.css";
 
@@ -6,6 +6,7 @@ export const TodoDeleteList = component("TodoDeleteList", {
   queries: {
     todos: listTodos.from(() => ({})),
   },
+  events: { delete: t.string(), retry: null },
   initial: "loading",
   ctx: {
     pendingDeleteId: null as string | null,

@@ -1,10 +1,11 @@
-import { component, createRouter, route, Router, routes, t } from "polyph";
+import { component, createRouter, route, Router, routes, t, type RedirectTarget } from "polyph";
 import { loginUser } from "../../shared/api";
 import { createSessionStore, SessionStore } from "../../shared/session";
 import styles from "./GuardedApp.module.css";
 
 const LoginView = component("LoginView", {
   stores: { session: SessionStore },
+  events: { setEmail: t.string(), setPassword: t.string(), submit: null },
   initial: "editing",
   ctx: {
     email: "",
@@ -57,7 +58,7 @@ const LoginView = component("LoginView", {
           env.stores.session.send("login", result);
         }
       },
-      redirect: () => appRoutes.dashboard(),
+      redirect: (): RedirectTarget => appRoutes.dashboard(),
     },
   },
   view: (v) => (
@@ -109,6 +110,7 @@ const LoginView = component("LoginView", {
 
 const DashboardView = component("DashboardView", {
   stores: { session: SessionStore },
+  events: { logout: null },
   initial: "ready",
   states: {
     ready: {
@@ -120,7 +122,7 @@ const DashboardView = component("DashboardView", {
       enter: (_, env) => {
         env.stores.session.send("logout");
       },
-      redirect: () => appRoutes.login(),
+      redirect: (): RedirectTarget => appRoutes.login(),
     },
   },
   view: ({ stores, send }) => (
