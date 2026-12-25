@@ -11,9 +11,12 @@ export {
   extractStaticMetadata,
   type StaticApiMetadata,
   type StaticComponentMetadata,
+  type StaticEventMetadata,
   type StaticFileMetadata,
   type StaticRouteMetadata,
+  type StaticSchemaMetadata,
   type StaticStoreMetadata,
+  type StaticTransitionMetadata,
 } from "./analysis/introspect-ast";
 export {
   clearCompilerCache,

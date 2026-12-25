@@ -1,5 +1,10 @@
 import { joinRoutePaths } from "@polyph/router";
 import * as ts from "typescript";
+import {
+  readEndpointName,
+  readMachineGraph,
+  type TransitionNode,
+} from "./ast/machine-definition";
 import { getPropertyNameText, getPropertyValue } from "./ast/ts-ast";
 
 export interface StaticRouteMetadata {
@@ -20,12 +25,34 @@ export interface StaticApiMetadata {
   readonly file: string;
 }
 
+export interface StaticEventMetadata {
+  readonly name: string;
+  /** Source of the payload schema. */
+  readonly payload?: string;
+}
+
+export interface StaticTransitionMetadata extends TransitionNode {
+  readonly from: string;
+}
+
 export interface StaticComponentMetadata {
   readonly name: string;
   readonly initial?: string;
   readonly states: ReadonlyArray<string>;
   readonly stores: ReadonlyArray<string>;
   readonly props: ReadonlyArray<string>;
+  readonly events: ReadonlyArray<StaticEventMetadata>;
+  readonly transitions: ReadonlyArray<StaticTransitionMetadata>;
+  /** Endpoint each state runs through `invoke`. */
+  readonly invokes: Readonly<Record<string, string>>;
+  /** Endpoint of each entry in `queries`. */
+  readonly queries: Readonly<Record<string, string>>;
+  /** Endpoint each entry in `tasks` runs. */
+  readonly tasks: Readonly<Record<string, string>>;
+  /** Source of each schema in `props`. */
+  readonly propSchemas: Readonly<Record<string, string>>;
+  /** Event that `form` submits. */
+  readonly form?: string;
   readonly file: string;
 }
 
@@ -36,7 +63,14 @@ export interface StaticStoreMetadata {
   readonly file: string;
 }
 
+export interface StaticSchemaMetadata {
+  readonly name: string;
+  readonly source: string;
+}
+
 export interface StaticFileMetadata {
+  /** Exported consts built with `t`, such as `export const Todo = t.object(...)`. */
+  readonly schemas: ReadonlyArray<StaticSchemaMetadata>;
   readonly routes: ReadonlyArray<StaticRouteMetadata>;
   readonly api: ReadonlyArray<StaticApiMetadata>;
   readonly components: ReadonlyArray<StaticComponentMetadata>;
@@ -55,6 +89,130 @@ function collectObjectKeys(obj: ts.Expression | undefined): string[] {
     }
   }
   return keys;
+}
+
+function readBehavior(
+  definition: ts.Expression | undefined,
+  sf: ts.SourceFile,
+): Pick<
+  StaticComponentMetadata,
+  | "events"
+  | "transitions"
+  | "invokes"
+  | "queries"
+  | "tasks"
+  | "propSchemas"
+  | "form"
+> {
+  if (!definition || !ts.isObjectLiteralExpression(definition)) {
+    return {
+      events: [],
+      transitions: [],
+      invokes: {},
+      queries: {},
+      tasks: {},
+      propSchemas: {},
+    };
+  }
+  const states = readMachineGraph(definition)?.states ?? [];
+  const form = getPropertyValue(definition, "form");
+  const submit =
+    form && ts.isObjectLiteralExpression(form)
+      ? getPropertyValue(form, "submit")
+      : undefined;
+  return {
+    events: readEntries(definition, "events").map(([name, schema]) => ({
+      name,
+      ...(schema && schema.kind !== ts.SyntaxKind.NullKeyword
+        ? { payload: schema.getText(sf) }
+        : {}),
+    })),
+    transitions: states.flatMap(({ name, transitions }) =>
+      transitions.map((transition) => ({ from: name, ...transition })),
+    ),
+    invokes: Object.fromEntries(
+      states.flatMap(({ name, invokes }) => (invokes ? [[name, invokes]] : [])),
+    ),
+    queries: readEndpoints(readEntries(definition, "queries")),
+    tasks: readEndpoints(
+      readEntries(definition, "tasks").map(([name, task]) => [
+        name,
+        task && ts.isObjectLiteralExpression(task)
+          ? getPropertyValue(task, "run")
+          : undefined,
+      ]),
+    ),
+    propSchemas: Object.fromEntries(
+      readEntries(definition, "props").map(([name, schema]) => [
+        name,
+        schema?.getText(sf) ?? name,
+      ]),
+    ),
+    ...(submit && ts.isStringLiteralLike(submit) ? { form: submit.text } : {}),
+  };
+}
+
+function readExportedSchemas(
+  statement: ts.Statement,
+  sf: ts.SourceFile,
+): StaticSchemaMetadata[] {
+  if (
+    !ts.isVariableStatement(statement) ||
+    !statement.modifiers?.some(
+      ({ kind }) => kind === ts.SyntaxKind.ExportKeyword,
+    )
+  ) {
+    return [];
+  }
+  return statement.declarationList.declarations.flatMap(
+    ({ name, initializer }) =>
+      ts.isIdentifier(name) && initializer && isSchemaExpression(initializer)
+        ? [{ name: name.text, source: initializer.getText(sf) }]
+        : [],
+  );
+}
+
+function isSchemaExpression(expression: ts.Expression): boolean {
+  return (
+    ts.isCallExpression(expression) &&
+    ts.isPropertyAccessExpression(expression.expression) &&
+    ts.isIdentifier(expression.expression.expression) &&
+    expression.expression.expression.text === "t"
+  );
+}
+
+type ObjectEntry = readonly [string, ts.Expression | undefined];
+
+function readEntries(
+  definition: ts.ObjectLiteralExpression,
+  field: string,
+): ObjectEntry[] {
+  const value = getPropertyValue(definition, field);
+  if (!value || !ts.isObjectLiteralExpression(value)) return [];
+  return value.properties.flatMap((property): ObjectEntry[] => {
+    const name = property.name && getPropertyNameText(property.name);
+    if (!name) return [];
+    if (ts.isShorthandPropertyAssignment(property)) {
+      return [[name, property.name]];
+    }
+    return [
+      [
+        name,
+        ts.isPropertyAssignment(property) ? property.initializer : undefined,
+      ],
+    ];
+  });
+}
+
+function readEndpoints(
+  entries: ReadonlyArray<ObjectEntry>,
+): Record<string, string> {
+  return Object.fromEntries(
+    entries.flatMap(([name, expression]) => {
+      const endpoint = expression && readEndpointName(expression);
+      return endpoint ? [[name, endpoint]] : [];
+    }),
+  );
 }
 
 function extractRouteEntries(
@@ -147,6 +305,9 @@ export function extractStaticMetadata(
   const api: StaticApiMetadata[] = [];
   const components: StaticComponentMetadata[] = [];
   const stores: StaticStoreMetadata[] = [];
+  const schemas = sf.statements.flatMap((statement) =>
+    readExportedSchemas(statement, sf),
+  );
 
   const visit = (node: ts.Node): void => {
     if (ts.isCallExpression(node)) {
@@ -232,6 +393,7 @@ export function extractStaticMetadata(
           states,
           stores,
           props,
+          ...readBehavior(configArg, sf),
           file: fileName,
         });
       }
@@ -267,5 +429,5 @@ export function extractStaticMetadata(
   };
 
   visit(sf);
-  return { routes, api, components, stores };
+  return { schemas, routes, api, components, stores };
 }

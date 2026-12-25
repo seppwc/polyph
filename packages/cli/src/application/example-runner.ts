@@ -1,5 +1,7 @@
 import type * as CoreModule from "polyph";
 import type {
+  AppSnapshot,
+  AppTraceEvent,
   ComponentExample,
   MountedApp,
   PolyphComponent,
@@ -8,13 +10,17 @@ import type {
   DomStepperPort,
   MockRuntimeFactoryPort,
 } from "../domain/ports";
-import type { QueryCoverageTracker } from "../domain/coverage";
 import type { ExpectationEvaluator } from "../domain/expectations";
 import type { ContractFuzzer } from "../domain/fuzzer";
 import { MockValidationError, type MockPolicy } from "../domain/mock-policy";
 import type { TestCaseResult } from "../domain/types";
 
 export type TestableComponent = PolyphComponent<Record<string, never>>;
+
+/** Watches what the app goes through while an example runs. */
+export interface ExampleObserver {
+  record(snapshot: AppSnapshot, log: ReadonlyArray<AppTraceEvent>): void;
+}
 
 const SETTLE_TURNS = 3;
 
@@ -44,7 +50,7 @@ export class ExampleRunner {
     example: ComponentExample<Record<string, never>>,
     index: number,
     coreMod: typeof CoreModule,
-    coverage: QueryCoverageTracker,
+    observer: ExampleObserver,
   ): Promise<TestCaseResult> {
     const exampleName = example.name ?? `example[${index}]`;
     const start = Date.now();
@@ -101,11 +107,11 @@ export class ExampleRunner {
         },
       );
 
-      coverage.record(app.snapshot());
+      observer.record(app.snapshot(), app.log());
       await settle(app);
 
       let snap = app.snapshot();
-      coverage.record(snap);
+      observer.record(snap, app.log());
 
       let contractFail = this.fuzzer.findViolation(comp, snap);
       if (!contractFail && example.steps) {
@@ -113,7 +119,7 @@ export class ExampleRunner {
           await this.stepper.execute(app, step, coreMod);
           await settle(app);
           snap = app.snapshot();
-          coverage.record(snap);
+          observer.record(snap, app.log());
           contractFail = this.fuzzer.findViolation(comp, snap);
           if (contractFail) break;
         }

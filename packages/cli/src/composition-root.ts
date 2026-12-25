@@ -1,8 +1,11 @@
+import packageJson from "../package.json";
+import { DevServerInspector } from "./adapters/dev-server-inspector";
 import { DomStepper } from "./adapters/dom-stepper";
 import { HappyDomEnvironment } from "./adapters/happy-dom-env";
 import { MockedRuntimeFactory } from "./adapters/mocked-runtime";
 import { DEFAULT_FS_PORT } from "./adapters/node-fs";
 import { PackageInspector } from "./adapters/package-inspector";
+import { StdioTransport } from "./adapters/stdio-transport";
 import { ViteModuleLoader } from "./adapters/vite-module-loader";
 import { ComponentScaffolder } from "./application/component-scaffolder";
 import { PolyphDigestGenerator } from "./application/digest-generator";
@@ -14,6 +17,8 @@ import {
 import {
   CheckCommand,
   DigestCommand,
+  ExplainCommand,
+  McpCommand,
   NewCommand,
   PolyphCli,
   TestCommand,
@@ -47,7 +52,13 @@ const cli = new PolyphCli(
     new CheckCommand(),
     new TestCommand(testRunner),
     new DigestCommand(digestGenerator),
+    new ExplainCommand(),
     new NewCommand(new ComponentScaffolder(DEFAULT_FS_PORT)),
+    new McpCommand(packageJson.version, new StdioTransport(), {
+      testRunner,
+      digestGenerator,
+      appInspector: new DevServerInspector(),
+    }),
   ],
   {
     stdout: (message) => console.log(message),

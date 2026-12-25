@@ -12,6 +12,7 @@ export class TestCommand implements CliCommand {
 
   async execute(args: string[], runtime: CommandRuntime): Promise<number> {
     let jsonOutput = false;
+    let suggest = false;
     let seed: number | undefined;
     let fuzzRuns: number | undefined;
     const targets: string[] = [];
@@ -21,6 +22,8 @@ export class TestCommand implements CliCommand {
       if (arg === undefined) continue;
       if (arg === "--json") {
         jsonOutput = true;
+      } else if (arg === "--suggest") {
+        suggest = true;
       } else if (arg === "--seed") {
         const val = Number(args[i + 1]);
         if (!Number.isInteger(val)) {
@@ -53,6 +56,7 @@ export class TestCommand implements CliCommand {
       fs: runtime.fs,
       seed,
       fuzzRuns,
+      suggest,
     });
 
     if (jsonOutput) {

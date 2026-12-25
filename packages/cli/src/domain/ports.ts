@@ -52,3 +52,14 @@ export interface DomStepperPort {
 export interface MockRuntimeFactoryPort {
   create(mocks: ResolvedMocks, coreMod: typeof CoreModule): MockedRuntimeHandle;
 }
+
+/** Reads a running app, as JSON. */
+export interface AppInspectorPort {
+  inspect(serverUrl: string): Promise<string>;
+}
+
+/** Carries messages between the MCP server and its client. */
+export interface MessageTransport {
+  receive(): AsyncIterable<string>;
+  send(message: string): void;
+}
