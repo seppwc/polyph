@@ -114,12 +114,14 @@ function getVisibleText(node: Node): string {
   if (node.nodeType === Node.ELEMENT_NODE) {
     const el = node as Element;
     if (isElementHidden(el)) return "";
-    const parts: string[] = [];
-    for (let i = 0; i < el.childNodes.length; i += 1) {
-      const part = getVisibleText(el.childNodes[i]!);
-      if (part) parts.push(part);
+    let text = "";
+    for (const child of Array.from(el.childNodes)) {
+      text +=
+        child.nodeType === Node.ELEMENT_NODE
+          ? ` ${getVisibleText(child)} `
+          : getVisibleText(child);
     }
-    return parts.join(" ");
+    return text;
   }
   return "";
 }
