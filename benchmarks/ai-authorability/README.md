@@ -28,3 +28,9 @@ pnpm --filter @polyph/bench-react exec vitest run --dir ../../eval react.eval.te
 # Compute and save results/benchmark-v1.json + print summary
 pnpm --filter @polyph/benchmark-ai-authorability report
 ```
+
+## Keeping the Polyph arm runnable
+
+The files in `workspaces/polyph/src/tasks/` are what the authoring agent wrote for v1. Later API changes only got the edits needed to compile, such as `events` declarations, so that the recorded line counts and results still describe that run. They do not show how to write these components today; see the example apps for that.
+
+`benchmark-v1.json` holds one run per task with one model. Treat it as an anecdote: comparing API versions needs new runs, several per task and with more than one model.

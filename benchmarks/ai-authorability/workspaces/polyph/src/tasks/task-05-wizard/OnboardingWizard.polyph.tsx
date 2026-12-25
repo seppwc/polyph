@@ -1,8 +1,9 @@
-import { component } from "polyph";
+import { component, t } from "polyph";
 import { submitProfile } from "../../shared/api";
 import styles from "./OnboardingWizard.module.css";
 
 export const OnboardingWizard = component("OnboardingWizard", {
+  events: { setName: t.string(), next: null, setRole: t.string(), back: null, finish: null },
   initial: "step1",
   ctx: {
     name: "",

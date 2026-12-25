@@ -7,6 +7,7 @@ export const EditTodoForm = component("EditTodoForm", {
     todo: TodoSchema,
     onSaved: t.event(TodoSchema),
   },
+  events: { setTitle: t.string(), toggleDone: null, reset: null, submit: null },
   initial: "editing",
   ctx: (props): { title: string; done: boolean; error: string | null } => ({
     title: props.todo.title,
@@ -72,7 +73,7 @@ export const EditTodoForm = component("EditTodoForm", {
     },
     saved: {
       enter: (_, env) => {
-        const updated = env.event as {
+        const updated = env.event as unknown as {
           id: string;
           title: string;
           done: boolean;
