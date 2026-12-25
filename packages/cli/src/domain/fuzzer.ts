@@ -1,9 +1,5 @@
-import type {
-  AppSnapshot,
-  AppTraceEvent,
-  EventPayloadSchema,
-  SchemaAst,
-} from "polyph";
+import type { AppSnapshot, AppTraceEvent } from "polyph";
+import { generatePayloadFromSchema } from "./payload-generator";
 import type {
   FuzzableComponent,
   FuzzOptions,
@@ -15,70 +11,6 @@ import type {
 const DEFAULT_SEED = 1337;
 const DEFAULT_FUZZ_RUNS = 25;
 const DEFAULT_MAX_STEPS = 15;
-const SAMPLE_STRINGS = ["", "a", "test", "hello"] as const;
-const SAMPLE_NUMBERS = [0, 1, -1, 42] as const;
-const SAMPLE_INTS = [0, 1, -1, 7] as const;
-
-function generateFromAst(ast: SchemaAst, rand: () => number): unknown {
-  switch (ast.kind) {
-    case "string": {
-      const idx = Math.floor(rand() * (SAMPLE_STRINGS.length + 1));
-      return idx < SAMPLE_STRINGS.length
-        ? SAMPLE_STRINGS[idx]
-        : `fuzz-${Math.floor(rand() * 100)}`;
-    }
-    case "number": {
-      const idx = Math.floor(rand() * (SAMPLE_NUMBERS.length + 1));
-      return idx < SAMPLE_NUMBERS.length
-        ? SAMPLE_NUMBERS[idx]
-        : Math.round(rand() * 1000) / 10;
-    }
-    case "int": {
-      const idx = Math.floor(rand() * (SAMPLE_INTS.length + 1));
-      return idx < SAMPLE_INTS.length
-        ? SAMPLE_INTS[idx]
-        : Math.floor(rand() * 100);
-    }
-    case "boolean":
-      return rand() < 0.5;
-    case "date":
-      return new Date(1_700_000_000_000 + Math.floor(rand() * 100_000_000));
-    case "array": {
-      const len = Math.floor(rand() * 3);
-      return Array.from({ length: len }, () =>
-        generateFromAst(ast.element, rand),
-      );
-    }
-    case "object": {
-      const result: Record<string, unknown> = {};
-      for (const [key, fieldAst] of Object.entries(ast.shape)) {
-        result[key] = generateFromAst(fieldAst, rand);
-      }
-      return result;
-    }
-    case "union": {
-      if (ast.options.length === 0) return undefined;
-      const picked = ast.options[Math.floor(rand() * ast.options.length)];
-      return picked ? generateFromAst(picked, rand) : undefined;
-    }
-    case "optional":
-      return rand() < 0.25 ? undefined : generateFromAst(ast.inner, rand);
-    case "default":
-      return rand() < 0.25 ? undefined : generateFromAst(ast.inner, rand);
-    case "event":
-      return ast.payload ? generateFromAst(ast.payload, rand) : undefined;
-  }
-}
-
-export function generatePayloadFromSchema(
-  schema: EventPayloadSchema | undefined,
-  rand: () => number,
-): unknown {
-  if (!schema) return undefined;
-  const ast = (schema as { readonly ast?: SchemaAst }).ast;
-  if (!ast) return undefined;
-  return generateFromAst(ast, rand);
-}
 
 export function createPrng(seed: number): () => number {
   let state = seed >>> 0;
@@ -186,10 +118,8 @@ export class ContractFuzzer {
         if (ev !== undefined) {
           const schema = comp.events?.[ev];
           if (schema !== undefined && schema !== null) {
-            seq.push({
-              event: ev,
-              payload: generatePayloadFromSchema(schema, rand),
-            });
+            const generated = generatePayloadFromSchema(schema, rand);
+            if (generated.ok) seq.push({ event: ev, payload: generated.payload });
           } else {
             seq.push({ event: ev });
           }
