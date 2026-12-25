@@ -12,6 +12,9 @@ import type {
   WriteEndpoint,
 } from "@polyph/query";
 import type { StoreInstance, StoresMap } from "../store/store";
+import type { Connect, RefFactory } from "./connection";
+import type { FormConfig, FormValues, FormView } from "./form";
+import type { TasksMap, TaskStatus } from "./tasks";
 import type {
   EventPayload,
   EventPropKeys,
@@ -48,6 +51,8 @@ export interface ViewContext<
   Events extends EventsSchemaMap = Record<string, never>,
   U extends StoresMap = Record<string, never>,
   Q extends QueriesMap<any, any> = Record<string, never>,
+  TaskName extends string = never,
+  FormEvent extends string = never,
 > {
   readonly props: InferOutputProps<P>;
   readonly state: StateName;
@@ -68,6 +73,16 @@ export interface ViewContext<
       ? [payload?: undefined]
       : [payload: EventPayload<P, K>]
   ) => void;
+  /** Status of each of the component's `tasks`. */
+  readonly tasks: { readonly [K in TaskName]: TaskStatus };
+  /** Props and state of the component's `form`. */
+  readonly form: [FormEvent] extends [never]
+    ? undefined
+    : FormEvent extends keyof Events
+      ? FormView<FormValues<InferEventInput<Events[FormEvent]>>>
+      : never;
+  /** Names an element for `connect`: `<canvas ref={ref("chart")} />`. */
+  readonly ref: RefFactory;
 }
 
 export type ExampleEndpoint =
@@ -78,7 +93,15 @@ export type ExampleMockValue<TArgs = any, TData = any> =
   | TData
   | ((args: TArgs) => TData | Promise<TData>);
 
-export type ExampleMocks = ReadonlyMap<ExampleEndpoint, ExampleMockValue>;
+/** A mocked endpoint, made by `mock(endpoint, value)`. */
+export interface ExampleMock {
+  readonly endpoint: ExampleEndpoint;
+  readonly value: ExampleMockValue;
+}
+
+export type ExampleMocks =
+  | ReadonlyArray<ExampleMock>
+  | ReadonlyMap<ExampleEndpoint, ExampleMockValue>;
 
 export interface A11yExpectation {
   readonly role?: string;
@@ -151,6 +174,8 @@ export interface StatefulComponentDef<
     never
   >,
   Events extends EventsSchemaMap = Record<string, never>,
+  TaskName extends string = never,
+  FormEvent extends keyof Events & string = never,
 > {
   readonly props?: P;
   readonly stores?: U;
@@ -168,6 +193,20 @@ export interface StatefulComponentDef<
       NoInfer<Events>
     >
   >;
+  /** Requests that run beside the current state, each started by its event. */
+  readonly tasks?: TasksMap<
+    NoInfer<Events>,
+    TaskName,
+    InferOutputProps<P>,
+    NoInfer<Ctx>
+  >;
+  /** Collects and validates what the user types, then sends an event. */
+  readonly form?: FormConfig<
+    NoInfer<Events>,
+    FormEvent,
+    InferOutputProps<P>,
+    NoInfer<StateName>
+  >;
   readonly view: (
     vc: ViewContext<
       P,
@@ -175,9 +214,27 @@ export interface StatefulComponentDef<
       StateName,
       Events,
       U,
-      Q
+      Q,
+      TaskName,
+      FormEvent
     >,
   ) => JSX.Element;
+  /**
+   * Runs once `view` is on the page, to link it to things outside Polyph:
+   * DOM libraries, timers, sockets, focus. Must return a function that undoes it.
+   */
+  readonly connect?: Connect<
+    ViewContext<
+      P,
+      NoInfer<Ctx>,
+      NoInfer<StateName>,
+      NoInfer<Events>,
+      U,
+      Q,
+      NoInfer<TaskName>,
+      NoInfer<FormEvent>
+    >
+  >;
   readonly examples?: ReadonlyArray<ComponentExample<P, NoInfer<Events>>>;
   readonly contract?: ComponentContract;
 }
@@ -197,9 +254,18 @@ export interface StatelessComponentDef<
   readonly initial?: undefined;
   readonly ctx?: undefined;
   readonly states?: undefined;
+  readonly tasks?: undefined;
+  readonly form?: undefined;
   readonly view: (
     vc: ViewContext<P, Record<string, never>, never, Record<string, never>, U, Q>,
   ) => JSX.Element;
+  /**
+   * Runs once `view` is on the page, to link it to things outside Polyph.
+   * Must return a function that undoes it.
+   */
+  readonly connect?: Connect<
+    ViewContext<P, Record<string, never>, never, Record<string, never>, U, Q>
+  >;
   readonly examples?: ReadonlyArray<ComponentExample<P, Record<string, never>>>;
   readonly contract?: ComponentContract;
 }
@@ -214,5 +280,6 @@ export type PolyphComponent<
   readonly examples?: ReadonlyArray<ComponentExample<P, Events>>;
   readonly contract?: ComponentContract;
   readonly events?: Readonly<Events>;
+  readonly stateNames?: ReadonlyArray<string>;
   readonly stateEvents?: ReadonlyArray<string>;
 };

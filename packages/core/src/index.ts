@@ -93,6 +93,20 @@ export {
 } from "./runtime/component/component-props";
 
 export { component } from "./runtime/component/component";
+export { mock } from "./runtime/component/mock";
+export type { ConnectTools } from "./runtime/component/connection";
+export type {
+  ErrorProps,
+  FieldProps,
+  FormConfig,
+  FormSnapshot,
+  FormView,
+} from "./runtime/component/form";
+export type {
+  TaskConfig,
+  TaskSnapshot,
+  TaskStatus,
+} from "./runtime/component/tasks";
 
 export {
   type A11yExpectation,
@@ -101,6 +115,7 @@ export {
   type EmittedExpectation,
   type ExampleEndpoint,
   type ExampleExpect,
+  type ExampleMock,
   type ExampleMocks,
   type ExampleMockValue,
   type ExampleSendStep,

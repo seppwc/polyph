@@ -266,6 +266,12 @@ export function createReactiveBoundQuery<TData>(
   };
 }
 
+/**
+ * Subscribes to a read endpoint while rendering.
+ *
+ * @deprecated Declare the endpoint in the component's `queries` and read
+ * `queries.<name>` in `view`.
+ */
 function queryFn<TArgsInput, TArgsOutput, TData>(
   endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
   ...args: [TArgsInput] extends [undefined]
