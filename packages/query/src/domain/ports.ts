@@ -78,6 +78,11 @@ export interface ReadEndpointConfig<
   ArgsSchema extends AnyStandardSchema,
   ReturnsSchema extends AnyStandardSchema,
 > {
+  /**
+   * Unique, stable id used in cache keys, traces, and replay. Defaults to one
+   * generated from definition order.
+   */
+  readonly id?: string;
   readonly args: ArgsSchema;
   readonly returns: ReturnsSchema;
   readonly run: (
@@ -90,6 +95,11 @@ export interface ReadEndpointConfig<
 export interface ReadEndpointNoArgsConfig<
   ReturnsSchema extends AnyStandardSchema,
 > {
+  /**
+   * Unique, stable id used in cache keys, traces, and replay. Defaults to one
+   * generated from definition order.
+   */
+  readonly id?: string;
   readonly args?: undefined;
   readonly returns: ReturnsSchema;
   readonly run: () =>
@@ -113,6 +123,8 @@ export interface ReadEndpoint<
       ? [args?: TArgsInput]
       : [args: TArgsInput]
   ): Promise<TData>;
+  /** Runs with args that `args` has already parsed, without parsing them again. */
+  runParsed(args: TArgsOutput): Promise<TData>;
   from<
     TProps = any,
     TCtx = any,
@@ -158,6 +170,11 @@ export interface WriteEndpointConfig<
   OptQueryArgsOutput = any,
   OptQueryData = any,
 > {
+  /**
+   * Unique, stable id used in cache keys, traces, and replay. Defaults to one
+   * generated from definition order.
+   */
+  readonly id?: string;
   readonly args: ArgsSchema;
   readonly returns: ReturnsSchema;
   readonly invalidates?: ReadonlyArray<
@@ -182,6 +199,11 @@ export interface WriteEndpointNoArgsConfig<
   OptQueryArgsOutput = any,
   OptQueryData = any,
 > {
+  /**
+   * Unique, stable id used in cache keys, traces, and replay. Defaults to one
+   * generated from definition order.
+   */
+  readonly id?: string;
   readonly args?: undefined;
   readonly returns: ReturnsSchema;
   readonly invalidates?: ReadonlyArray<InvalidationTarget<undefined>>;
@@ -217,6 +239,15 @@ export interface WriteEndpoint<
     ...args: [TArgsInput] extends [undefined]
       ? [args?: TArgsInput, options?: WriteRunOptions]
       : [args: TArgsInput, options?: WriteRunOptions]
+  ): Promise<TData>;
+  /**
+   * Runs the whole write, including `optimistic` and `invalidates`, with
+   * `handler` in place of the configured `run`.
+   */
+  runWith(
+    handler: (args: TArgsOutput) => unknown,
+    args: TArgsInput,
+    options?: WriteRunOptions,
   ): Promise<TData>;
   from<
     TProps = any,

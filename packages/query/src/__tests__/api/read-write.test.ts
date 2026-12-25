@@ -242,4 +242,36 @@ describe("query read & write", () => {
       }),
     ).toEqual({ id: "42", title: "Updated" });
   });
+
+  it("parses args once when a transforming schema goes through the cache", async () => {
+    const cache = createQueryCache();
+    const numberFromString: StandardSchemaV1<string, number> = {
+      "~standard": {
+        version: 1,
+        vendor: "custom-test",
+        validate: (value) =>
+          typeof value === "string"
+            ? { value: Number(value) }
+            : { issues: [{ message: "Expected string" }] },
+      },
+    };
+    const double = query.read({
+      args: numberFromString,
+      returns: t.number(),
+      run: (value) => value * 2,
+    });
+
+    await expect(cache.fetchQuery(double, "21")).resolves.toBe(42);
+  });
+
+  it("uses the configured id for cache keys", () => {
+    const cache = createQueryCache();
+    const listTodos = query.read({
+      id: "todos.list",
+      returns: t.array(TodoSchema),
+      run: async () => [],
+    });
+
+    expect(cache.getCacheKey(listTodos)).toBe('["todos.list"]');
+  });
 });

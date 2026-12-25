@@ -1,5 +1,11 @@
 import { read, write } from "./api/index";
-import { query as queryFn } from "./cache/default-cache";
+import {
+  query as queryFn,
+  setDefaultQueryCache as setDefaultCache,
+} from "./cache/default-cache";
+import { createTanStackQueryCache as createDefaultCache } from "./cache/tanstack-cache";
+
+setDefaultCache(createDefaultCache());
 
 export const query = Object.assign(queryFn, {
   read,
