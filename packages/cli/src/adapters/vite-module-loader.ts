@@ -1,6 +1,7 @@
 import { createRequire } from "node:module";
 import * as path from "node:path";
 import type * as CoreModule from "polyph";
+import type { PolyphAnalyzer } from "@polyph/compiler";
 import { polyph } from "@polyph/compiler/vite";
 import { createServer, type ViteDevServer } from "vite";
 import type { PolyphModuleLoader } from "../domain/ports";
@@ -30,11 +31,14 @@ export class ViteModuleLoader implements PolyphModuleLoader {
     return aliases;
   }
 
-  static async create(rootDir: string): Promise<ViteModuleLoader> {
+  static async create(
+    rootDir: string,
+    analyzer?: PolyphAnalyzer,
+  ): Promise<ViteModuleLoader> {
     const aliases = ViteModuleLoader.resolvePolyphAliases();
     const server: ViteDevServer = await createServer({
       root: rootDir,
-      plugins: [polyph({ failOnError: false })],
+      plugins: [polyph({ failOnError: false, analyzer })],
       resolve: {
         conditions: ["browser", "development"],
         alias: aliases,

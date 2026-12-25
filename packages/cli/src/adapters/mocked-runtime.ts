@@ -1,9 +1,22 @@
 import type * as CoreModule from "polyph";
-import type { ExampleMocks, QueryCachePort, ReadEndpoint } from "polyph";
+import type {
+  ExampleMocks,
+  QueryCachePort,
+  ReadEndpoint,
+  WriteRunOptions,
+} from "polyph";
 import { MockValidationError } from "../domain/mock-policy";
-import type { MockedRuntimeHandle } from "../domain/ports";
+import type {
+  MockedRuntimeHandle,
+  MockRuntimeFactoryPort,
+} from "../domain/ports";
 
-export class MockedRuntimeFactory {
+interface MockResponse {
+  readonly raw: unknown;
+  readonly parsed: unknown;
+}
+
+export class MockedRuntimeFactory implements MockRuntimeFactoryPort {
   create(mocks: ExampleMocks, coreMod: typeof CoreModule): MockedRuntimeHandle {
     const baseCache = coreMod.createQueryCache();
     const mockedReadEndpoints = new Map<
@@ -12,68 +25,6 @@ export class MockedRuntimeFactory {
     >();
     const restoreFns: Array<() => void> = [];
     const schemaErrors: MockValidationError[] = [];
-
-    for (const [endpoint, mockEntry] of mocks.entries()) {
-      const returnsAdapter = coreMod.adaptStandardSchema(endpoint.returns);
-      if (typeof mockEntry !== "function" && !(mockEntry instanceof Error)) {
-        const syncCheck = returnsAdapter.safeParse(mockEntry);
-        if (!syncCheck.success) {
-          schemaErrors.push(
-            new MockValidationError(
-              "SCHEMA_MISMATCH",
-              `Mock for endpoint "${endpoint.id}" failed returns schema validation: ${syncCheck.issues.map((i) => i.message).join("; ")}`,
-              { expected: "valid returns schema value", actual: mockEntry },
-            ),
-          );
-        }
-      }
-
-      const executeMock = async (args: unknown): Promise<unknown> => {
-        const raw =
-          typeof mockEntry === "function"
-            ? await (mockEntry as (a: unknown) => unknown)(args)
-            : mockEntry;
-        if (raw instanceof Error) {
-          throw raw;
-        }
-        try {
-          return await returnsAdapter.parseAsync(raw);
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : String(err);
-          const mockErr = new MockValidationError(
-            "SCHEMA_MISMATCH",
-            `Mock for endpoint "${endpoint.id}" failed returns schema validation: ${msg}`,
-            { expected: "valid returns schema value", actual: raw },
-          );
-          schemaErrors.push(mockErr);
-          throw mockErr;
-        }
-      };
-
-      if (endpoint.kind === "read") {
-        const readEp = endpoint as ReadEndpoint<unknown, unknown, unknown>;
-        const cloned: ReadEndpoint<unknown, unknown, unknown> = {
-          ...readEp,
-          run: (args: unknown) => executeMock(args),
-        };
-        mockedReadEndpoints.set(readEp, cloned);
-      }
-
-      const originalRun = endpoint.run;
-      (
-        endpoint as { run: (args?: unknown, options?: unknown) => Promise<unknown> }
-      ).run = async (args?: unknown) => {
-        if (!endpoint.args) {
-          return executeMock(undefined);
-        }
-        const argsAdapter = coreMod.adaptStandardSchema(endpoint.args);
-        const validatedArgs = await argsAdapter.parseAsync(args);
-        return executeMock(validatedArgs);
-      };
-      restoreFns.push(() => {
-        (endpoint as { run: typeof originalRun }).run = originalRun;
-      });
-    }
 
     const resolveEndpoint = <TArgsInput, TArgsOutput, TData>(
       ep: ReadEndpoint<TArgsInput, TArgsOutput, TData>,
@@ -102,6 +53,78 @@ export class MockedRuntimeFactory {
       restoreEntry: (id, args, state) => baseCache.restoreEntry?.(id, args, state),
       clear: () => baseCache.clear(),
     };
+
+    for (const [endpoint, mockEntry] of mocks.entries()) {
+      const returnsAdapter = coreMod.adaptStandardSchema(endpoint.returns);
+      if (typeof mockEntry !== "function" && !(mockEntry instanceof Error)) {
+        const syncCheck = returnsAdapter.safeParse(mockEntry);
+        if (!syncCheck.success) {
+          schemaErrors.push(
+            new MockValidationError(
+              "SCHEMA_MISMATCH",
+              `Mock for endpoint "${endpoint.id}" failed returns schema validation: ${syncCheck.issues.map((i) => i.message).join("; ")}`,
+              { expected: "valid returns schema value", actual: mockEntry },
+            ),
+          );
+        }
+      }
+
+      const resolveMock = async (args: unknown): Promise<MockResponse> => {
+        const raw =
+          typeof mockEntry === "function"
+            ? await (mockEntry as (a: unknown) => unknown)(args)
+            : mockEntry;
+        if (raw instanceof Error) {
+          throw raw;
+        }
+        try {
+          return { raw, parsed: await returnsAdapter.parseAsync(raw) };
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const mockErr = new MockValidationError(
+            "SCHEMA_MISMATCH",
+            `Mock for endpoint "${endpoint.id}" failed returns schema validation: ${msg}`,
+            { expected: "valid returns schema value", actual: raw },
+          );
+          schemaErrors.push(mockErr);
+          throw mockErr;
+        }
+      };
+
+      if (endpoint.kind === "write") {
+        const { run, runWith } = endpoint;
+        endpoint.run = (args?: unknown, options?: WriteRunOptions) =>
+          runWith(async (parsedArgs) => (await resolveMock(parsedArgs)).raw, args, {
+            cache: options?.cache ?? queryCache,
+          });
+        restoreFns.push(() => {
+          endpoint.run = run;
+        });
+        continue;
+      }
+
+      const { run, runParsed } = endpoint;
+      const runMockParsed = async (args: unknown): Promise<unknown> =>
+        (await resolveMock(args)).parsed;
+      const runMock = async (args?: unknown): Promise<unknown> =>
+        runMockParsed(
+          endpoint.args
+            ? await coreMod.adaptStandardSchema(endpoint.args).parseAsync(args)
+            : undefined,
+        );
+      const mockedEndpoint: ReadEndpoint = {
+        ...endpoint,
+        run: runMock,
+        runParsed: runMockParsed,
+      };
+      mockedReadEndpoints.set(endpoint, mockedEndpoint);
+      endpoint.run = runMock;
+      endpoint.runParsed = runMockParsed;
+      restoreFns.push(() => {
+        endpoint.run = run;
+        endpoint.runParsed = runParsed;
+      });
+    }
 
     return {
       queryCache,

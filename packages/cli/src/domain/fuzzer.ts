@@ -2,6 +2,7 @@ import type {
   AppSnapshot,
   AppTraceEvent,
   EventPayloadSchema,
+  SchemaAst,
 } from "polyph";
 import type {
   FuzzableComponent,
@@ -18,27 +19,7 @@ const SAMPLE_STRINGS = ["", "a", "test", "hello"] as const;
 const SAMPLE_NUMBERS = [0, 1, -1, 42] as const;
 const SAMPLE_INTS = [0, 1, -1, 7] as const;
 
-type SchemaAstNode =
-  | { readonly kind: "string" }
-  | { readonly kind: "number" }
-  | { readonly kind: "int" }
-  | { readonly kind: "boolean" }
-  | { readonly kind: "date" }
-  | { readonly kind: "array"; readonly element: SchemaAstNode }
-  | {
-      readonly kind: "object";
-      readonly shape: Readonly<Record<string, SchemaAstNode>>;
-    }
-  | { readonly kind: "union"; readonly options: ReadonlyArray<SchemaAstNode> }
-  | { readonly kind: "optional"; readonly inner: SchemaAstNode }
-  | {
-      readonly kind: "default";
-      readonly inner: SchemaAstNode;
-      readonly defaultValue: unknown;
-    }
-  | { readonly kind: "event"; readonly payload: SchemaAstNode | null };
-
-function generateFromAst(ast: SchemaAstNode, rand: () => number): unknown {
+function generateFromAst(ast: SchemaAst, rand: () => number): unknown {
   switch (ast.kind) {
     case "string": {
       const idx = Math.floor(rand() * (SAMPLE_STRINGS.length + 1));
@@ -94,7 +75,7 @@ export function generatePayloadFromSchema(
   rand: () => number,
 ): unknown {
   if (!schema) return undefined;
-  const ast = (schema as { readonly ast?: SchemaAstNode }).ast;
+  const ast = (schema as { readonly ast?: SchemaAst }).ast;
   if (!ast) return undefined;
   return generateFromAst(ast, rand);
 }

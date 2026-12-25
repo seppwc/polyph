@@ -29,7 +29,7 @@ export interface FailingExpectation {
 export interface TestCaseResult {
   readonly file: string;
   readonly component: string;
-  readonly kind: "example" | "contract" | "coverage" | "compiler";
+  readonly kind: "example" | "contract" | "coverage" | "compiler" | "module";
   readonly name: string;
   readonly status: "pass" | "fail";
   readonly failingExpectation?: FailingExpectation;

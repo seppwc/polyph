@@ -7,7 +7,10 @@ export interface CliRuntime {
   readonly fs?: FileSystemPort;
 }
 
+/** The runtime commands receive, with every default filled in. */
+export type CommandRuntime = Required<CliRuntime>;
+
 export interface CliCommand {
   readonly name: string;
-  execute(args: string[], runtime: CliRuntime): Promise<number>;
+  execute(args: string[], runtime: CommandRuntime): Promise<number>;
 }

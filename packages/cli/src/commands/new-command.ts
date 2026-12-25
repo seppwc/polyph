@@ -1,19 +1,18 @@
-import { DEFAULT_FS_PORT } from "../adapters/node-fs";
 import {
   ComponentScaffolder,
   FileAlreadyExistsError,
 } from "../application/component-scaffolder";
 import { InvalidComponentNameError } from "../domain/scaffold";
-import type { CliCommand, CliRuntime } from "./command";
+import type { CliCommand, CommandRuntime } from "./command";
 
 export class NewCommand implements CliCommand {
   readonly name = "new";
 
   constructor(
-    private readonly scaffolder: ComponentScaffolder = new ComponentScaffolder(),
+    private readonly scaffolder: ComponentScaffolder,
   ) {}
 
-  async execute(args: string[], runtime: CliRuntime): Promise<number> {
+  async execute(args: string[], runtime: CommandRuntime): Promise<number> {
     let jsonOutput = false;
     let force = false;
     let dir: string | undefined;
@@ -58,7 +57,7 @@ export class NewCommand implements CliCommand {
         dir,
         force,
         cwd: runtime.cwd(),
-        fs: runtime.fs ?? DEFAULT_FS_PORT,
+        fs: runtime.fs,
       });
 
       if (jsonOutput) {

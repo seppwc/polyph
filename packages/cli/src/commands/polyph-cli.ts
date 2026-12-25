@@ -1,27 +1,11 @@
-import { DEFAULT_FS_PORT } from "../adapters/node-fs";
-import { CheckCommand } from "./check-command";
-import type { CliCommand, CliRuntime } from "./command";
-import { DigestCommand } from "./digest-command";
-import { NewCommand } from "./new-command";
-import { TestCommand } from "./test-command";
-
-const DEFAULT_CLI_RUNTIME: CliRuntime = {
-  stdout: (msg) => console.log(msg),
-  stderr: (msg) => console.error(msg),
-  cwd: () => process.cwd(),
-  fs: DEFAULT_FS_PORT,
-};
+import type { CliCommand, CliRuntime, CommandRuntime } from "./command";
 
 export class PolyphCli {
   private readonly commandMap: ReadonlyMap<string, CliCommand>;
 
   constructor(
-    commands: ReadonlyArray<CliCommand> = [
-      new CheckCommand(),
-      new TestCommand(),
-      new DigestCommand(),
-      new NewCommand(),
-    ],
+    commands: ReadonlyArray<CliCommand>,
+    private readonly defaultRuntime: CommandRuntime,
   ) {
     this.commandMap = new Map(commands.map((cmd) => [cmd.name, cmd]));
   }
@@ -45,7 +29,7 @@ Options:
 
   async run(
     argv: string[],
-    runtime: CliRuntime = DEFAULT_CLI_RUNTIME,
+    runtime: CliRuntime = this.defaultRuntime,
   ): Promise<number> {
     const args = [...argv];
     if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
@@ -61,19 +45,9 @@ Options:
       return 1;
     }
 
-    return command.execute(args.slice(1), runtime);
+    return command.execute(args.slice(1), {
+      ...runtime,
+      fs: runtime.fs ?? this.defaultRuntime.fs,
+    });
   }
-}
-
-const defaultCli = new PolyphCli();
-
-export function getUsageText(): string {
-  return defaultCli.getUsageText();
-}
-
-export function runCli(
-  argv: string[],
-  runtime: CliRuntime = DEFAULT_CLI_RUNTIME,
-): Promise<number> {
-  return defaultCli.run(argv, runtime);
 }

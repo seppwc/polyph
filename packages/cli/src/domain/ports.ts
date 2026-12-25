@@ -5,6 +5,7 @@ import type {
   MountedApp,
   QueryCachePort,
 } from "polyph";
+import type { PackageApiDigest } from "./digest";
 import type { MockValidationError } from "./mock-policy";
 
 export interface FileSystemEntry {
@@ -17,14 +18,18 @@ export interface FileSystemPort {
   stat(targetPath: string): Promise<{ isFile(): boolean }>;
   readdir(targetPath: string): Promise<ReadonlyArray<FileSystemEntry>>;
   readFile(filePath: string): Promise<string>;
-  writeFile?(filePath: string, content: string): Promise<void>;
-  mkdir?(dirPath: string, options?: { recursive?: boolean }): Promise<void>;
+  writeFile(filePath: string, content: string): Promise<void>;
+  mkdir(dirPath: string, options?: { recursive?: boolean }): Promise<void>;
 }
 
 export interface PolyphModuleLoader {
   readonly core: typeof CoreModule;
   loadModule(filePath: string): Promise<Record<string, unknown>>;
   close(): Promise<void>;
+}
+
+export interface PackageInspectorPort {
+  inspect(rootDir: string): Promise<PackageApiDigest[]>;
 }
 
 export interface MockedRuntimeHandle {
@@ -38,7 +43,11 @@ export interface DomEnvironmentPort {
 }
 
 export interface DomStepperPort {
-  execute(app: MountedApp, step: ExampleStep): Promise<void>;
+  execute(
+    app: MountedApp,
+    step: ExampleStep,
+    coreMod: typeof CoreModule,
+  ): Promise<void>;
 }
 
 export interface MockRuntimeFactoryPort {
