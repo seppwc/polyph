@@ -25,19 +25,22 @@ export { StoreEventBus } from "./store-event-bus";
 export interface StoreDefinition<
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   Events extends EventsSchemaMap = EventsSchemaMap,
-  States extends Record<
-    string,
-    StateConfig<Ctx, string, Record<string, never>, Record<string, any>, Events>
-  > = Record<
-    string,
-    StateConfig<Ctx, string, Record<string, never>, Record<string, any>, Events>
-  >,
+  StateName extends string = string,
 > {
-  readonly initial: keyof States & string;
+  readonly initial: NoInfer<StateName>;
   readonly ctx: Ctx | (() => Ctx);
   readonly events?: Events;
   readonly persist?: ReadonlyArray<keyof Ctx & string>;
-  readonly states: States;
+  readonly states: Record<
+    StateName,
+    StateConfig<
+      NoInfer<Ctx>,
+      NoInfer<StateName>,
+      Record<string, never>,
+      Record<string, any>,
+      NoInfer<Events>
+    >
+  >;
 }
 
 export interface StoreOptions {
@@ -79,30 +82,12 @@ export type StoresMap = Record<string, AnyStoreInstance>;
 export function store<
   Ctx extends Record<string, unknown>,
   Events extends EventsSchemaMap = Record<string, never>,
-  States extends Record<
-    string,
-    StateConfig<
-      NoInfer<Ctx>,
-      string,
-      Record<string, never>,
-      Record<string, any>,
-      NoInfer<Events>
-    >
-  > = Record<
-    string,
-    StateConfig<
-      NoInfer<Ctx>,
-      string,
-      Record<string, never>,
-      Record<string, any>,
-      NoInfer<Events>
-    >
-  >,
+  StateName extends string = string,
 >(
   name: string,
-  def: StoreDefinition<Ctx, Events, States>,
+  def: StoreDefinition<Ctx, Events, StateName>,
   options: StoreOptions = {},
-): StoreInstance<Ctx, keyof States & string, Events> {
+): StoreInstance<Ctx, StateName, Events> {
   if (!name || typeof name !== "string") {
     throw new Error("store(name, def) requires a non-empty store name");
   }
@@ -122,7 +107,7 @@ export function store<
   const m = machine<
     Ctx,
     Events,
-    States,
+    StateName,
     Record<string, never>,
     Record<string, any>
   >(
@@ -162,7 +147,7 @@ export function store<
   // Subscribe to any cross-store events (`"OtherStore.event"`) declared in `states`.
   const busUnsubs: Array<() => void> = [];
   const subscribedEvents = new Set<string>();
-  for (const stateDef of Object.values(def.states)) {
+  for (const stateDef of Object.values<{ readonly on?: object }>(def.states)) {
     if (!stateDef.on) continue;
     for (const eventKey of Object.keys(stateDef.on)) {
       if (eventKey.includes(".") && !subscribedEvents.has(eventKey)) {
@@ -189,19 +174,19 @@ export function store<
     },
     events: (def.events ?? {}) as StoreInstance<
       Ctx,
-      keyof States & string,
+      StateName,
       Events
     >["events"],
     send: ((event: any, ...args: any[]) =>
       (m.send as (...a: any[]) => boolean)(event, ...args)) as StoreInstance<
       Ctx,
-      keyof States & string,
+      StateName,
       Events
     >["send"],
     can: ((event: any, ...args: any[]) =>
       (m.can as (...a: any[]) => boolean)(event, ...args)) as StoreInstance<
       Ctx,
-      keyof States & string,
+      StateName,
       Events
     >["can"],
     snapshot: () => m.snapshot(),

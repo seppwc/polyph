@@ -562,6 +562,27 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
     ).toThrow(/requires a non-empty store name/);
   });
 
+  it("types state names in store and component definitions", () => {
+    const defineStore = () =>
+      store("Typo", {
+        initial: "guest",
+        ctx: {},
+        events: { login: null },
+        // @ts-expect-error "membr" is not a state
+        states: { guest: { on: { login: { to: "membr" } } }, member: {} },
+      });
+    const Typo = component("Typo", {
+      initial: "guest",
+      events: { login: null },
+      // @ts-expect-error "membr" is not a state
+      states: { guest: { on: { login: { to: "membr" } } }, member: {} },
+      view: () => <p />,
+    });
+
+    expect(defineStore).toThrow('Invalid transition target "membr"');
+    expect(() => mount(() => <Typo />)).toThrow('Invalid transition target "membr"');
+  });
+
   function trackApp(app: MountedApp): MountedApp {
     mountedApps.push(app);
     return app;

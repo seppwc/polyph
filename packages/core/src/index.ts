@@ -24,6 +24,7 @@ export {
   type MachineOptions,
   type MachineSnapshot,
   type NonNullInvokeArgs,
+  type RedirectTarget,
   type StateConfig,
   type TraceEvent,
   type TransitionConfig,
