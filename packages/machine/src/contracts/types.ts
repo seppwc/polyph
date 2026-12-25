@@ -123,6 +123,18 @@ export type InvokeEndpointRunner<
   },
 ) => InvokeEndpointRunResult;
 
+declare const neverSatisfied: unique symbol;
+
+/**
+ * No value has this type. Naming literals in the return type of `assign` makes
+ * TypeScript keep `{ mode: "edit" }` as `"edit"` rather than widen it to
+ * `string`, which `ctx: { mode: "view" | "edit" }` would reject.
+ */
+export interface KeepLiterals {
+  readonly [neverSatisfied]: never;
+  readonly [key: string]: "" | 0 | false | KeepLiterals;
+}
+
 export interface TransitionConfig<
   Ctx extends Record<string, unknown>,
   StateName extends string = string,
@@ -139,7 +151,7 @@ export interface TransitionConfig<
   readonly assign?: (
     ctx: Ctx,
     env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
-  ) => Partial<Ctx> | void;
+  ) => Partial<Ctx> | void | KeepLiterals;
   /**
    * Runs once the new state and ctx are set, before the target's `enter`. Use
    * it to hand a typed result on, such as sending it to a store.
