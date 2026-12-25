@@ -207,6 +207,8 @@ Passing any other key in `expect` fails immediately with `kind: "expect-vocabula
 }
 ```
 
+_(Unreleased)_ A file that throws while loading is reported as a failed result with `"kind": "module"`, and the remaining files still run.
+
 ---
 
 ## Use in CI and Agent Repair Loops

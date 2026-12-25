@@ -61,6 +61,7 @@ const app = mount(() => <Counter initialCount={1} />, { verify: true });
 pnpm test
 pnpm build
 pnpm lint
+pnpm typecheck
 ```
 
 ## CLI (`@polyph/cli`)

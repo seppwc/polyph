@@ -180,6 +180,7 @@ app.unmount();
 ```
 
 - `app.flush()` waits for the pending microtask DOM update batch to complete.
+- _(Unreleased)_ `app.log()` keeps the latest 500 events of each kind. Pass `maxTraceLength` to `mount` to change the limit.
 - Set `verify: true` in development or tests to run `POLYPH_VERIFY` and `contract.never` checks after every flush.
 - `POLYPH_VERIFY` checks that `<Each>` keys are unique and all expected DOM nodes remain connected in order.
 

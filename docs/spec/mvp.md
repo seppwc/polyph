@@ -120,7 +120,8 @@ Every stateful component and store uses a declarative statechart with plain, ser
 - **`env` shape:** `{ props, event, error, stores, queries }`.
   - In `onDone`, `env.event` holds the resolved value from `invoke.run`.
   - In `onError`, `env.error` holds the thrown error.
-- **Declared `events`.** Every event used in `on` or sent from `view` MUST be declared in `events` with a payload schema or `null` (`POLYPH411`). Payloads are validated at runtime in development and tests.
+- **Declared `events`.** Every event used in `on` or sent from `view` MUST be declared in `events` with a payload schema or `null` (`POLYPH411`). Payloads are validated at runtime in development and tests, and schema defaults and transforms apply in every build. In production an invalid payload is passed through unchanged.
+- **Run to completion.** An event sent while a transition is running is queued and handled once that transition finishes; `send` returns `true` for a queued event.
 - **Required `onError`.** Every `invoke` block MUST define `onError` (`POLYPH410`).
 - **Immutability.** `assign` returns a partial `ctx` object merged with structural sharing. Direct mutation of `ctx` outside `assign` is forbidden (`POLYPH404`).
 - **Dispatch helpers in views:**
@@ -307,7 +308,8 @@ export const appRoutes = routes({
 
 - `notFound` is required (`POLYPH730`).
 - `<Link to={appRoutes.detail({ id: "1" })} />` requires typed route helpers. Raw URL strings or invalid params fail (`POLYPH310`).
-- Nested routes use `children` and render via `<Outlet />`.
+- Nested routes use `children` and render via `<Outlet />`. A layout stays mounted while its child routes, their params, or the search params change; it remounts when its own path params change.
+- Guards are synchronous. A guard that returns a promise throws.
 - Guard redirect loops are rejected (`POLYPH720`).
 - `state.redirect` navigates declaratively on state entry (e.g. `redirect: () => appRoutes.home()`).
 - Router state is exposed as a built-in store in `snapshot()` and `log()`.

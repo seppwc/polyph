@@ -46,6 +46,8 @@ export const TodoPanel = component("TodoPanel", {
 
 `polyph test` validates each mock return value against `endpoint.returns` at runtime.
 
+_(Unreleased)_ A mocked `query.write` still applies its `optimistic` update and `invalidates` list, so mocked reads refetch after it.
+
 ## Interactive `steps`
 
 Each step in `steps` runs sequentially against the mounted DOM or state machine:
@@ -60,6 +62,7 @@ steps: [
 
 - **`send`:** Dispatches a state-machine event directly (`{ send: "eventName", payload?: unknown }`).
 - **`click`:** Clicks the element matching an `A11yExpectation` or accessible name string.
+  _(Unreleased)_ Steps find elements by the same roles and names as `expect.a11y`, and prefer elements with a role over plain wrappers with the same text.
 - **`input`:** Sets the input value on the matching element and dispatches input events.
 
 ## Closed `expect` Assertions

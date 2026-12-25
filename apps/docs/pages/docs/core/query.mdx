@@ -115,6 +115,21 @@ export const TodoDetailPage = component("TodoDetailPage", {
 - Never copy query results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
 - `invoke.run` binds one `query.read` or `query.write` endpoint directly or with `.from(({ props, ctx, event }) => ...)` (calling `endpoint.run()` inside a component is a compile error, `POLYPH402`).
 
+### Stable Endpoint IDs _(Unreleased)_
+
+> Available on `main`; not yet included in the latest published release.
+
+Each endpoint gets an id generated from definition order. Pass `id` when the id must stay the same between builds, for example to replay a saved log.
+
+```ts
+export const listTodos = query.read({
+  id: "todos.list",
+  args: t.object({}),
+  returns: t.array(Todo),
+  run: async () => fetchTodos(),
+});
+```
+
 ## Invalidation
 
 `invalidates` supports endpoint-scoped and arg-scoped targets.
@@ -162,6 +177,7 @@ export const deleteTodo = query.write({
 
 - Before `run` executes, the cache cancels in-flight queries for the target key and saves a snapshot.
 - If `run` throws or rejects, the cache restores the previous snapshot before re-throwing to `onError`.
+- _(Unreleased)_ When several writes to the same query overlap, a failed write undoes only its own change.
 
 ## Isolated Cache Instances
 

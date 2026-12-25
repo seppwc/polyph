@@ -28,6 +28,9 @@ export const appRoutes = routes({
 - `notFound` is required in every `routes()` table (`POLYPH730`).
 - `params` validates dynamic path segments with `t` or any Standard Schema v1 validator.
 - Route guards cannot form redirect loops (`POLYPH720`).
+- _(Unreleased)_ Guards are synchronous. A guard that returns a promise throws.
+- _(Unreleased)_ A layout route stays mounted while its child routes, their params, or the search params change. It remounts when its own path params change.
+- _(Unreleased)_ Array fields in `search` read repeated keys: `?tag=a&tag=b` becomes `["a", "b"]`.
 
 ## Navigate with `<Link>` and State `redirect`
 
