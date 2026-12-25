@@ -266,6 +266,9 @@ importers:
       '@babel/preset-typescript':
         specifier: ^7.29.17
         version: 7.29.17(@babel/core@7.29.21)
+      '@polyph/router':
+        specifier: workspace:*
+        version: link:../router
       babel-plugin-jsx-dom-expressions:
         specifier: ^0.40.14
         version: 0.40.14(@babel/core@7.29.21)
@@ -276,9 +279,6 @@ importers:
       '@polyph/eslint-config':
         specifier: workspace:*
         version: link:../eslint-config
-      '@polyph/router':
-        specifier: workspace:*
-        version: link:../router
       '@polyph/typescript-config':
         specifier: workspace:*
         version: link:../typescript-config

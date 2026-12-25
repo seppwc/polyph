@@ -286,7 +286,7 @@ export const typedRouteLinksAndNavRule: DiagnosticRule = {
       for (const attr of node.attributes.properties) {
         if (ts.isJsxSpreadAttribute(attr)) {
           hasSpread = true;
-        } else if (ts.isJsxAttribute(attr) && attr.name.text === "to") {
+        } else if (ts.isIdentifier(attr.name) && attr.name.text === "to") {
           toAttr = attr;
         }
       }
