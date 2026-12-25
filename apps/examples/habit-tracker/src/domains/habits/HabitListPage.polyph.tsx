@@ -1,6 +1,7 @@
-import { component, Each, Link, query, t } from "polyph";
+import { component, Each, Link, mock, t, type RedirectTarget } from "polyph";
 import { defineStyles } from "vaporcss";
 import {
+  CadenceFilterSchema,
   createHabit,
   deleteHabit,
   HabitSchema,
@@ -99,13 +100,14 @@ export const HabitListPage = component("HabitListPage", {
   props: {
     search: t.default(
       t.object({
-        cadence: t.default(t.string(), "all"),
+        cadence: t.default(CadenceFilterSchema, "all"),
         q: t.default(t.string(), ""),
       }),
       { cadence: "all", q: "" },
     ),
   },
   stores: { preferences: PreferencesStore },
+  queries: { habits: listHabits.from(({ props }) => props.search) },
   events: {
     setNewName: t.string(),
     setNewCadence: t.string(),
@@ -116,13 +118,28 @@ export const HabitListPage = component("HabitListPage", {
     delete: t.string(),
     toggleHideCompleted: null,
   },
+  tasks: {
+    toggle: {
+      run: toggleHabitCheckIn.from(({ event, props }) => ({
+        id: event.id,
+        completedToday: !event.completedToday,
+        ...props.search,
+      })),
+      key: ({ id }) => id,
+    },
+    delete: {
+      run: deleteHabit.from(({ event, props }) => ({
+        id: event,
+        ...props.search,
+      })),
+      key: (id) => id,
+    },
+  },
   initial: "idle",
   ctx: (props) => ({
     newName: "",
-    newCadence: "daily",
+    newCadence: "daily" as Habit["cadence"],
     searchDraft: props.search.q,
-    pendingHabit: null as Habit | null,
-    pendingDeleteId: null as string | null,
     error: null as string | null,
   }),
   states: {
@@ -152,21 +169,6 @@ export const HabitListPage = component("HabitListPage", {
           guard: (ctx) => ctx.newName.trim().length > 0,
           assign: () => ({ error: null }),
         },
-        toggle: {
-          to: "toggling",
-          assign: (_, env) => ({
-            pendingHabit: env.event,
-            error: null,
-          }),
-        },
-        delete: {
-          to: "deleting",
-          guard: (_, env) => env.event.length > 0,
-          assign: (_, env) => ({
-            pendingDeleteId: env.event,
-            error: null,
-          }),
-        },
         toggleHideCompleted: {
           assign: (_, env) => {
             env.stores.preferences.send("toggleHideCompleted");
@@ -176,7 +178,7 @@ export const HabitListPage = component("HabitListPage", {
       },
     },
     searching: {
-      redirect: (ctx, env) =>
+      redirect: (ctx, env): RedirectTarget =>
         appRoutes.habits({
           search: {
             cadence: env.props.search.cadence,
@@ -203,70 +205,19 @@ export const HabitListPage = component("HabitListPage", {
         },
       },
     },
-    toggling: {
-      invoke: {
-        run: toggleHabitCheckIn.from(({ ctx, props }) => {
-          const item = ctx.pendingHabit!;
-          return {
-            id: item.id,
-            completedToday: !item.completedToday,
-            cadence: props.search.cadence,
-            q: props.search.q,
-          };
-        }),
-        onDone: {
-          to: "idle",
-          assign: () => ({ pendingHabit: null, error: null }),
-        },
-        onError: {
-          to: "idle",
-          assign: (_, env) => ({
-            pendingHabit: null,
-            error: env.error.message,
-          }),
-        },
-      },
-    },
-    deleting: {
-      invoke: {
-        run: deleteHabit.from(({ ctx, props }) => ({
-          id: ctx.pendingDeleteId!,
-          cadence: props.search.cadence,
-          q: props.search.q,
-        })),
-        onDone: {
-          to: "idle",
-          assign: () => ({ pendingDeleteId: null, error: null }),
-        },
-        onError: {
-          to: "idle",
-          assign: (_, env) => ({
-            pendingDeleteId: null,
-            error: env.error.message,
-          }),
-        },
-      },
-    },
   },
   contract: {
     never: [
       (snap) =>
         snap.state === "creating" &&
         String(snap.ctx.newName ?? "").trim().length === 0,
-      (snap) => snap.state === "toggling" && snap.ctx.pendingHabit === null,
-      (snap) => snap.state === "deleting" && snap.ctx.pendingDeleteId === null,
     ],
   },
-  view: (v) => {
-    const { ctx, props, stores, send } = v;
-    const habits = query(listHabits, {
-      cadence: props.search.cadence,
-      q: props.search.q,
-    });
-    const isBusy = () =>
-      v.state === "creating" ||
-      v.state === "toggling" ||
-      v.state === "deleting";
+  view: ({ ctx, props, queries, state, stores, tasks, send }) => {
+    const error =
+      ctx.error ??
+      tasks.toggle.error()?.message ??
+      tasks.delete.error()?.message;
 
     return (
       <main class={sharedStyles.pageContainer}>
@@ -383,19 +334,19 @@ export const HabitListPage = component("HabitListPage", {
           <button
             class={`${sharedStyles.button} ${sharedStyles.buttonPrimary} ${styles.inlineFormButton}`}
             type="submit"
-            disabled={isBusy() || ctx.newName.trim().length === 0}
+            disabled={state === "creating" || ctx.newName.trim().length === 0}
           >
             Add Habit
           </button>
         </form>
 
-        {ctx.error ? (
-          <p class={sharedStyles.alert} role="alert" aria-label={ctx.error}>
-            {ctx.error}
+        {error ? (
+          <p class={sharedStyles.alert} role="alert" aria-label={error}>
+            {error}
           </p>
         ) : null}
 
-        {habits.match({
+        {queries.habits.match({
           loading: () => (
             <p
               class={sharedStyles.statusText}
@@ -407,7 +358,11 @@ export const HabitListPage = component("HabitListPage", {
           ),
           error: (err, retry) => (
             <div>
-              <p class={sharedStyles.alert} role="alert" aria-label={err.message}>
+              <p
+                class={sharedStyles.alert}
+                role="alert"
+                aria-label={err.message}
+              >
                 {err.message}
               </p>
               <button
@@ -430,8 +385,13 @@ export const HabitListPage = component("HabitListPage", {
                   {(item) => (
                     <HabitCard
                       habit={item}
-                      goalStreak={Number(stores.preferences.ctx.goalStreak ?? 7)}
-                      busy={isBusy()}
+                      goalStreak={Number(
+                        stores.preferences.ctx.goalStreak ?? 7,
+                      )}
+                      busy={
+                        tasks.toggle.pending(item.id) ||
+                        tasks.delete.pending(item.id)
+                      }
                       onToggle={(habit) => send("toggle", habit)}
                       onDelete={({ id }) => send("delete", id)}
                     />
@@ -448,7 +408,7 @@ export const HabitListPage = component("HabitListPage", {
     {
       name: "shows loading message while fetching habits",
       stores: [createPreferencesStore()],
-      mocks: new Map([[listHabits, () => new Promise(() => {})]]),
+      mocks: [mock.pending(listHabits)],
       expect: {
         state: "idle",
         a11y: [{ role: "status", name: "Loading habits...", exists: true }],
@@ -457,14 +417,7 @@ export const HabitListPage = component("HabitListPage", {
     {
       name: "shows error alert and retry button when listHabits fails",
       stores: [createPreferencesStore()],
-      mocks: new Map([
-        [
-          listHabits,
-          () => {
-            throw new Error("Network down");
-          },
-        ],
-      ]),
+      mocks: [mock.error(listHabits, "Network down")],
       expect: {
         state: "idle",
         a11y: [
@@ -476,32 +429,26 @@ export const HabitListPage = component("HabitListPage", {
     {
       name: "renders HabitCard items and creates a new habit",
       stores: [createPreferencesStore()],
-      mocks: new Map([
-        [
-          listHabits,
-          [
-            {
-              id: "1",
-              name: "Morning walk",
-              cadence: "daily",
-              streak: 5,
-              completedToday: false,
-              notes: "",
-            },
-          ],
-        ],
-        [
-          createHabit,
+      mocks: [
+        mock(listHabits, [
           {
-            id: "2",
-            name: "Drink water",
+            id: "1",
+            name: "Morning walk",
             cadence: "daily",
-            streak: 0,
+            streak: 5,
             completedToday: false,
             notes: "",
           },
-        ],
-      ]),
+        ]),
+        mock(createHabit, {
+          id: "2",
+          name: "Drink water",
+          cadence: "daily",
+          streak: 0,
+          completedToday: false,
+          notes: "",
+        }),
+      ],
       steps: [
         { input: { role: "textbox", name: "New habit" }, value: "Drink water" },
         { click: { role: "button", name: "Add Habit" } },
@@ -518,31 +465,22 @@ export const HabitListPage = component("HabitListPage", {
     {
       name: "shows error alert when check-in toggle fails",
       stores: [createPreferencesStore()],
-      mocks: new Map([
-        [
-          listHabits,
-          [
-            {
-              id: "1",
-              name: "Morning walk",
-              cadence: "daily",
-              streak: 5,
-              completedToday: false,
-              notes: "",
-            },
-          ],
-        ],
-        [
-          toggleHabitCheckIn,
-          () => {
-            throw new Error("Check-in failed");
+      mocks: [
+        mock(listHabits, [
+          {
+            id: "1",
+            name: "Morning walk",
+            cadence: "daily",
+            streak: 5,
+            completedToday: false,
+            notes: "",
           },
-        ],
-      ]),
+        ]),
+        mock.error(toggleHabitCheckIn, "Check-in failed"),
+      ],
       steps: [{ click: { role: "button", name: "Check in Morning walk" } }],
       expect: {
         state: "idle",
-        ctx: { error: "Check-in failed" },
         a11y: [
           { role: "alert", name: "Check-in failed" },
           { role: "button", name: "Check in Morning walk" },

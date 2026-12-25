@@ -1,4 +1,4 @@
-import { component, Link, t } from "polyph";
+import { component, Link, mock, t } from "polyph";
 import { getTodo } from "./todos.api";
 import { appRoutes } from "../../app/routes";
 import { sharedStyles } from "../../app/styles";
@@ -31,10 +31,16 @@ export const TodoEditPage = component("TodoEditPage", {
     },
   },
   view: ({ queries, send }) => (
-    <main class={`${sharedStyles.pageContainer} ${sharedStyles.pageContainerNarrow}`}>
+    <main
+      class={`${sharedStyles.pageContainer} ${sharedStyles.pageContainerNarrow}`}
+    >
       {queries.todo.match({
         loading: () => (
-          <p class={sharedStyles.statusText} role="status" aria-label="Loading todo...">
+          <p
+            class={sharedStyles.statusText}
+            role="status"
+            aria-label="Loading todo..."
+          >
             Loading todo...
           </p>
         ),
@@ -65,7 +71,7 @@ export const TodoEditPage = component("TodoEditPage", {
     {
       name: "shows loading state while fetching todo",
       props: { id: "1" },
-      mocks: new Map([[getTodo, () => new Promise(() => {})]]),
+      mocks: [mock.pending(getTodo)],
       expect: {
         state: "loading",
         a11y: [{ role: "status", name: "Loading todo...", exists: true }],
@@ -74,7 +80,7 @@ export const TodoEditPage = component("TodoEditPage", {
     {
       name: "renders prefilled edit form when todo loads",
       props: { id: "1" },
-      mocks: new Map([[getTodo, { id: "1", title: "Ship MVP", done: false }]]),
+      mocks: [mock(getTodo, { id: "1", title: "Ship MVP", done: false })],
       expect: {
         state: "ready",
         a11y: [
@@ -86,14 +92,7 @@ export const TodoEditPage = component("TodoEditPage", {
     {
       name: "renders error alert and retry button when getTodo fails",
       props: { id: "missing" },
-      mocks: new Map([
-        [
-          getTodo,
-          () => {
-            throw new Error("Todo not found");
-          },
-        ],
-      ]),
+      mocks: [mock.error(getTodo, "Todo not found")],
       expect: {
         state: "error",
         a11y: [

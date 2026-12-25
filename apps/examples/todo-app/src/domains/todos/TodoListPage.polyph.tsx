@@ -1,12 +1,12 @@
-import { component, Each, Link, t } from "polyph";
+import { component, Each, Link, mock, t, type RedirectTarget } from "polyph";
 import { defineStyles } from "vaporcss";
 import {
   createTodo,
   deleteTodo,
   listTodos,
+  TodoFilterSchema,
   TodoSchema,
   updateTodo,
-  type Todo,
 } from "./todos.api";
 import { appRoutes } from "../../app/routes";
 import { createSessionStore, SessionStore } from "../../shared/stores/session";
@@ -150,7 +150,7 @@ export const TodoListPage = component("TodoListPage", {
   props: {
     search: t.default(
       t.object({
-        filter: t.default(t.string(), "all"),
+        filter: t.default(TodoFilterSchema, "all"),
         q: t.default(t.string(), ""),
       }),
       { filter: "all", q: "" },
@@ -173,12 +173,27 @@ export const TodoListPage = component("TodoListPage", {
     retry: null,
     logout: null,
   },
+  tasks: {
+    toggle: {
+      run: updateTodo.from(({ event: { id, title, done } }) => ({
+        id,
+        title,
+        done: !done,
+      })),
+      key: ({ id }) => id,
+    },
+    delete: {
+      run: deleteTodo.from(({ event, props }) => ({
+        id: event,
+        ...props.search,
+      })),
+      key: (id) => id,
+    },
+  },
   initial: "loading",
   ctx: (props) => ({
     newTitle: "",
     searchDraft: props.search.q,
-    pendingTodo: null as Todo | null,
-    pendingDeleteId: null as string | null,
     error: null as string | null,
   }),
   states: {
@@ -222,28 +237,13 @@ export const TodoListPage = component("TodoListPage", {
           guard: (ctx) => ctx.newTitle.trim().length > 0,
           assign: () => ({ error: null }),
         },
-        toggle: {
-          to: "toggling",
-          assign: (_, env) => ({
-            pendingTodo: env.event,
-            error: null,
-          }),
-        },
-        delete: {
-          to: "deleting",
-          guard: (_, env) => env.event.length > 0,
-          assign: (_, env) => ({
-            pendingDeleteId: env.event,
-            error: null,
-          }),
-        },
         logout: {
           to: "loggedOut",
         },
       },
     },
     searching: {
-      redirect: (ctx, env) =>
+      redirect: (ctx, env): RedirectTarget =>
         appRoutes.todos({
           search: {
             filter: env.props.search.filter,
@@ -267,54 +267,11 @@ export const TodoListPage = component("TodoListPage", {
         },
       },
     },
-    toggling: {
-      invoke: {
-        run: updateTodo.from(({ ctx }) => {
-          const item = ctx.pendingTodo!;
-          return {
-            id: item.id,
-            title: item.title,
-            done: !item.done,
-          };
-        }),
-        onDone: {
-          to: "idle",
-          assign: () => ({ pendingTodo: null, error: null }),
-        },
-        onError: {
-          to: "idle",
-          assign: (_, env) => ({
-            pendingTodo: null,
-            error: env.error.message,
-          }),
-        },
-      },
-    },
-    deleting: {
-      invoke: {
-        run: deleteTodo.from(({ ctx, props }) => ({
-          id: ctx.pendingDeleteId!,
-          filter: props.search.filter,
-          q: props.search.q,
-        })),
-        onDone: {
-          to: "idle",
-          assign: () => ({ pendingDeleteId: null, error: null }),
-        },
-        onError: {
-          to: "idle",
-          assign: (_, env) => ({
-            pendingDeleteId: null,
-            error: env.error.message,
-          }),
-        },
-      },
-    },
     loggedOut: {
       enter: (_, env) => {
         env.stores.session.send("logout");
       },
-      redirect: () => appRoutes.login(),
+      redirect: (): RedirectTarget => appRoutes.login(),
     },
   },
   contract: {
@@ -322,12 +279,13 @@ export const TodoListPage = component("TodoListPage", {
       (snap) =>
         snap.state === "creating" &&
         String(snap.ctx.newTitle ?? "").trim().length === 0,
-      (snap) => snap.state === "deleting" && snap.ctx.pendingDeleteId === null,
     ],
   },
-  view: ({ ctx, props, stores, queries, state, send }) => {
-    const isBusy =
-      state === "creating" || state === "toggling" || state === "deleting";
+  view: ({ ctx, props, stores, queries, state, tasks, send }) => {
+    const error =
+      ctx.error ??
+      tasks.toggle.error()?.message ??
+      tasks.delete.error()?.message;
 
     return (
       <main class={sharedStyles.pageContainer}>
@@ -342,7 +300,11 @@ export const TodoListPage = component("TodoListPage", {
                 ? `Signed in as ${String(stores.session.ctx.email)}`
                 : "Guest"}
             </span>
-            <button class={sharedStyles.button} type="button" onClick={() => send("logout")}>
+            <button
+              class={sharedStyles.button}
+              type="button"
+              onClick={() => send("logout")}
+            >
               Log out
             </button>
           </div>
@@ -428,27 +390,35 @@ export const TodoListPage = component("TodoListPage", {
           <button
             class={`${sharedStyles.button} ${sharedStyles.buttonPrimary} ${styles.inlineFormButton}`}
             type="submit"
-            disabled={isBusy || ctx.newTitle.trim().length === 0}
+            disabled={state === "creating" || ctx.newTitle.trim().length === 0}
           >
             Add Todo
           </button>
         </form>
 
-        {ctx.error ? (
-          <p class={sharedStyles.alert} role="alert" aria-label={ctx.error}>
-            {ctx.error}
+        {error ? (
+          <p class={sharedStyles.alert} role="alert" aria-label={error}>
+            {error}
           </p>
         ) : null}
 
         {queries.todos.match({
           loading: () => (
-            <p class={sharedStyles.statusText} role="status" aria-label="Loading todos...">
+            <p
+              class={sharedStyles.statusText}
+              role="status"
+              aria-label="Loading todos..."
+            >
               Loading todos...
             </p>
           ),
           error: (err) => (
             <div>
-              <p class={sharedStyles.alert} role="alert" aria-label={err.message}>
+              <p
+                class={sharedStyles.alert}
+                role="alert"
+                aria-label={err.message}
+              >
                 {err.message}
               </p>
               <button
@@ -462,7 +432,9 @@ export const TodoListPage = component("TodoListPage", {
           ),
           ready: (items) =>
             items.length === 0 ? (
-              <p class={sharedStyles.statusText}>No todos match the current filter.</p>
+              <p class={sharedStyles.statusText}>
+                No todos match the current filter.
+              </p>
             ) : (
               <ul class={styles.todoList}>
                 <Each items={items} key={(item) => item.id}>
@@ -475,7 +447,7 @@ export const TodoListPage = component("TodoListPage", {
                             : styles.toggleBtn
                         }
                         type="button"
-                        disabled={isBusy}
+                        disabled={tasks.toggle.pending(item.id)}
                         aria-label={
                           item.done
                             ? `Mark ${item.title} active`
@@ -505,7 +477,7 @@ export const TodoListPage = component("TodoListPage", {
                         <button
                           class={`${sharedStyles.button} ${sharedStyles.buttonDanger} ${styles.actionBtn}`}
                           type="button"
-                          disabled={isBusy}
+                          disabled={tasks.delete.pending(item.id)}
                           aria-label={`Delete ${item.title}`}
                           onClick={() => send("delete", item.id)}
                         >
@@ -525,7 +497,7 @@ export const TodoListPage = component("TodoListPage", {
     {
       name: "shows loading message while fetching todos",
       stores: [createSessionStore()],
-      mocks: new Map([[listTodos, () => new Promise(() => {})]]),
+      mocks: [mock.pending(listTodos)],
       expect: {
         state: "loading",
         a11y: [{ role: "status", name: "Loading todos...", exists: true }],
@@ -534,14 +506,7 @@ export const TodoListPage = component("TodoListPage", {
     {
       name: "shows error alert and retry button when listTodos fails",
       stores: [createSessionStore()],
-      mocks: new Map([
-        [
-          listTodos,
-          () => {
-            throw new Error("Network down");
-          },
-        ],
-      ]),
+      mocks: [mock.error(listTodos, "Network down")],
       expect: {
         state: "error",
         a11y: [
@@ -553,10 +518,10 @@ export const TodoListPage = component("TodoListPage", {
     {
       name: "renders todos with Each and creates a new todo",
       stores: [createSessionStore()],
-      mocks: new Map([
-        [listTodos, [{ id: "1", title: "Write docs", done: false }]],
-        [createTodo, { id: "2", title: "Ship example", done: false }],
-      ]),
+      mocks: [
+        mock(listTodos, [{ id: "1", title: "Write docs", done: false }]),
+        mock(createTodo, { id: "2", title: "Ship example", done: false }),
+      ],
       steps: [
         { input: { role: "textbox", name: "New todo" }, value: "Ship example" },
         { click: { role: "button", name: "Add Todo" } },
@@ -573,19 +538,13 @@ export const TodoListPage = component("TodoListPage", {
     {
       name: "rolls back optimistic delete when deleteTodo fails",
       stores: [createSessionStore()],
-      mocks: new Map([
-        [listTodos, [{ id: "1", title: "Keep me", done: false }]],
-        [
-          deleteTodo,
-          () => {
-            throw new Error("Delete failed");
-          },
-        ],
-      ]),
+      mocks: [
+        mock(listTodos, [{ id: "1", title: "Keep me", done: false }]),
+        mock.error(deleteTodo, "Delete failed"),
+      ],
       steps: [{ click: { role: "button", name: "Delete Keep me" } }],
       expect: {
         state: "idle",
-        ctx: { error: "Delete failed" },
         a11y: [
           { role: "alert", name: "Delete failed" },
           { role: "link", name: "Edit Keep me" },

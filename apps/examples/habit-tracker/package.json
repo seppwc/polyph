@@ -8,6 +8,7 @@
     "build": "vite build",
     "check": "polyph check src/ --strict",
     "test": "polyph check src/ --strict && polyph test src/",
+    "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts*\""
   },
   "dependencies": {
