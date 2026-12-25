@@ -14,10 +14,11 @@ function isHtmlElement(element: Element): element is HTMLElement {
 
 function isTextField(
   element: Element,
-): element is HTMLInputElement | HTMLTextAreaElement {
+): element is HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement {
   return (
     element instanceof HTMLInputElement ||
-    element instanceof HTMLTextAreaElement
+    element instanceof HTMLTextAreaElement ||
+    element instanceof HTMLSelectElement
   );
 }
 
@@ -100,5 +101,8 @@ export class DomStepper implements DomStepperPort {
     }
     field.value = value;
     field.dispatchEvent(new Event("input", { bubbles: true }));
+    if (field instanceof HTMLSelectElement) {
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    }
   }
 }

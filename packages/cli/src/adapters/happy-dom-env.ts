@@ -10,6 +10,7 @@ const DOM_GLOBALS = [
   "HTMLButtonElement",
   "HTMLInputElement",
   "HTMLTextAreaElement",
+  "HTMLSelectElement",
   "HTMLAnchorElement",
   "Event",
   "MouseEvent",
