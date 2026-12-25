@@ -5,19 +5,48 @@ import {
   type SyncSchemaParsers,
 } from "../validation/parsers";
 
+export interface StringAst {
+  readonly kind: "string";
+  readonly min?: number;
+  readonly max?: number;
+  /** Source of the regular expression the value must match. */
+  readonly pattern?: string;
+  readonly format?: "email";
+}
+
+interface NumericAst<Kind extends "number" | "int"> {
+  readonly kind: Kind;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+export type NumberAst = NumericAst<"number">;
+export type IntAst = NumericAst<"int">;
+
+export type LiteralValue = string | number | boolean | null;
+
 export type SchemaAst =
-  | { readonly kind: "string" }
-  | { readonly kind: "number" }
-  | { readonly kind: "int" }
+  | StringAst
+  | NumberAst
+  | IntAst
   | { readonly kind: "boolean" }
   | { readonly kind: "date" }
-  | { readonly kind: "array"; readonly element: SchemaAst }
+  | { readonly kind: "enum"; readonly values: ReadonlyArray<string> }
+  | { readonly kind: "literal"; readonly value: LiteralValue }
+  | {
+      readonly kind: "array";
+      readonly element: SchemaAst;
+      readonly min?: number;
+      readonly max?: number;
+    }
+  | { readonly kind: "record"; readonly value: SchemaAst }
   | {
       readonly kind: "object";
       readonly shape: Readonly<Record<string, SchemaAst>>;
     }
   | { readonly kind: "union"; readonly options: ReadonlyArray<SchemaAst> }
   | { readonly kind: "optional"; readonly inner: SchemaAst }
+  | { readonly kind: "nullable"; readonly inner: SchemaAst }
   | {
       readonly kind: "default";
       readonly inner: SchemaAst;
