@@ -1,4 +1,4 @@
-import { component, createRouter, Router } from "polyph";
+import { component, createRouter, mock, Router } from "polyph";
 import { listHabits } from "../domains/habits/habits.api";
 import { appRoutes } from "./routes";
 import {
@@ -18,7 +18,7 @@ export const App = component("App", {
     {
       name: "mounts router and shows loading state for habits",
       stores: [createPreferencesStore()],
-      mocks: new Map([[listHabits, () => new Promise(() => {})]]),
+      mocks: [mock.pending(listHabits)],
       expect: {
         state: null,
         a11y: [{ role: "status", name: "Loading habits...", exists: true }],
@@ -27,21 +27,18 @@ export const App = component("App", {
     {
       name: "mounts router and renders HabitListPage when habits load",
       stores: [createPreferencesStore()],
-      mocks: new Map([
-        [
-          listHabits,
-          [
-            {
-              id: "1",
-              name: "Morning walk",
-              cadence: "daily",
-              streak: 5,
-              completedToday: false,
-              notes: "",
-            },
-          ],
-        ],
-      ]),
+      mocks: [
+        mock(listHabits, [
+          {
+            id: "1",
+            name: "Morning walk",
+            cadence: "daily",
+            streak: 5,
+            completedToday: false,
+            notes: "",
+          },
+        ]),
+      ],
       expect: {
         state: null,
         a11y: [
@@ -53,14 +50,7 @@ export const App = component("App", {
     {
       name: "mounts router and renders error state when listHabits fails",
       stores: [createPreferencesStore()],
-      mocks: new Map([
-        [
-          listHabits,
-          () => {
-            throw new Error("API unavailable");
-          },
-        ],
-      ]),
+      mocks: [mock.error(listHabits, "API unavailable")],
       expect: {
         state: null,
         a11y: [

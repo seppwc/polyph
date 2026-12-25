@@ -8,17 +8,26 @@ export const TodoSchema = t.object({
 
 export type Todo = t.infer<typeof TodoSchema>;
 
+export const TodoChangesSchema = t.object({
+  title: t.string({ min: 1 }),
+  done: t.boolean(),
+});
+
+export type TodoChanges = t.infer<typeof TodoChangesSchema>;
+
 export const SessionPayloadSchema = t.object({
   userId: t.string(),
   email: t.string(),
   token: t.string(),
 });
 
+export const CredentialsSchema = t.object({
+  email: t.email(),
+  password: t.string({ min: 4 }),
+});
+
 export const loginUser = query.write({
-  args: t.object({
-    email: t.string(),
-    password: t.string(),
-  }),
+  args: CredentialsSchema,
   returns: SessionPayloadSchema,
   run: async ({ email, password }) => {
     const res = await fetch("/api/login", {
@@ -33,9 +42,11 @@ export const loginUser = query.write({
   },
 });
 
+export const TodoFilterSchema = t.enum(["all", "active", "completed"]);
+
 export const listTodos = query.read({
   args: t.object({
-    filter: t.default(t.string(), "all"),
+    filter: t.default(TodoFilterSchema, "all"),
     q: t.default(t.string(), ""),
   }),
   returns: t.array(TodoSchema),
@@ -106,7 +117,7 @@ export const updateTodo = query.write({
 export const deleteTodo = query.write({
   args: t.object({
     id: t.string(),
-    filter: t.default(t.string(), "all"),
+    filter: t.default(TodoFilterSchema, "all"),
     q: t.default(t.string(), ""),
   }),
   returns: t.object({

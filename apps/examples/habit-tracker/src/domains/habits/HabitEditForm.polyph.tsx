@@ -1,5 +1,10 @@
-import { component, Link, t } from "polyph";
-import { HabitSchema, updateHabit } from "./habits.api";
+import { component, Link, mock, t } from "polyph";
+import {
+  HabitChangesSchema,
+  HabitSchema,
+  updateHabit,
+  type HabitChanges,
+} from "./habits.api";
 import { appRoutes } from "../../app/routes";
 import { sharedStyles } from "../../app/styles";
 
@@ -8,44 +13,26 @@ export const HabitEditForm = component("HabitEditForm", {
     habit: HabitSchema,
     onSaved: t.event(HabitSchema),
   },
-  events: {
-    setName: t.string(),
-    setCadence: t.string(),
-    setNotes: t.string(),
-    submit: null,
+  events: { save: HabitChangesSchema },
+  form: {
+    submit: "save",
+    initial: ({ habit }) => ({
+      name: habit.name,
+      cadence: habit.cadence,
+      notes: habit.notes,
+    }),
   },
   initial: "editing",
-  ctx: (props) => ({
-    name: props.habit.name,
-    cadence: props.habit.cadence,
-    notes: props.habit.notes,
+  ctx: {
+    changes: null as HabitChanges | null,
     error: null as string | null,
-  }),
+  },
   states: {
     editing: {
       on: {
-        setName: {
-          assign: (_, env) => ({
-            name: env.event,
-            error: null,
-          }),
-        },
-        setCadence: {
-          assign: (_, env) => ({
-            cadence: env.event === "weekly" ? "weekly" : "daily",
-            error: null,
-          }),
-        },
-        setNotes: {
-          assign: (_, env) => ({
-            notes: env.event,
-            error: null,
-          }),
-        },
-        submit: {
+        save: {
           to: "saving",
-          guard: (ctx) => ctx.name.trim().length > 0,
-          assign: () => ({ error: null }),
+          assign: (_, { event }) => ({ changes: event, error: null }),
         },
       },
     },
@@ -53,25 +40,11 @@ export const HabitEditForm = component("HabitEditForm", {
       invoke: {
         run: updateHabit.from(({ ctx, props }) => ({
           id: props.habit.id,
-          name: ctx.name.trim(),
-          cadence: ctx.cadence,
-          notes: ctx.notes,
+          ...ctx.changes!,
         })),
         onDone: {
           to: "saved",
-          assign: (_, env) => {
-            const updated = env.event as {
-              name: string;
-              cadence: string;
-              notes: string;
-            };
-            return {
-              name: updated.name,
-              cadence: updated.cadence,
-              notes: updated.notes,
-              error: null,
-            };
-          },
+          effect: (_, { event, props }) => props.onSaved?.(event),
         },
         onError: {
           to: "editing",
@@ -80,32 +53,16 @@ export const HabitEditForm = component("HabitEditForm", {
       },
     },
     saved: {
-      enter: (_, env) => {
-        const updated = env.event as {
-          id: string;
-          name: string;
-          cadence: string;
-          streak: number;
-          completedToday: boolean;
-          notes: string;
-        };
-        if (updated) {
-          env.props.onSaved?.(updated);
-        }
-      },
       redirect: () => appRoutes.habits(),
     },
   },
   contract: {
     never: [
       (snap) => snap.state === "saving" && snap.ctx.error !== null,
-      (snap) =>
-        snap.state === "saving" &&
-        String(snap.ctx.name ?? "").trim().length === 0,
+      (snap) => snap.state === "saving" && snap.ctx.changes === null,
     ],
   },
-  view: (v) => {
-    const { ctx, props, send } = v;
+  view: ({ ctx, form, props, state }) => {
     return (
       <section>
         <h1 class={sharedStyles.heading}>Edit Habit</h1>
@@ -117,30 +74,23 @@ export const HabitEditForm = component("HabitEditForm", {
             {ctx.error}
           </p>
         ) : null}
-        <form
-          class={sharedStyles.stackForm}
-          onSubmit={(e) => {
-            e.preventDefault();
-            send("submit");
-          }}
-        >
+        <form class={sharedStyles.stackForm} {...form.props}>
           <label class={sharedStyles.field}>
             Habit name
             <input
               class={sharedStyles.input}
               type="text"
               aria-label="Habit name"
-              value={ctx.name}
-              onInput={(e) => send("setName", e.currentTarget.value)}
+              {...form.field("name")}
             />
           </label>
+          <p class={sharedStyles.alert} {...form.errorProps("name")} />
           <label class={sharedStyles.field}>
             Cadence
             <select
               class={sharedStyles.input}
               aria-label="Cadence"
-              value={ctx.cadence}
-              onChange={(e) => send("setCadence", e.currentTarget.value)}
+              {...form.field("cadence")}
             >
               <option value="daily">Daily</option>
               <option value="weekly">Weekly</option>
@@ -152,17 +102,16 @@ export const HabitEditForm = component("HabitEditForm", {
               class={sharedStyles.input}
               type="text"
               aria-label="Notes"
-              value={ctx.notes}
-              onInput={(e) => send("setNotes", e.currentTarget.value)}
+              {...form.field("notes")}
             />
           </label>
           <div class={sharedStyles.formActions}>
             <button
               class={`${sharedStyles.button} ${sharedStyles.buttonPrimary}`}
               type="submit"
-              disabled={v.state === "saving"}
+              disabled={state === "saving"}
             >
-              {v.state === "saving" ? "Saving..." : "Save habit"}
+              {state === "saving" ? "Saving..." : "Save habit"}
             </button>
             <Link class={sharedStyles.button} to={appRoutes.habits()}>
               Back to habits
@@ -185,31 +134,33 @@ export const HabitEditForm = component("HabitEditForm", {
           notes: "Around the park",
         },
       },
-      mocks: new Map([
-        [
-          updateHabit,
-          {
-            id: "1",
-            name: "Evening walk",
-            cadence: "weekly",
-            streak: 5,
-            completedToday: true,
-            notes: "Updated note",
-          },
-        ],
-      ]),
+      mocks: [
+        mock(updateHabit, {
+          id: "1",
+          name: "Evening walk",
+          cadence: "weekly",
+          streak: 5,
+          completedToday: true,
+          notes: "Updated note",
+        }),
+      ],
       steps: [
-        { input: { role: "textbox", name: "Habit name" }, value: "Evening walk" },
-        { send: "setCadence", payload: "weekly" },
+        {
+          input: { role: "textbox", name: "Habit name" },
+          value: "Evening walk",
+        },
+        { input: { role: "combobox", name: "Cadence" }, value: "weekly" },
         { input: { role: "textbox", name: "Notes" }, value: "Updated note" },
         { click: { role: "button", name: "Save habit" } },
       ],
       expect: {
         state: "saved",
         ctx: {
-          name: "Evening walk",
-          cadence: "weekly",
-          notes: "Updated note",
+          changes: {
+            name: "Evening walk",
+            cadence: "weekly",
+            notes: "Updated note",
+          },
           error: null,
         },
         a11y: [{ role: "heading", name: "Edit Habit", level: 1 }],
@@ -227,14 +178,7 @@ export const HabitEditForm = component("HabitEditForm", {
           notes: "",
         },
       },
-      mocks: new Map([
-        [
-          updateHabit,
-          () => {
-            throw new Error("Save failed");
-          },
-        ],
-      ]),
+      mocks: [mock.error(updateHabit, "Save failed")],
       steps: [{ click: { role: "button", name: "Save habit" } }],
       expect: {
         state: "editing",

@@ -1,5 +1,5 @@
-import { component, t } from "polyph";
-import { loginUser } from "../todos/todos.api";
+import { component, mock, type RedirectTarget } from "polyph";
+import { CredentialsSchema, loginUser } from "../todos/todos.api";
 import { appRoutes } from "../../app/routes";
 import { createSessionStore, SessionStore } from "../../shared/stores/session";
 import { sharedStyles } from "../../app/styles";
@@ -7,48 +7,28 @@ import { PolyphLogo } from "../../shared/components/PolyphLogo.polyph";
 
 export const LoginPage = component("LoginPage", {
   stores: { session: SessionStore },
-  events: {
-    setEmail: t.string(),
-    setPassword: t.string(),
-    submit: null,
-  },
+  events: { signIn: CredentialsSchema },
+  form: { submit: "signIn" },
   initial: "editing",
   ctx: {
-    email: "",
-    password: "",
+    credentials: { email: "", password: "" },
     error: null as string | null,
   },
   states: {
     editing: {
       on: {
-        setEmail: {
-          assign: (_, env) => ({
-            email: env.event,
-            error: null,
-          }),
-        },
-        setPassword: {
-          assign: (_, env) => ({
-            password: env.event,
-            error: null,
-          }),
-        },
-        submit: {
+        signIn: {
           to: "submitting",
-          guard: (ctx) => ctx.email.trim().length > 0,
-          assign: () => ({ error: null }),
+          assign: (_, { event }) => ({ credentials: event, error: null }),
         },
       },
     },
     submitting: {
       invoke: {
-        run: loginUser.from(({ ctx }) => ({
-          email: ctx.email.trim(),
-          password: ctx.password,
-        })),
+        run: loginUser.from(({ ctx }) => ctx.credentials),
         onDone: {
           to: "authenticated",
-          assign: () => ({ error: null }),
+          effect: (_, { event, stores }) => stores.session.send("login", event),
         },
         onError: {
           to: "editing",
@@ -57,27 +37,16 @@ export const LoginPage = component("LoginPage", {
       },
     },
     authenticated: {
-      enter: (_, env) => {
-        const result = env.event as
-          | { userId: string; email: string; token: string }
-          | undefined;
-        if (result && result.userId) {
-          env.stores.session.send("login", result);
-        }
-      },
-      redirect: () => appRoutes.todos(),
+      redirect: (): RedirectTarget => appRoutes.todos(),
     },
   },
   contract: {
-    never: [
-      (snap) => snap.state === "submitting" && snap.ctx.error !== null,
-      (snap) =>
-        snap.state === "submitting" &&
-        String(snap.ctx.email ?? "").trim().length === 0,
-    ],
+    never: [(snap) => snap.state === "submitting" && snap.ctx.error !== null],
   },
-  view: ({ ctx, state, send }) => (
-    <main class={`${sharedStyles.pageContainer} ${sharedStyles.pageContainerNarrow}`}>
+  view: ({ ctx, form, state }) => (
+    <main
+      class={`${sharedStyles.pageContainer} ${sharedStyles.pageContainerNarrow}`}
+    >
       <div class={sharedStyles.brandCenter}>
         <PolyphLogo />
         <h1 class={sharedStyles.heading}>Sign In</h1>
@@ -90,13 +59,7 @@ export const LoginPage = component("LoginPage", {
           {ctx.error}
         </p>
       ) : null}
-      <form
-        class={sharedStyles.stackForm}
-        onSubmit={(e) => {
-          e.preventDefault();
-          send("submit");
-        }}
-      >
+      <form class={sharedStyles.stackForm} {...form.props}>
         <label class={sharedStyles.field}>
           Email
           <input
@@ -104,11 +67,10 @@ export const LoginPage = component("LoginPage", {
             type="email"
             aria-label="Email"
             placeholder="ada@example.com"
-            required
-            value={ctx.email}
-            onInput={(e) => send("setEmail", e.currentTarget.value)}
+            {...form.field("email")}
           />
         </label>
+        <p class={sharedStyles.alert} {...form.errorProps("email")} />
         <label class={sharedStyles.field}>
           Password
           <input
@@ -116,12 +78,10 @@ export const LoginPage = component("LoginPage", {
             type="password"
             aria-label="Password"
             placeholder="At least 4 characters"
-            required
-            minLength={4}
-            value={ctx.password}
-            onInput={(e) => send("setPassword", e.currentTarget.value)}
+            {...form.field("password")}
           />
         </label>
+        <p class={sharedStyles.alert} {...form.errorProps("password")} />
         <button
           class={`${sharedStyles.button} ${sharedStyles.buttonPrimary}`}
           type="submit"
@@ -136,47 +96,52 @@ export const LoginPage = component("LoginPage", {
     {
       name: "signs in with valid credentials and updates session store",
       stores: [createSessionStore()],
-      mocks: new Map([
-        [
-          loginUser,
-          {
-            userId: "user-1",
-            email: "ada@example.com",
-            token: "tok-123",
-          },
-        ],
-      ]),
+      mocks: [
+        mock(loginUser, {
+          userId: "user-1",
+          email: "ada@example.com",
+          token: "tok-123",
+        }),
+      ],
       steps: [
         { input: { role: "textbox", name: "Email" }, value: "ada@example.com" },
-        { send: "setPassword", payload: "secret123" },
+        { input: { name: "Password" }, value: "secret123" },
         { click: { role: "button", name: "Sign in" } },
       ],
       expect: {
         state: "authenticated",
-        ctx: { email: "ada@example.com", error: null },
+        ctx: { error: null },
         a11y: [{ role: "heading", name: "Sign In", level: 1 }],
       },
     },
     {
       name: "shows error alert when login fails",
       stores: [createSessionStore()],
-      mocks: new Map([
-        [
-          loginUser,
-          () => {
-            throw new Error("Invalid email or password");
-          },
-        ],
-      ]),
+      mocks: [mock.error(loginUser, "Invalid email or password")],
       steps: [
         { input: { role: "textbox", name: "Email" }, value: "ada@example.com" },
-        { send: "setPassword", payload: "wrong" },
+        { input: { name: "Password" }, value: "wrong-password" },
         { click: { role: "button", name: "Sign in" } },
       ],
       expect: {
         state: "editing",
         ctx: { error: "Invalid email or password" },
         a11y: [{ role: "alert", name: "Invalid email or password" }],
+      },
+    },
+    {
+      name: "explains invalid fields and stays on the form",
+      stores: [createSessionStore()],
+      steps: [
+        { input: { role: "textbox", name: "Email" }, value: "ada" },
+        { click: { role: "button", name: "Sign in" } },
+      ],
+      expect: {
+        state: "editing",
+        a11y: [
+          { role: "alert", name: "Enter a valid email address" },
+          { role: "alert", name: "Required" },
+        ],
       },
     },
   ],

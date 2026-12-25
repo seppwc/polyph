@@ -1,9 +1,13 @@
 import { query, t } from "polyph";
 
+export const CadenceSchema = t.enum(["daily", "weekly"]);
+
+export const CadenceFilterSchema = t.enum(["all", "daily", "weekly"]);
+
 export const HabitSchema = t.object({
   id: t.string(),
   name: t.string(),
-  cadence: t.string(),
+  cadence: CadenceSchema,
   streak: t.int(),
   completedToday: t.boolean(),
   notes: t.string(),
@@ -11,9 +15,17 @@ export const HabitSchema = t.object({
 
 export type Habit = t.infer<typeof HabitSchema>;
 
+export const HabitChangesSchema = t.object({
+  name: t.string({ min: 1 }),
+  cadence: CadenceSchema,
+  notes: t.string(),
+});
+
+export type HabitChanges = t.infer<typeof HabitChangesSchema>;
+
 export const listHabits = query.read({
   args: t.object({
-    cadence: t.default(t.string(), "all"),
+    cadence: t.default(CadenceFilterSchema, "all"),
     q: t.default(t.string(), ""),
   }),
   returns: t.array(HabitSchema),
@@ -44,7 +56,7 @@ export const getHabit = query.read({
 export const createHabit = query.write({
   args: t.object({
     name: t.string(),
-    cadence: t.default(t.string(), "daily"),
+    cadence: t.default(CadenceSchema, "daily"),
   }),
   returns: HabitSchema,
   invalidates: [listHabits],
@@ -65,7 +77,7 @@ export const toggleHabitCheckIn = query.write({
   args: t.object({
     id: t.string(),
     completedToday: t.boolean(),
-    cadence: t.default(t.string(), "all"),
+    cadence: t.default(CadenceFilterSchema, "all"),
     q: t.default(t.string(), ""),
   }),
   returns: HabitSchema,
@@ -105,7 +117,7 @@ export const updateHabit = query.write({
   args: t.object({
     id: t.string(),
     name: t.string(),
-    cadence: t.string(),
+    cadence: CadenceSchema,
     notes: t.string(),
   }),
   returns: HabitSchema,
@@ -126,7 +138,7 @@ export const updateHabit = query.write({
 export const deleteHabit = query.write({
   args: t.object({
     id: t.string(),
-    cadence: t.default(t.string(), "all"),
+    cadence: t.default(CadenceFilterSchema, "all"),
     q: t.default(t.string(), ""),
   }),
   returns: t.object({
