@@ -1,0 +1,88 @@
+# Debugging
+
+State, events and data are plain values in Polyph, so most questions can be answered by reading them.
+
+## See the Running App
+
+While `vite` runs, `http://localhost:5173/__polyph` returns the open app as JSON:
+
+| Key | Contents |
+| --- | --- |
+| `connected`, `timestamp` | Whether an app has reported, and when. |
+| `app` | State and `ctx` of the root component, accessibility tree, cached queries and route. |
+| `componentTree` | Every mounted component with its state. |
+| `bindings` | Which components use which stores, props and queries. |
+| `stores` | State and `ctx` of each store. |
+| `routes`, `api` | The route table and endpoints. |
+| `static` | What the source files define, also when no app is open. |
+
+Production builds have no such address. The response contains whatever is in `ctx` and your stores, including tokens, so do not expose a dev server to people you do not trust.
+
+## Inspect from Code
+
+`mount` returns the same information:
+
+```tsx
+const app = mount(() => <App />, { target, verify: true });
+
+app.snapshot().state; // state of the root component
+app.snapshot().components; // every component: state, ctx, form, tasks
+app.snapshot().query; // cached data and its status
+app.log(); // what happened, in order
+```
+
+### Read the Log
+
+| Event | Meaning |
+| --- | --- |
+| `transition` | An event moved a machine. `from`, `to`, `event` and `payload` say how. |
+| `blocked` | A `guard` returned `false`. |
+| `ignored` | The current state does not handle the event. |
+| `query:fetch`, `query:ready`, `query:error` | A request started, succeeded or failed. |
+| `nav:navigate`, `nav:redirect`, `nav:blocked` | The router moved, was redirected by a guard, or stayed. |
+
+Transition events are named after what caused them: your event, `invoke.done`, `invoke.error`, or `after:<milliseconds>`.
+
+### Replay a Bug
+
+`app.replay(events)` sends the recorded events to a freshly mounted app and puts the recorded query data in its cache. Attach `JSON.stringify(app.log())` to a bug report, then:
+
+```tsx
+const app = mount(() => <App />);
+app.replay(recordedEvents);
+app.snapshot();
+```
+
+The replayed app still starts its own requests, for example when an event leads to a state with `invoke`. Replay against a test server, not production.
+
+Give endpoints an [`id`](/docs/core/query#stable-endpoint-ids-unreleased) if the log comes from another build. A log contains the data your users entered, so handle it accordingly.
+
+## Common Questions
+
+### Nothing happens when I send an event
+
+Look for `ignored` or `blocked` in `app.log()`. `ignored` means the current state has no such event in `on`. `blocked` means that a guard said no. `can("event")` in `view` tells you in advance, which is useful for `disabled`.
+
+### The page does not update
+
+`polyph check` reports values that `view` reads only once (`POLYPH420`). See [Read Values Inside JSX](/docs/guides/coming-from-react#read-values-inside-jsx).
+
+### The list shows old data after saving
+
+Add the read endpoint to `invalidates` of the write. See [Invalidation](/docs/core/query#invalidation).
+
+### A query stays `idle`
+
+Its `.from(...)` returned `null`, which means "do not load yet".
+
+### An example cannot find a button
+
+The failure lists the role and name it looked for. Print the accessibility tree with `app.snapshot().a11y`, or look at `app.a11y` in `/__polyph`. Text inside `role="alert"` or `role="status"` is not part of the name; give those elements an `aria-label`.
+
+### TypeScript says a page "implicitly has type 'any'"
+
+The page and the route table refer to each other. See [Pages That Link to Their Own Route Table](/docs/router#pages-that-link-to-their-own-route-table).
+
+### A direct link gives a 404 in production
+
+Your server must answer every path with `index.html`. See [Deploy](/docs/router#deploy).

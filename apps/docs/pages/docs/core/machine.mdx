@@ -71,13 +71,35 @@ saving: {
 
 `guard`, `assign`, `effect`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
 
-`env` has five fields: `{ props, event, error, stores, queries }`.
+`env` has four fields: `{ props, event, error, stores }`.
 
 - `props`: initial properties passed in `machine(def, { props })`.
 - `event`: event payload from `send(event, payload)`, or the resolved value in `onDone`.
 - `error`: thrown `Error` in `onError`.
 - `stores`: bound stores declared in `stores`.
-- `queries`: bound query endpoints declared in `queries`.
+
+## Options of a State
+
+| Option | Description |
+| --- | --- |
+| `on` | Transitions by event. |
+| `invoke` | A request that runs while in this state. |
+| `after` | Transitions by delay in milliseconds. |
+| `enter`, `exit` | Functions that run when the state is entered or left. |
+| `redirect` | Route to go to when the state is entered, or a function that returns one. Return `null` to stay. |
+
+A state without options, such as `saved: {}`, is an end state.
+
+## Order of a Transition
+
+1. `guard` decides whether the transition happens.
+2. `assign` works out the new `ctx`.
+3. `exit` of the current state runs with the old `ctx`, and its timers and request are dropped.
+4. The new state and `ctx` are set.
+5. `effect` runs _(Unreleased)_.
+6. `enter` of the new state runs, then its `invoke` and timers start.
+
+Without `to`, only `guard`, `assign` and `effect` run.
 
 ## Dispatch Events
 

@@ -28,10 +28,179 @@ export const appRoutes = routes({
 - _(Unreleased)_ `title` sets the document title. It is a string or a function of `{ params, search }`. The deepest matched route that has one wins, and without one the page keeps the title from your HTML.
 - `notFound` is required in every `routes()` table (`POLYPH730`).
 - `params` validates dynamic path segments with `t` or any Standard Schema v1 validator.
-- Route guards cannot form redirect loops (`POLYPH720`).
-- _(Unreleased)_ Guards are synchronous. A guard that returns a promise throws.
-- _(Unreleased)_ A layout route stays mounted while its child routes, their params, or the search params change. It remounts when its own path params change.
-- _(Unreleased)_ Array fields in `search` read repeated keys: `?tag=a&tag=b` becomes `["a", "b"]`.
+- When several routes match a URL, a fixed segment wins over a param, so `/todos/new` beats `/todos/:id`.
+- A URL whose params or search do not satisfy their schema shows `notFound`.
+
+| Option of `route` | Description |
+| --- | --- |
+| `component` | The page. |
+| `params` | Schema of the `:name` segments. |
+| `search` | Schema of the query string. |
+| `guard` | Decides whether the page may be shown. |
+| `children` | Routes shown inside this one. |
+| `title` _(Unreleased)_ | Document title. |
+
+## Start the Router
+
+Create the router once and pass it to `<Router>`, which shows the matched page.
+
+```tsx
+import { component, createRouter, Router } from "polyph";
+import { appRoutes } from "./routes";
+import { SessionStore } from "./session";
+
+export const App = component("App", {
+  stores: { session: SessionStore },
+  view: ({ stores }) => {
+    const router = createRouter(appRoutes, {
+      stores: () => ({ session: stores.session.snapshot() }),
+    });
+    return <Router router={router} />;
+  },
+});
+```
+
+### Router Options
+
+| Option | Description |
+| --- | --- |
+| `stores` | What guards receive as `stores`. Pass a function so that they see current values. |
+| `initialPath` | Start here and keep the location in memory instead of the address bar. For tests. |
+| `history` | `createBrowserHistory()` (the default in a browser), `createMemoryHistory(path?)`, or your own. |
+
+The router also has `navigate(ref, { replace? })`, `replace(ref)`, `back()` and `subscribe(listener)`. Prefer `<Link>` and `redirect`, which show in the component where it leads.
+
+## Params and Search
+
+A page receives its route's params as props, and again as `params` and `search`. Declare the ones it uses:
+
+```tsx
+import { component, Link, route, routes, t } from "polyph";
+
+const Filters = t.object({
+  status: t.default(t.enum(["all", "open", "done"]), "all"),
+  page: t.default(t.int({ min: 1 }), 1),
+});
+
+const TodoListPage = component("TodoListPage", {
+  props: { search: Filters },
+  view: ({ props }) => (
+    <main>
+      <p>
+        Page {props.search.page} of {props.search.status} todos
+      </p>
+    </main>
+  ),
+});
+
+const NotFoundPage = component("NotFoundPage", {
+  view: () => <h1>Not found</h1>,
+});
+
+export const appRoutes = routes({
+  todos: route("/todos", { search: Filters, component: TodoListPage }),
+  notFound: route("*", { component: NotFoundPage }),
+});
+
+export const DoneLink = component("DoneLink", {
+  view: () => (
+    <Link to={appRoutes.todos({ search: { status: "done" } })}>Done</Link>
+  ),
+});
+```
+
+- Text from the URL is converted to what the schema asks for, so `?page=2` arrives as the number `2`.
+- Give search fields a `t.default`, so that the bare URL is valid.
+- Changing only the search updates the props of the page without mounting it again. Changing a param of its own path mounts a new one.
+- _(Unreleased)_ Array fields read repeated keys: `?tag=a&tag=b` becomes `["a", "b"]`.
+
+## Nest Routes in a Layout
+
+Routes in `children` show inside their parent, where it puts `<Outlet />`. Their paths continue the parent's path.
+
+```tsx
+import { component, Link, Outlet, route, routes, t } from "polyph";
+
+const SettingsLayout = component("SettingsLayout", {
+  view: () => (
+    <div>
+      <nav>
+        <Link to={appRoutes.settings.profile()}>Profile</Link>
+        <Link to={appRoutes.settings.team({ teamId: "1" })}>Team</Link>
+      </nav>
+      <Outlet />
+    </div>
+  ),
+});
+
+const ProfilePage = component("ProfilePage", {
+  view: () => <h1>Profile</h1>,
+});
+
+const TeamPage = component("TeamPage", {
+  props: { teamId: t.string() },
+  view: ({ props }) => <h1>Team {props.teamId}</h1>,
+});
+
+const NotFoundPage = component("NotFoundPage", {
+  view: () => <h1>Not found</h1>,
+});
+
+export const appRoutes = routes({
+  settings: route("/settings", {
+    component: SettingsLayout,
+    children: {
+      profile: route("/", { component: ProfilePage }),
+      team: route("/teams/:teamId", {
+        params: t.object({ teamId: t.string() }),
+        component: TeamPage,
+      }),
+    },
+  }),
+  notFound: route("*", { component: NotFoundPage }),
+});
+```
+
+_(Unreleased)_ A layout stays mounted while its child routes, their params, or the search params change. It remounts when its own path params change.
+
+## Guards
+
+`guard` runs before a page is shown. Guards of parent routes run first.
+
+| Returns | Result |
+| --- | --- |
+| `true` | The page is shown. |
+| `redirect("login")` or `redirect("todo", { id: "1" })` | The router goes to that route instead. |
+| `false` | The router stays where it is, or shows `notFound` if this is the first page. |
+
+It receives `{ params, search, stores, to, redirect }`. Guards that redirect to each other are an error (`POLYPH720`). _(Unreleased)_ Guards are synchronous, and one that returns a promise throws.
+
+A guard runs when navigating, not when a store changes. To leave a page on sign-out, use `redirect` on a state. Guards only decide what the browser shows; your server must still check who may read the data.
+
+## Read the Current Route
+
+`useRoute()` returns the current `name`, `path`, `pathname`, `params`, `search` and `isNotFound`, and `useRouter()` the router. Call them in `view` of a component inside `<Router>`, for example to mark the current link:
+
+```tsx
+import { component, Link, useRoute } from "polyph";
+import { appRoutes } from "./routes";
+
+export const HomeLink = component("HomeLink", {
+  view: () => {
+    const current = useRoute();
+    return (
+      <Link
+        to={appRoutes.home()}
+        aria-current={current.name === "home" ? "page" : undefined}
+      >
+        Home
+      </Link>
+    );
+  },
+});
+```
+
+A page should take its params from `props`, which keeps it testable on its own.
 
 ## Load Pages on Demand _(Unreleased)_
 
@@ -111,3 +280,8 @@ states: {
 ```
 
 - Passing raw URL strings or invalid params to `<Link>` or `redirect` fails at compile time (`POLYPH310`).
+- `<Link>` renders an `<a>`, so opening it in a new tab and `class` work as usual. `replace` swaps the current history entry instead of adding one.
+
+## Deploy
+
+Pages are handled in the browser, so the server must answer every path with `index.html`. Most static hosts have a setting for it, often called a single-page app fallback or rewrite. `vite` and `vite preview` do this already. Apps served from a subfolder such as `/app/` are not supported by the router yet.

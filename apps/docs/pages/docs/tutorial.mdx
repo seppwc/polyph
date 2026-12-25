@@ -1,0 +1,411 @@
+# Tutorial: a Reading List
+
+You will build an app that lists books, adds one with a form, updates and deletes rows, and shows each book on its own page. It uses one of each main concept: endpoints, a form, tasks, routes and examples.
+
+> This tutorial uses features that are on `main` and not yet in the latest published release.
+
+Start from a project set up as in [Getting Started](/docs/getting-started).
+
+## 1. Describe the Data
+
+Schemas give you types and runtime checks from one definition. Endpoints are the only place that talks to a server. This one keeps the books in memory so that you can follow along without a backend.
+
+```ts filename="src/books.api.ts"
+import { query, t } from "polyph";
+
+export const Book = t.object({
+  id: t.string(),
+  title: t.string(),
+  status: t.enum(["reading", "finished"]),
+});
+
+export const NewBook = t.object({
+  title: t.string({ min: 1, message: "Enter a title" }),
+});
+
+type BookRecord = t.infer<typeof Book>;
+
+let books: BookRecord[] = [
+  { id: "1", title: "Middlemarch", status: "reading" },
+  { id: "2", title: "Beloved", status: "finished" },
+];
+let nextId = 3;
+
+export const listBooks = query.read({
+  returns: t.array(Book),
+  run: async () => books,
+});
+
+export const getBook = query.read({
+  args: t.object({ id: t.string() }),
+  returns: Book,
+  run: async ({ id }) => {
+    const book = books.find((candidate) => candidate.id === id);
+    if (!book) throw new Error("Book not found");
+    return book;
+  },
+});
+
+export const addBook = query.write({
+  args: NewBook,
+  returns: Book,
+  invalidates: [listBooks],
+  run: async ({ title }) => {
+    const book: BookRecord = { id: String(nextId), title, status: "reading" };
+    nextId += 1;
+    books = [...books, book];
+    return book;
+  },
+});
+
+export const finishBook = query.write({
+  args: t.object({ id: t.string() }),
+  returns: t.object({ id: t.string() }),
+  invalidates: [listBooks, getBook],
+  run: async ({ id }) => {
+    books = books.map((book) =>
+      book.id === id ? { ...book, status: "finished" } : book,
+    );
+    return { id };
+  },
+});
+
+export const removeBook = query.write({
+  args: t.object({ id: t.string() }),
+  returns: t.object({ id: t.string() }),
+  invalidates: [listBooks],
+  run: async ({ id }) => {
+    books = books.filter((book) => book.id !== id);
+    return { id };
+  },
+});
+```
+
+`invalidates` names the reads that a write makes out of date. They load again when the write succeeds, so nothing copies server data by hand.
+
+## 2. Add a Form
+
+The form takes its fields from the schema of the event it submits. Saving is a state, and the request belongs to that state.
+
+```tsx filename="src/AddBook.polyph.tsx"
+import { component, mock } from "polyph";
+import { addBook, NewBook } from "./books.api";
+
+export const AddBook = component("AddBook", {
+  events: { add: NewBook },
+  form: { submit: "add", resetOn: "added" },
+  initial: "editing",
+  ctx: { error: null as string | null },
+  states: {
+    editing: { on: { add: { to: "adding" } } },
+    adding: {
+      invoke: {
+        run: addBook.from(({ event }) => event),
+        onDone: { to: "added", assign: () => ({ error: null }) },
+        onError: {
+          to: "editing",
+          assign: (_, { error }) => ({ error: error.message }),
+        },
+      },
+    },
+    added: { on: { add: { to: "adding" } } },
+  },
+  view: ({ ctx, form, state }) => (
+    <form {...form.props}>
+      <label>
+        Title
+        <input aria-label="Title" {...form.field("title")} />
+      </label>
+      <p {...form.errorProps("title")} />
+      {ctx.error ? (
+        <p role="alert" aria-label={ctx.error}>
+          {ctx.error}
+        </p>
+      ) : null}
+      <button disabled={state === "adding"}>Add book</button>
+    </form>
+  ),
+  examples: [
+    {
+      name: "adds a book and clears the field",
+      mocks: [mock(addBook, { id: "3", title: "Emma", status: "reading" })],
+      steps: [
+        { input: { role: "textbox", name: "Title" }, value: "Emma" },
+        { click: { role: "button", name: "Add book" } },
+      ],
+      expect: { state: "added" },
+    },
+    {
+      name: "asks for a title",
+      steps: [{ click: { role: "button", name: "Add book" } }],
+      expect: {
+        state: "editing",
+        a11y: [{ role: "alert", name: "Enter a title" }],
+      },
+    },
+    {
+      name: "keeps the form and shows why adding failed",
+      mocks: [mock.error(addBook, "The shelf is full")],
+      steps: [
+        { input: { role: "textbox", name: "Title" }, value: "Emma" },
+        { click: { role: "button", name: "Add book" } },
+      ],
+      expect: {
+        state: "editing",
+        a11y: [{ role: "alert", name: "The shelf is full" }],
+      },
+    },
+  ],
+});
+```
+
+## 3. Show the List
+
+The list reads its data through `queries`. Each row can be finished or removed while other rows are still busy, which is what `tasks` are for.
+
+```tsx filename="src/BookList.polyph.tsx"
+import { component, Each, Link, mock, t } from "polyph";
+import { AddBook } from "./AddBook.polyph";
+import { finishBook, listBooks, removeBook } from "./books.api";
+import { appRoutes } from "./routes";
+
+export const BookList = component("BookList", {
+  queries: { books: listBooks },
+  events: { finish: t.string(), remove: t.string() },
+  initial: "idle",
+  states: { idle: {} },
+  tasks: {
+    finish: {
+      run: finishBook.from(({ event }) => ({ id: event })),
+      key: (id) => id,
+    },
+    remove: {
+      run: removeBook.from(({ event }) => ({ id: event })),
+      key: (id) => id,
+    },
+  },
+  view: ({ queries, tasks, send }) => (
+    <main>
+      <h1>Reading list</h1>
+      <AddBook />
+      {queries.books.match({
+        loading: () => (
+          <p role="status" aria-label="Loading books">
+            Loading books
+          </p>
+        ),
+        error: (error, retry) => (
+          <button type="button" onClick={retry}>
+            {error.message}. Try again
+          </button>
+        ),
+        ready: (books) => (
+          <ul>
+            <Each items={books} key={(book) => book.id}>
+              {(book) => (
+                <li>
+                  <Link to={appRoutes.book({ id: book.id })}>{book.title}</Link>
+                  {book.status === "reading" ? (
+                    <button
+                      type="button"
+                      aria-label={`Finish ${book.title}`}
+                      disabled={tasks.finish.pending(book.id)}
+                      onClick={() => send("finish", book.id)}
+                    >
+                      Finish
+                    </button>
+                  ) : (
+                    <span>Finished</span>
+                  )}
+                  <button
+                    type="button"
+                    aria-label={`Remove ${book.title}`}
+                    disabled={tasks.remove.pending(book.id)}
+                    onClick={() => send("remove", book.id)}
+                  >
+                    Remove
+                  </button>
+                </li>
+              )}
+            </Each>
+          </ul>
+        ),
+      })}
+    </main>
+  ),
+  examples: [
+    {
+      name: "lists books",
+      mocks: [
+        mock(listBooks, [{ id: "1", title: "Emma", status: "reading" }]),
+      ],
+      expect: { a11y: [{ role: "link", name: "Emma" }] },
+    },
+    {
+      name: "disables only the row being removed",
+      mocks: [
+        mock(listBooks, [
+          { id: "1", title: "Emma", status: "reading" },
+          { id: "2", title: "Beloved", status: "finished" },
+        ]),
+        mock.pending(removeBook),
+      ],
+      steps: [{ click: { role: "button", name: "Remove Emma" } }],
+      expect: {
+        a11y: [
+          { role: "button", name: "Remove Emma", disabled: true },
+          { role: "button", name: "Remove Beloved", disabled: false },
+        ],
+      },
+    },
+    {
+      name: "shows a loading message",
+      mocks: [mock.pending(listBooks)],
+      expect: { a11y: [{ role: "status", name: "Loading books" }] },
+    },
+    {
+      name: "offers to try again when the list fails",
+      mocks: [mock.error(listBooks, "Offline")],
+      expect: { a11y: [{ role: "button", name: "Offline. Try again" }] },
+    },
+  ],
+});
+```
+
+## 4. Add a Page per Book
+
+Route params arrive as props, so a page is an ordinary component that you can test without a router.
+
+```tsx filename="src/BookPage.polyph.tsx"
+import { component, mock, t } from "polyph";
+import { getBook } from "./books.api";
+
+export const BookPage = component("BookPage", {
+  props: { id: t.string() },
+  queries: { book: getBook.from(({ props }) => ({ id: props.id })) },
+  view: ({ queries }) => (
+    <main>
+      {queries.book.match({
+        loading: () => <p role="status">Loading book</p>,
+        error: (error) => (
+          <p role="alert" aria-label={error.message}>
+            {error.message}
+          </p>
+        ),
+        ready: (book) => (
+          <article>
+            <h1>{book.title}</h1>
+            <p>{book.status === "finished" ? "Finished" : "Still reading"}</p>
+          </article>
+        ),
+      })}
+    </main>
+  ),
+  examples: [
+    {
+      name: "shows the book",
+      props: { id: "1" },
+      mocks: [mock(getBook, { id: "1", title: "Emma", status: "finished" })],
+      expect: { a11y: [{ role: "heading", name: "Emma", level: 1 }] },
+    },
+    {
+      name: "says when the book does not exist",
+      props: { id: "9" },
+      mocks: [mock.error(getBook, "Book not found")],
+      expect: { a11y: [{ role: "alert", name: "Book not found" }] },
+    },
+    {
+      name: "shows a loading message",
+      props: { id: "1" },
+      mocks: [mock.pending(getBook)],
+      expect: { a11y: [{ role: "heading", exists: false }] },
+    },
+  ],
+});
+```
+
+## 5. Connect the Routes
+
+The table lists every page. `book` loads its code when someone first opens a book.
+
+```ts filename="src/routes.ts"
+import { lazy, route, routes, t } from "polyph";
+import { BookList } from "./BookList.polyph";
+import { NotFoundPage } from "./NotFoundPage.polyph";
+
+export const appRoutes = routes({
+  books: route("/", { title: "Reading list", component: BookList }),
+  book: route("/books/:id", {
+    title: "Book",
+    params: t.object({ id: t.string() }),
+    component: lazy(() =>
+      import("./BookPage.polyph").then(({ BookPage }) => BookPage),
+    ),
+  }),
+  notFound: route("*", { title: "Not found", component: NotFoundPage }),
+});
+```
+
+```tsx filename="src/NotFoundPage.polyph.tsx"
+import { component } from "polyph";
+
+export const NotFoundPage = component("NotFoundPage", {
+  view: () => <h1>Page not found</h1>,
+});
+```
+
+```tsx filename="src/App.polyph.tsx"
+import { component, createRouter, Router } from "polyph";
+import { appRoutes } from "./routes";
+
+export const App = component("App", {
+  view: () => {
+    const router = createRouter(appRoutes);
+    return <Router router={router} />;
+  },
+});
+```
+
+## 6. Start the App
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { App } from "./App.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => App({}), { target });
+```
+
+```html filename="index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Reading list</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+```
+
+Run `pnpm exec vite` and open the address it prints. Add a book without a title to see the error, then add one with a title.
+
+## 7. Check It
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/ --suggest
+```
+
+`check` reads the code, and `test` runs the examples. `--suggest` also lists transitions that no example goes through. Here it finds none for `AddBook`, except adding a second book after the first.
+
+## Where to Go Next
+
+- Replace the bodies of `run` in `books.api.ts` with `fetch` calls. Nothing else changes.
+- Remove a row before the server answers with [`optimistic`](/docs/core/query#optimistic-updates-and-rollback).
+- Add a sign-in with a [store](/docs/stores) and a [route guard](/docs/router#guards).
+- Let a [coding agent](/docs/guides/coding-agents) build the next feature.

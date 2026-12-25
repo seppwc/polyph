@@ -1,0 +1,56 @@
+# Working with Coding Agents
+
+Polyph is meant to be written by coding agents. This guide sets one up so that it knows the API, checks its own work and can look at the running app.
+
+> Everything here except `polyph check --json`, `polyph test --json` and plain `polyph digest` is on `main` and not yet in the latest published release.
+
+## 1. Tell the Agent About Polyph
+
+```bash
+pnpm exec polyph digest --write
+```
+
+This writes `llms.txt`, a short description of the API with one working example per concept and everything your app defines. It also adds a section to `AGENTS.md` that tells the agent to read it and which commands to run. The section sits between `<!-- polyph:start -->` and `<!-- polyph:end -->`; the rest of the file is yours and stays as it is.
+
+Run the command again after upgrading Polyph or adding many components. Commit both files.
+
+## 2. Connect the Tools
+
+Agents that support the Model Context Protocol can call Polyph directly:
+
+```json
+{
+  "mcpServers": {
+    "polyph": { "command": "pnpm", "args": ["exec", "polyph", "mcp"] }
+  }
+}
+```
+
+Where this goes depends on the agent. The [CLI reference](/docs/cli#connect-an-agent-polyph-mcp-unreleased) lists the tools. An agent without this support can run the same commands in a terminal.
+
+## 3. The Working Loop
+
+1. **Read what matters.** `polyph digest --for src/BookList.polyph.tsx` describes that file, what it imports, and the concepts it uses.
+2. **Edit.**
+3. **Check.** `polyph check src/ --fix --strict` applies the safe fixes and reports the rest with a reason and a suggested change.
+4. **Look up what is unclear.** `polyph explain POLYPH420` shows code that is reported and code that is not.
+5. **Test.** `polyph test src/ --suggest` runs the examples and drafts the missing ones.
+6. **Look at the app.** With `vite` running, the `polyph_app` tool returns the current state, the accessibility tree and the cached data.
+
+Add `--json` to any command for structured output. Exit code `1` means that something needs attention.
+
+## Review What It Wrote
+
+The parts of a component that decide its behavior are data, so you can review them without tracing code:
+
+- **`states`** shows each mode and what leads out of it. Is a state or an error path missing?
+- **`examples`** states what the component should do. Do they describe what you asked for? Drafts from `--suggest` only assert the state, so ask for what the user should see as well.
+- **`contract.never`** lists what must not happen. Add one for each rule that matters, and `polyph test` tries to break it.
+
+## Keep It Honest in CI
+
+```bash
+pnpm exec tsc --noEmit
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/
+```

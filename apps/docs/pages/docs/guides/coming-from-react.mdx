@@ -1,0 +1,138 @@
+# Coming from React
+
+The JSX looks the same, but `view` works differently: it runs once per instance, and only the expressions inside JSX run again. Most differences follow from that.
+
+## Where Things Go
+
+| In React | In Polyph |
+| --- | --- |
+| `useState` | [`ctx`](/docs/core/machine) for values, `states` for modes such as "saving" |
+| `useReducer` | `events` and `states` |
+| `useEffect` to load data | [`queries`](/docs/core/query) |
+| `useEffect` for a timer, socket or DOM library | [`connect`](/docs/core/components#libraries-timers-and-sockets-connect-unreleased) _(Unreleased)_, or `after` for a delay |
+| `useEffect` to react to a change | `enter` on the state, or `effect` on the transition _(Unreleased)_ |
+| `useMemo`, `useCallback` | Not needed, because `view` does not run again |
+| `useRef` | `ref(name)` in `view` and `element(name)` in `connect` _(Unreleased)_ |
+| `useContext` | [`stores`](/docs/stores), with `<Scope>` to replace one for a subtree |
+| React Query, SWR | `query.read`, `query.write` and `queries` |
+| React Hook Form, Formik | [`form`](/docs/core/components#forms-form-unreleased) _(Unreleased)_ |
+| React Router | [`routes`](/docs/router) |
+| `React.lazy` | [`lazy`](/docs/router#load-pages-on-demand-unreleased) on a route _(Unreleased)_ |
+| Error boundary, `<Suspense>` | [`<Boundary>`](/docs/core/components#error-and-loading-boundaries-with-boundary) |
+| Callback props | `t.event()` in `props` and `emit` in `view` |
+| `items.map(...)` | [`<Each>`](/docs/core/components#keyed-lists-with-each) |
+| Testing Library | [`examples`](/docs/testing/examples) |
+
+## Read Values Inside JSX
+
+A variable at the top of `view` is computed once. In React it would be computed again on each render.
+
+```tsx
+// Never updates. `polyph check` reports POLYPH420.
+view: ({ ctx }) => {
+  const label = `${ctx.count} items`;
+  return <p>{label}</p>;
+};
+
+// Updates.
+view: ({ ctx }) => <p>{ctx.count} items</p>;
+
+// Also updates, for text used more than once.
+view: ({ ctx }) => {
+  const label = () => `${ctx.count} items`;
+  return <p title={label()}>{label()}</p>;
+};
+```
+
+For the same reason, do not destructure `ctx` or `props` in the body of `view`. Destructuring the parameter itself, as in `({ ctx, props, send })`, is fine. So are conditions inside JSX, such as `{state === "saving" ? <Spinner /> : null}`.
+
+## Turn Flags into States
+
+React components often keep `isLoading`, `isSaving` and `error` side by side, which allows combinations that make no sense. In Polyph each mode is a state, and an event that a state does not handle does nothing.
+
+```tsx
+// React
+function SaveButton({ id }: { id: string }) {
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function save() {
+    if (isSaving) return;
+    setIsSaving(true);
+    setError(null);
+    try {
+      await saveDraft(id);
+    } catch (reason) {
+      setError((reason as Error).message);
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  return (
+    <div>
+      <button disabled={isSaving} onClick={save}>Save</button>
+      {error && <p role="alert">{error}</p>}
+    </div>
+  );
+}
+```
+
+```tsx
+import { component, query, t } from "polyph";
+
+const saveDraft = query.write({
+  args: t.object({ id: t.string() }),
+  returns: t.object({ id: t.string() }),
+  run: async ({ id }) => {
+    const res = await fetch(`/api/drafts/${id}`, { method: "PUT" });
+    if (!res.ok) throw new Error("Could not save");
+    return { id };
+  },
+});
+
+export const SaveButton = component("SaveButton", {
+  props: { id: t.string() },
+  events: { save: null },
+  initial: "idle",
+  ctx: { error: null as string | null },
+  states: {
+    idle: {
+      on: { save: { to: "saving", assign: () => ({ error: null }) } },
+    },
+    saving: {
+      invoke: {
+        run: saveDraft.from(({ props }) => ({ id: props.id })),
+        onDone: { to: "idle" },
+        onError: {
+          to: "idle",
+          assign: (_, { error }) => ({ error: error.message }),
+        },
+      },
+    },
+  },
+  view: ({ ctx, state, send }) => (
+    <div>
+      <button disabled={state === "saving"} onClick={() => send("save")}>
+        Save
+      </button>
+      {ctx.error ? (
+        <p role="alert" aria-label={ctx.error}>
+          {ctx.error}
+        </p>
+      ) : null}
+    </div>
+  ),
+});
+```
+
+There is no guard against a second click to forget: `saving` does not handle `save`. Leaving out `onError` is a compile error (`POLYPH410`).
+
+## JSX Differences
+
+- Write `class` and `for`, not `className` and `htmlFor`.
+- `onInput` fires on each keystroke. `onChange` fires when the field loses focus, as in the browser.
+- Event handlers receive native browser events.
+- Handlers call `send` in a function: `onClick={() => send("save")}`. `onClick={send("save")}` is a compile error (`POLYPH406`).
+
+`polyph check` reports most React habits as `POLYPH560`, with the replacement.

@@ -1,0 +1,65 @@
+# Upgrading
+
+Polyph is below version 1.0, so a minor release can contain breaking changes. The [changelog](https://github.com/seppwc/polyph/blob/main/CHANGELOG.md) lists every release. Keep `polyph` and the `@polyph/*` packages on the same version.
+
+## From 0.2 to the Next Release _(Unreleased)_
+
+### May Need Changes
+
+- **Explicit type arguments.** `machine`, `store`, `component` and their definition types take the state names where they took the type of `states`. Code that lets TypeScript infer them is not affected.
+- **Async guards.** A route guard that returns a promise throws. Load what it needs before, for example into a store, and check that.
+- **Events sent during a transition.** They are handled after it instead of in the middle of it.
+- **Schema defaults in production.** Defaults and transforms of event payloads apply in production too, not only in development.
+- **Names in examples.** Text next to a value no longer gets an extra space: `<button>{count}!</button>` is named `3!`, not `3 !`.
+- **Programmatic use of the CLI.** `PolyphTestRunner`, `PolyphDigestGenerator`, `ComponentScaffolder` and `PolyphCli` take their dependencies in the constructor. `runCli` and `runPolyphTests` work as before.
+- **Endpoints built by hand.** Objects that imitate endpoints must provide `runParsed` (reads) or `runWith` (writes). `query.read` and `query.write` do this for you.
+
+### New Reports from `polyph check`
+
+These did not exist in 0.2, so code that passed may now be reported. With `--strict`, warnings fail the check.
+
+| Code | Reports |
+| --- | --- |
+| [`POLYPH412`](/docs/diagnostics#polyph412) | A state name that does not exist |
+| [`POLYPH413`](/docs/diagnostics#polyph413) | A state that nothing leads to |
+| [`POLYPH414`](/docs/diagnostics#polyph414) | An event that nothing handles |
+| [`POLYPH420`](/docs/diagnostics#polyph420) | A value in `view` that never updates |
+| [`POLYPH620`](/docs/diagnostics#polyph620) | A control or image without a name for screen readers |
+
+`polyph check --fix` applies the fixes that are safe.
+
+### Deprecated: `query()` in `view`
+
+It still works and is reported as `POLYPH520`, also with `--strict` only as a warning. Move the endpoint to `queries`:
+
+```tsx
+// Before
+view: ({ props }) =>
+  query(getBook, { id: props.id }).match({ loading, error, ready });
+
+// After
+queries: { book: getBook.from(({ props }) => ({ id: props.id })) },
+view: ({ queries }) => queries.book.match({ loading, error, ready });
+```
+
+### Worth Adopting
+
+- Replace hand-written field state with [`form`](/docs/core/components#forms-form-unreleased).
+- Replace a "deleting" state plus an id in `ctx` with [`tasks`](/docs/core/components#requests-per-row-tasks-unreleased).
+- Replace `mocks: new Map([[endpoint, value]])` with [`mock(endpoint, value)`](/docs/testing/examples#endpoint-keyed-mocks-polyph550). The `Map` keeps working.
+- Extend [`polyph/tsconfig.json`](/docs/getting-started#configure-typescript-unreleased) to type-check JSX.
+
+## From 0.1 to 0.2
+
+These names changed without an alias:
+
+| Before | After |
+| --- | --- |
+| `defineApi.read`, `defineApi.write` | `query.read`, `query.write` |
+| `invoke.src` | `invoke.run` |
+| `uses` on a component | `stores` |
+| `on("event")` in `view` | `() => send("event")` |
+| `run: () => endpoint.run(args)` in `invoke` | `run: endpoint.from(({ ctx, props, event }) => args)` |
+| `env.queries` | Removed; read data in `view` or from `invoke` |
+
+Every event must also be declared in `events` (`POLYPH411`), with a schema or `null`.

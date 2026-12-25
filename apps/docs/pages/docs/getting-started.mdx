@@ -2,6 +2,11 @@
 
 This guide sets up a Polyph project with `polyph`, `@polyph/compiler`, and Vite.
 
+## Requirements
+
+- Node.js 20 or newer
+- Vite 5 or 6
+
 ## Install Packages
 
 Install the runtime, compiler, and CLI packages in your project.
@@ -26,6 +31,8 @@ export default defineConfig({
 
 - The plugin checks `*.polyph.tsx` files with `@polyph/compiler` before transforming JSX to fine-grained DOM code.
 - Any `POLYPHxxx` error stops the build and prints the diagnostic with its `why` and `fix` fields.
+
+Version 0.2.0 of `polyph test` also needs `"type": "module"` in `package.json`.
 
 ## Configure TypeScript _(Unreleased)_
 
@@ -82,6 +89,36 @@ export const Counter = component("Counter", {
 });
 ```
 
+## Show It on the Page
+
+`index.html` needs an element to mount into and the entry script:
+
+```html filename="index.html"
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Counter</title>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
+```
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { Counter } from "./Counter.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => Counter({}), { target });
+```
+
+Start it with `pnpm exec vite`. Saving a component replaces it in the open page, starting from its initial state. Stores and cached data are kept.
+
 ## Run Compiler Checks and Tests
 
 Run `polyph check` and `polyph test` from your terminal to validate `*.polyph.tsx` files and execute co-located `examples`.
@@ -99,8 +136,24 @@ pnpm exec polyph digest
 
 _(Unreleased)_ `polyph digest --write` saves it as `llms.txt` and adds a section about it to `AGENTS.md`, where coding agents look first. `polyph mcp` serves the same commands to agents as tools. See [CLI](/docs/cli#connect-an-agent-polyph-mcp-unreleased).
 
+## Organize a Larger App
+
+Any layout works. The example apps use this one:
+
+```text
+src/
+  main.ts                       mounts the app
+  app/                          App, routes and pages that belong to no feature
+  domains/<feature>/            endpoints and components of one feature
+  shared/components, stores/    what several features use
+```
+
+See the [todo app](https://github.com/seppwc/polyph/tree/main/apps/examples/todo-app) and the [habit tracker](https://github.com/seppwc/polyph/tree/main/apps/examples/habit-tracker).
+
 ## Next Steps
 
+- Build a complete app in the [Tutorial (`/docs/tutorial`)](/docs/tutorial).
+- Know React? Read [Coming from React (`/docs/guides/coming-from-react`)](/docs/guides/coming-from-react).
 - Learn the runtime primitives in [Core (`/docs/core`)](/docs/core).
 - Review all compile-time rules in [Compiler (`/docs/compiler`)](/docs/compiler).
 - Set up CI checks with [CLI (`/docs/cli`)](/docs/cli).

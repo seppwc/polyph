@@ -56,6 +56,10 @@ export const Counter = component("Counter", {
 const app = mount(() => <Counter initialCount={1} />, { verify: true });
 ```
 
+## Documentation
+
+Read the [documentation](https://seppwc.github.io/polyph/docs), or start with the [tutorial](https://seppwc.github.io/polyph/docs/tutorial).
+
 ## Development
 
 ```bash

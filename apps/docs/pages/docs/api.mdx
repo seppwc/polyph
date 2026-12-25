@@ -1,0 +1,70 @@
+# API Overview
+
+Everything below is exported from `polyph` unless noted otherwise.
+
+## Building Blocks
+
+| Export | Description |
+| --- | --- |
+| [`component(name, definition)`](/docs/core/components) | A UI component. |
+| [`store(name, definition, options?)`](/docs/stores) | State shared between components. |
+| [`machine(definition, options?)`](/docs/core/machine) | A state machine without UI. |
+| [`query.read(config)`, `query.write(config)`](/docs/core/query) | Endpoints that load or change server data. |
+| [`t`](/docs/core/schema) | Schema builders. |
+| [`routes(table)`, `route(path, config)`](/docs/router) | The route table. |
+| [`lazy(load, options?)`](/docs/router#load-pages-on-demand-unreleased) _(Unreleased)_ | A page in its own bundle. |
+| [`mock`, `mock.error`, `mock.pending`](/docs/testing/examples) _(Unreleased)_ | Answers of endpoints in examples. |
+
+## In JSX
+
+| Export | Description |
+| --- | --- |
+| [`<Each items key>`](/docs/core/components#keyed-lists-with-each) | A keyed list. |
+| [`<Boundary fallback loading?>`](/docs/core/components#error-and-loading-boundaries-with-boundary) | Catches errors thrown while rendering. |
+| [`<Scope stores>`](/docs/stores#subtree-overrides-with-scope) | Replaces stores for a subtree. |
+| [`<Router router fallback?>`](/docs/router#start-the-router) | Shows the matched page. |
+| [`<Outlet fallback?>`](/docs/router#nest-routes-in-a-layout) | Shows the child page inside a layout. |
+| [`<Link to replace?>`](/docs/router#navigate-with-link-and-state-redirect) | A link to a typed route. |
+
+## Running an App
+
+| Export | Description |
+| --- | --- |
+| [`mount(view, options?)`](/docs/core/components#mount-flush-and-verify) | Puts an app on the page and returns tools to inspect it. |
+| [`createRouter(routes, options?)`](/docs/router#start-the-router) | The router for a route table. |
+| [`createBrowserHistory()`, `createMemoryHistory(path?)`](/docs/router#router-options) | Where the router keeps its location. |
+| [`useRouter()`, `useRoute()`](/docs/router#read-the-current-route) | The router and current route inside `<Router>`. |
+| [`createQueryCache(options?)`, `getDefaultQueryCache()`, `setDefaultQueryCache(cache)`](/docs/core/query#isolated-cache-instances) | The cache of server data. |
+| `flush()`, `flushSync()` | Apply pending DOM updates and wait for them, or apply them at once. For tests. |
+
+## Schemas and Validation
+
+| Export | Description |
+| --- | --- |
+| `t.infer<typeof Schema>`, `t.input<typeof Schema>` | Types after and before defaults apply. |
+| `SchemaError`, `formatIssues(issues)` | What `parse` throws, and its issues as text. |
+| [`isStandardSchema(value)`, `adaptStandardSchema(schema)`](/docs/core/schema#standard-schema-v1-interop) | Use validators from other libraries. |
+
+## Types You May Need to Name
+
+Most types are inferred. These are useful in helpers and annotations:
+
+| Type | Description |
+| --- | --- |
+| `RedirectTarget` | Return type of `redirect`. |
+| `RouteRef` | What a route helper such as `appRoutes.home()` returns. |
+| `ViewQueryResult<Data>` _(Unreleased)_ | `queries.<name>` in `view`. |
+| `StoreInstance`, `MachineInstance` | What `store` and `machine` return. |
+| `ComponentExample`, `ExampleMock` | An entry of `examples`, and of its `mocks`. |
+| `MountedApp`, `AppSnapshot`, `AppTraceEvent` | What `mount`, `snapshot()` and `log()` return. |
+| `JSX` | Types of JSX, such as `JSX.Element`. |
+
+## Other Entry Points
+
+| Import | Description |
+| --- | --- |
+| [`@polyph/compiler/vite`](/docs/compiler#vite-plugin) | The Vite plugin. |
+| `@polyph/compiler` | `checkCode`, `checkFile`, `explainDiagnostic` _(Unreleased)_ and `applySafeFixes` _(Unreleased)_, for your own tools. |
+| `@polyph/cli` | `runCli` and `runPolyphTests`, to run the commands from code. |
+| `polyph/tsconfig.json` _(Unreleased)_ | TypeScript settings to extend. |
+| `polyph/dom`, `polyph/jsx-runtime` | Used by compiled code. Not meant to be imported by hand. |

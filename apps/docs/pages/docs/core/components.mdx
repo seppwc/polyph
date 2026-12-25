@@ -44,6 +44,49 @@ export const Counter = component("Counter", {
 - DOM updates batch into a single microtask flush after state or query changes.
 - Declare emitted child-to-parent events in `props` with `t.event(payloadSchema?)`, and call `emit(eventName, payload)`.
 
+### What `view` Receives
+
+| Name | Description |
+| --- | --- |
+| `props` | Parsed props, with defaults applied. |
+| `state`, `ctx` | Current state name and context. |
+| `send(event, payload?)` | Sends an event. Use it in event handlers. |
+| `can(event, payload?)` | Whether the current state would accept the event. |
+| `emit(event, payload?)` | Calls the parent's handler for a `t.event` prop. |
+| `queries`, `stores` | What the component declares under these names. |
+| `form`, `tasks`, `ref` _(Unreleased)_ | See [Forms](#forms-form-unreleased), [Requests per Row](#requests-per-row-tasks-unreleased) and [Libraries, Timers and Sockets](#libraries-timers-and-sockets-connect-unreleased). |
+
+### Talk to a Parent
+
+A child declares what it reports, and the parent passes a handler as a prop:
+
+```tsx
+import { component, t } from "polyph";
+
+const Stepper = component("Stepper", {
+  props: { value: t.int(), onChanged: t.event(t.int()) },
+  view: ({ props, emit }) => (
+    <button onClick={() => emit("onChanged", props.value + 1)}>
+      Increase {props.value}
+    </button>
+  ),
+});
+
+export const Order = component("Order", {
+  events: { setAmount: t.int() },
+  initial: "editing",
+  ctx: { amount: 1 },
+  states: {
+    editing: {
+      on: { setAmount: { assign: (_, { event }) => ({ amount: event }) } },
+    },
+  },
+  view: ({ ctx, send }) => (
+    <Stepper value={ctx.amount} onChanged={(value) => send("setAmount", value)} />
+  ),
+});
+```
+
 You can also define a stateless component without `initial`, `ctx`, or `states`.
 
 ```tsx
@@ -272,6 +315,7 @@ Use `<Each items={...} key={...}>` to render lists with stable DOM reconciliatio
 </Each>
 ```
 
+- The function receives the item and its position, as `(item, index) => <li>{index() + 1}. {item.title}</li>`. Call `index()`, because it changes when rows move.
 - The `key` prop is required (`POLYPH610`).
 - Keys must be unique in the list.
 - When items update or reorder, `<Each>` reuses and moves existing DOM nodes by key.
@@ -312,6 +356,17 @@ app.log(); // component and store trace events
 app.verify(); // checks DOM consistency
 app.unmount();
 ```
+
+| Option of `mount` | Description |
+| --- | --- |
+| `target` | Element to mount into. Without it, `mount` adds a `<div>` to the page and removes it on `unmount()`. |
+| `verify` | Check the DOM and `contract.never` after each update. |
+| `stores` | Stores to include in `snapshot()` and `log()` even while no component uses them. |
+| `queryCache` | Cache to use instead of the default one. |
+| `router` | Router to include in `snapshot()`. `<Router>` does this by itself. |
+| `maxTraceLength` _(Unreleased)_ | Events to keep per kind. |
+
+The returned app also has `container`, `send(event, payload?)` for the root component, and `introspect()` and `replay(events)`, described in [Debugging](/docs/guides/debugging).
 
 - `app.flush()` waits for the pending microtask DOM update batch to complete.
 - _(Unreleased)_ `app.log()` keeps the latest 500 events of each kind. Pass `maxTraceLength` to `mount` to change the limit.

@@ -16,7 +16,15 @@ export default defineConfig({
 ```
 
 - The plugin compiles `*.polyph.tsx` files and emits source maps.
+- In development it replaces edited components in the open page and serves [`/__polyph`](/docs/guides/debugging#see-the-running-app).
 - Errors stop the transform and report `POLYPHxxx` diagnostics.
+
+| Option | Description |
+| --- | --- |
+| `strict` | Treat warnings as errors, except for deprecations. Default `false`. |
+| `failOnError` | Stop on errors. Default `true`. |
+| `include`, `exclude` | Which files to compile, as a pattern or a function of the path. By default `*.polyph.tsx` outside `node_modules`. |
+| `tsConfigPath` | `tsconfig.json` to use for type information. |
 
 ## Diagnostic Format
 
