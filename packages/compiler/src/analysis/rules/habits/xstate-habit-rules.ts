@@ -19,6 +19,9 @@ const XSTATE_KEY_SUGGESTIONS: Record<string, string> = {
   context: "ctx",
 };
 
+/** Keys whose value has the same shape in Polyph. */
+const RENAME_ONLY_KEYS = new Set(["cond", "target", "context"]);
+
 export const xstateHabitsRule: DiagnosticRule = {
   id: "POLYPH560",
   visit(node, ctx) {
@@ -32,6 +35,7 @@ export const xstateHabitsRule: DiagnosticRule = {
           message: 'XState "createMachine()" is not supported in Polyph.',
           why: "Use component(), machine(), or store() from polyph.",
           fix: {
+            kind: "hint",
             description:
               "Replace createMachine(...) with machine(...) or component(...).",
             replacement: "machine",
@@ -53,6 +57,7 @@ export const xstateHabitsRule: DiagnosticRule = {
             'XState "assign(...)" helper call is not supported in Polyph.',
           why: "Polyph transitions use an assign property callback: assign: (ctx, env) => ({ ... }).",
           fix: {
+            kind: "hint",
             description:
               "Use an assign callback property on the transition object.",
             replacement: "assign: (ctx, env) => ({ ... })",
@@ -81,6 +86,7 @@ export const xstateHabitsRule: DiagnosticRule = {
           message: `XState key "${propName}" is not valid in Polyph.`,
           why: `Polyph uses "${replacement}" instead of XState's "${propName}".`,
           fix: {
+            kind: RENAME_ONLY_KEYS.has(propName) ? "safe" : "hint",
             description,
             replacement,
             span: createSpan(ctx.sourceFile, node.name),

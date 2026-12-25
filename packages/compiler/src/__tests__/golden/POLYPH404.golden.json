@@ -12,11 +12,12 @@
     "message": "Direct mutation of \"ctx\" is forbidden.",
     "why": "Machine ctx and stores must be updated immutably via transition assign callbacks.",
     "fix": {
+      "kind": "hint",
       "description": "Return a partial ctx update from an assign callback.",
       "replacement": "assign: (ctx) => ({ ... })",
       "target": "ctx.count = 1"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph404"
   },
   {
     "code": "POLYPH404",
@@ -31,11 +32,12 @@
     "message": "Direct mutation of \"ctx\" is forbidden.",
     "why": "Machine ctx and stores must be updated immutably via transition assign callbacks.",
     "fix": {
+      "kind": "hint",
       "description": "Return a partial ctx update from an assign callback.",
       "replacement": "assign: (ctx) => ({ ... })",
       "target": "ctx.count++"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph404"
   },
   {
     "code": "POLYPH404",
@@ -50,10 +52,11 @@
     "message": "Direct mutation of \"ctx\" via \".push()\" is forbidden.",
     "why": "Machine ctx and stores must be updated immutably via transition assign callbacks.",
     "fix": {
+      "kind": "hint",
       "description": "Return a new array in a partial ctx update from an assign callback.",
       "replacement": "assign: (ctx) => ({ ... })",
       "target": "ctx.items.push(\"x\")"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph404"
   }
 ]

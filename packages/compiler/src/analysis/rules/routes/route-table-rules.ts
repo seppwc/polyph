@@ -28,6 +28,7 @@ export const routesNotFoundRule: DiagnosticRule = {
           message: 'routes() definition is missing required "notFound" route.',
           why: "Every route table must define a fallback notFound route.",
           fix: {
+            kind: "hint",
             description: "Add notFound: route('*', { component: NotFoundPage }).",
             replacement: 'notFound: route("*", { component: NotFoundPage })',
             target: table.getText(ctx.sourceFile),
@@ -96,6 +97,7 @@ export const routeGuardLoopRule: DiagnosticRule = {
         message: `Route guard redirect loop detected: ${cycle.join(" -> ")}.`,
         why: "Route guards must not form redirect cycles, which cause infinite navigation loops.",
         fix: {
+          kind: "hint",
           description:
             "Break the guard redirect cycle so at least one target route allows navigation.",
           replacement: "true",

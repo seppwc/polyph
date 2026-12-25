@@ -12,11 +12,12 @@
     "message": "Store cannot mirror query results.",
     "why": "Server state lives in the query cache as the single source of truth; stores hold client state only.",
     "fix": {
+      "kind": "hint",
       "description": "Read the query directly in view with query(endpoint, args).match(...).",
       "replacement": "const data = query(endpoint, args);",
       "target": "todos: query(listTodos, {})"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph710"
   },
   {
     "code": "POLYPH710",
@@ -31,10 +32,11 @@
     "message": "Store cannot mirror query results.",
     "why": "Server state lives in the query cache as the single source of truth; stores hold client state only.",
     "fix": {
+      "kind": "hint",
       "description": "Read the query directly in view with query(endpoint, args).match(...).",
       "replacement": "const data = query(endpoint, args);",
       "target": "todos: q"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph710"
   }
 ]

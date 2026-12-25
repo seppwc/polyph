@@ -12,11 +12,12 @@
     "message": "React import detected in Polyph file.",
     "why": "Polyph uses its own signal-based component runtime from polyph, not React.",
     "fix": {
+      "kind": "hint",
       "description": "Remove React import and use polyph primitives.",
       "replacement": "import { component, t } from \"polyph\";",
       "target": "import { createContext, useEffect } from \"react\";"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -31,11 +32,12 @@
     "message": "React API \"createContext()\" is not supported in Polyph.",
     "why": "Polyph views run once without React hooks or setState; use machine ctx, states, and invoke instead.",
     "fix": {
-      "description": "Replace createContext() with machine ctx, transitions, or invoke.",
-      "replacement": "ctx",
+      "kind": "hint",
+      "description": "Share state with store(...).",
+      "replacement": "send(...)",
       "target": "createContext(\"light\")"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -50,6 +52,7 @@
     "message": "XState key \"context\" is not valid in Polyph.",
     "why": "Polyph uses \"ctx\" instead of XState's \"context\".",
     "fix": {
+      "kind": "safe",
       "description": "Rename \"context\" to \"ctx\".",
       "replacement": "ctx",
       "span": {
@@ -60,7 +63,7 @@
       },
       "target": "context"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -75,6 +78,7 @@
     "message": "XState key \"services\" is not valid in Polyph.",
     "why": "Polyph uses \"invoke\" instead of XState's \"services\".",
     "fix": {
+      "kind": "hint",
       "description": "Rename \"services\" to \"invoke\".",
       "replacement": "invoke",
       "span": {
@@ -85,7 +89,7 @@
       },
       "target": "services"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -100,6 +104,7 @@
     "message": "XState key \"cond\" is not valid in Polyph.",
     "why": "Polyph uses \"guard\" instead of XState's \"cond\".",
     "fix": {
+      "kind": "safe",
       "description": "Rename \"cond\" to \"guard\".",
       "replacement": "guard",
       "span": {
@@ -110,7 +115,7 @@
       },
       "target": "cond"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -125,6 +130,7 @@
     "message": "XState key \"target\" is not valid in Polyph.",
     "why": "Polyph uses \"to\" instead of XState's \"target\".",
     "fix": {
+      "kind": "safe",
       "description": "Rename \"target\" to \"to\".",
       "replacement": "to",
       "span": {
@@ -135,7 +141,7 @@
       },
       "target": "target"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -150,11 +156,12 @@
     "message": "React API \"useEffect()\" is not supported in Polyph.",
     "why": "Polyph views run once without React hooks or setState; use machine ctx, states, and invoke instead.",
     "fix": {
-      "description": "Replace useEffect() with machine ctx, transitions, or invoke.",
-      "replacement": "ctx",
+      "kind": "hint",
+      "description": "Load data with \"queries\" or \"invoke\". For DOM libraries, timers and sockets, use \"connect\", which returns its cleanup.",
+      "replacement": "send(...)",
       "target": "useEffect(() => {}, [])"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -169,11 +176,12 @@
     "message": "React API \"setState()\" is not supported in Polyph.",
     "why": "Polyph views run once without React hooks or setState; use machine ctx, states, and invoke instead.",
     "fix": {
-      "description": "Replace setState() with machine ctx, transitions, or invoke.",
-      "replacement": "ctx",
+      "kind": "hint",
+      "description": "Replace setState() with ctx and transitions.",
+      "replacement": "send(...)",
       "target": "setState({ count: 1 })"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   },
   {
     "code": "POLYPH560",
@@ -188,10 +196,11 @@
     "message": "Array .map() returning JSX is not allowed in Polyph views.",
     "why": "Polyph views run once and require <Each items={...} key={...}> for keyed reactive lists.",
     "fix": {
+      "kind": "hint",
       "description": "Replace .map(...) with <Each items={...} key={...}>.",
       "replacement": "<Each items={items} key={(item) => item.id}>{(item) => ...}</Each>",
       "target": "ctx.items.map((item) => (\n          <li>{item}</li>\n        ))"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph560"
   }
 ]

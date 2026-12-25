@@ -1,4 +1,5 @@
 import * as ts from "typescript";
+import { getDiagnosticDocRef } from "../../core/diagnostic-catalog";
 import type { CollectedRouteTable } from "../route-ast";
 import type {
   PolyphDiagnostic,
@@ -7,9 +8,6 @@ import type {
   PolyphDiagnosticSeverity,
   PolyphDiagnosticSpan,
 } from "../../core/types";
-
-export const DOC_BASE =
-  "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md";
 
 export interface DiagnosticSpec {
   readonly code: PolyphDiagnosticCode;
@@ -75,6 +73,6 @@ export function createDiagnostic(
     message: spec.message,
     why: spec.why,
     ...(spec.fix ? { fix: spec.fix } : {}),
-    docRef: spec.docRef ?? `${DOC_BASE}#9-compiler-diagnostics-polyphxxx`,
+    docRef: spec.docRef ?? getDiagnosticDocRef(spec.code),
   };
 }

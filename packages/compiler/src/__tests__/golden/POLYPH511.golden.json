@@ -12,10 +12,11 @@
     "message": "Cannot pass a query.write endpoint to query().",
     "why": "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.run.",
     "fix": {
+      "kind": "hint",
       "description": "Use a query.read endpoint in query(), or bind the write endpoint in invoke.run.",
       "replacement": "invoke: { run: writeEndpoint.from(({ props, ctx, event }) => ...), onDone: ..., onError: ... }",
       "target": "writeItem"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph511"
   }
 ]

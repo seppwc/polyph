@@ -9,6 +9,7 @@ export const InvalidUndeclaredEvents = component("InvalidUndeclaredEvents", {
     idle: {
       on: {
         save: {},
+        cancel: {},
       },
     },
   },

@@ -4,6 +4,7 @@ import {
   collectRouteTableFromCall,
   type CollectedRouteTable,
 } from "./route-ast";
+import { accessibilityRule } from "./rules/accessibility-rule";
 import { apiQueryRules } from "./rules/api-query-rules";
 import {
   exampleMocksRule,
@@ -11,6 +12,7 @@ import {
 } from "./rules/example-rules";
 import { reactHabitsRule } from "./rules/habits/react-habit-rules";
 import { xstateHabitsRule } from "./rules/habits/xstate-habit-rules";
+import { machineGraphRules } from "./rules/machine-graph-rules";
 import { machineRules } from "./rules/machine-rules";
 import { queryStateBoundaryRules } from "./rules/query-state-boundary-rules";
 import { routeTableRules } from "./rules/routes/route-table-rules";
@@ -18,21 +20,25 @@ import { typedNavigationRules } from "./rules/routes/typed-navigation-rule";
 import {
   createDiagnostic,
   createSpanFromOffsets,
-  DOC_BASE,
   type DiagnosticContext,
   type DiagnosticRule,
 } from "./rules/types";
+import { viewReactivityRule } from "./rules/view-reactivity-rule";
 import { viewRules } from "./rules/view-rules";
+import { getDiagnosticDocRef } from "../core/diagnostic-catalog";
 import type { PolyphDiagnostic } from "../core/types";
 
 export const defaultDiagnosticRules: ReadonlyArray<DiagnosticRule> = [
   reactHabitsRule,
   xstateHabitsRule,
   ...machineRules,
+  ...machineGraphRules,
   ...queryStateBoundaryRules,
   ...apiQueryRules,
   exampleMocksRule,
   ...viewRules,
+  viewReactivityRule,
+  accessibilityRule,
   ...routeTableRules,
   ...typedNavigationRules,
 ];
@@ -118,7 +124,7 @@ export function collectDiagnostics(
       span: createSpanFromOffsets(sourceFile, start, end),
       message: ts.flattenDiagnosticMessageText(syntactic.messageText, "\n"),
       why: "The file contains invalid TypeScript/TSX syntax and cannot be analyzed or compiled.",
-      docRef: `${DOC_BASE}#9-compiler-diagnostics-polyphxxx`,
+      docRef: getDiagnosticDocRef("POLYPH100"),
     });
   }
 

@@ -40,6 +40,13 @@ export {
   type InternalCheckOptions,
   type InternalCompileOptions,
 } from "./core/compile";
+export { applySafeFixes, type AppliedFixes } from "./core/apply-fixes";
+export {
+  DIAGNOSTIC_CATALOG,
+  explainDiagnostic,
+  formatDiagnosticExplanation,
+  type DiagnosticExplanation,
+} from "./core/diagnostic-catalog";
 export { checkFile } from "./core/node-fs";
 export {
   formatDiagnostic,
@@ -58,6 +65,7 @@ export {
   type PolyphDiagnostic,
   type PolyphDiagnosticCode,
   type PolyphDiagnosticFix,
+  type PolyphDiagnosticFixKind,
   type PolyphDiagnosticSeverity,
   type PolyphDiagnosticSpan,
   type RawSourceMap,

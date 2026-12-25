@@ -1,0 +1,182 @@
+[
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 52,
+      "end": 62,
+      "line": 3,
+      "column": 5
+    },
+    "message": "<button> has no accessible name.",
+    "why": "Screen readers, voice control and example steps find controls by name.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add text content, or aria-label for an icon.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<button />"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 67,
+      "end": 75,
+      "line": 4,
+      "column": 5
+    },
+    "message": "<button> has no accessible name.",
+    "why": "Screen readers, voice control and example steps find controls by name.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add text content, or aria-label for an icon.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<button>"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 117,
+      "end": 132,
+      "line": 5,
+      "column": 5
+    },
+    "message": "<a> has no accessible name.",
+    "why": "Screen readers, voice control and example steps find controls by name.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add text content, or aria-label for an icon.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<a href=\"#top\">"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 141,
+      "end": 185,
+      "line": 6,
+      "column": 5
+    },
+    "message": "<input> has no label.",
+    "why": "A placeholder is not a label: it disappears on input and is not announced reliably.",
+    "fix": {
+      "kind": "hint",
+      "description": "Wrap it in a <label>, or add aria-label.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<input type=\"search\" placeholder=\"Search\" />"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 190,
+      "end": 224,
+      "line": 7,
+      "column": 5
+    },
+    "message": "<input> has no label.",
+    "why": "A placeholder is not a label: it disappears on input and is not announced reliably.",
+    "fix": {
+      "kind": "hint",
+      "description": "Wrap it in a <label>, or add aria-label.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<input {...form.field(\"email\")} />"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 229,
+      "end": 237,
+      "line": 8,
+      "column": 5
+    },
+    "message": "<select> has no label.",
+    "why": "A placeholder is not a label: it disappears on input and is not announced reliably.",
+    "fix": {
+      "kind": "hint",
+      "description": "Wrap it in a <label>, or add aria-label.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<select>"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 271,
+      "end": 283,
+      "line": 9,
+      "column": 5
+    },
+    "message": "<textarea> has no label.",
+    "why": "A placeholder is not a label: it disappears on input and is not announced reliably.",
+    "fix": {
+      "kind": "hint",
+      "description": "Wrap it in a <label>, or add aria-label.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<textarea />"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 288,
+      "end": 311,
+      "line": 10,
+      "column": 5
+    },
+    "message": "<img> has no alt text.",
+    "why": "Screen readers announce the file name when alt is missing.",
+    "fix": {
+      "kind": "hint",
+      "description": "Describe the image in alt, or use alt=\"\" if it is decorative.",
+      "replacement": "alt=\"...\"",
+      "target": "<img src=\"/logo.png\" />"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  },
+  {
+    "code": "POLYPH620",
+    "severity": "warning",
+    "file": "POLYPH620.invalid.polyph.tsx",
+    "span": {
+      "start": 353,
+      "end": 372,
+      "line": 12,
+      "column": 5
+    },
+    "message": "<input> has no label.",
+    "why": "A placeholder is not a label: it disappears on input and is not announced reliably.",
+    "fix": {
+      "kind": "hint",
+      "description": "Wrap it in a <label>, or add aria-label.",
+      "replacement": "aria-label=\"...\"",
+      "target": "<input id=\"name\" />"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph620"
+  }
+]

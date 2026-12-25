@@ -1,4 +1,4 @@
-import { DOC_BASE } from "../analysis/rules/types";
+import { getDiagnosticDocRef } from "../core/diagnostic-catalog";
 import type { PolyphDiagnostic } from "../core/types";
 
 export function toTransformDiagnostic(
@@ -34,6 +34,6 @@ export function toTransformDiagnostic(
     },
     message,
     why: "Babel JSX-to-DOM codegen failed while transforming this Polyph file.",
-    docRef: `${DOC_BASE}#9-compiler-diagnostics-polyphxxx`,
+    docRef: getDiagnosticDocRef("POLYPH101"),
   };
 }
