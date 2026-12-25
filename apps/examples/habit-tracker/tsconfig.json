@@ -1,11 +1,12 @@
 {
-  "extends": "@polyph/typescript-config/library.json",
-  "compilerOptions": {
-    "lib": ["es2020", "dom", "dom.iterable"],
-    "jsx": "preserve",
-    "jsxImportSource": "solid-js",
-    "noEmit": true
-  },
-  "include": ["src", "vite.config.ts", "habit-api-dev-plugin.ts"],
-  "exclude": ["dist", "node_modules"]
+  "extends": "polyph/tsconfig.json",
+  "include": [
+    "src",
+    "vite.config.ts",
+    "habit-api-dev-plugin.ts"
+  ],
+  "exclude": [
+    "dist",
+    "node_modules"
+  ]
 }
