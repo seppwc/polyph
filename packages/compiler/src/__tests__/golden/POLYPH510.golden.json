@@ -4,10 +4,10 @@
     "severity": "error",
     "file": "POLYPH510.invalid.polyph.tsx",
     "span": {
-      "start": 280,
-      "end": 360,
+      "start": 300,
+      "end": 380,
       "line": 12,
-      "column": 22
+      "column": 23
     },
     "message": "Incomplete query .match(): missing error.",
     "why": "All query consumers must exhaustively handle loading, error, and ready states.",

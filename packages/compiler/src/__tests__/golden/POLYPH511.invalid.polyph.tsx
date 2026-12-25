@@ -7,12 +7,11 @@ const writeItem = query.write({
 });
 
 export const InvalidQueryWrite = component("InvalidQueryWrite", {
-  view: () => {
-    const res = query(writeItem, {});
-    return res.match({
+  queries: { res: writeItem.from(() => ({})) },
+  view: ({ queries }) =>
+    queries.res.match({
       loading: () => <p>Loading</p>,
       error: (err, retry) => <button onClick={retry}>{err.message}</button>,
       ready: () => <p>Done</p>,
-    });
-  },
+    }),
 });

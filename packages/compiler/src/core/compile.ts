@@ -15,6 +15,7 @@ import {
   type CompileOptions,
   type CompileResult,
   type PolyphDiagnostic,
+  type PolyphDiagnosticCode,
 } from "./types";
 
 export interface InternalCompileOptions extends CompileOptions {
@@ -24,6 +25,11 @@ export interface InternalCompileOptions extends CompileOptions {
 export interface InternalCheckOptions extends CheckOptions {
   readonly analyzer?: PolyphAnalyzer;
 }
+
+/** Deprecated code still works, so these stay warnings even with `strict`. */
+const DEPRECATION_CODES: ReadonlySet<PolyphDiagnosticCode> = new Set([
+  "POLYPH520",
+]);
 
 export function checkCode(
   code: string,
@@ -42,7 +48,9 @@ export function checkCode(
 
   if (options?.strict) {
     diagnostics = diagnostics.map((d) =>
-      d.severity === "warning" ? { ...d, severity: "error" } : d,
+      d.severity === "warning" && !DEPRECATION_CODES.has(d.code)
+        ? { ...d, severity: "error" }
+        : d,
     );
   }
 

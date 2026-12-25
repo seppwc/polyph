@@ -289,6 +289,36 @@ machine({
 });
 ```
 
+## POLYPH415
+
+**Event handled by both a task and a state.** Events named in tasks start the task and never reach the state, so the transition is dead code.
+
+Reported:
+
+```tsx
+const removeTodo = query.write({ args: t.string(), returns: t.string(), run: async (id) => id });
+component("Todos", {
+  initial: "idle",
+  events: { remove: t.string() },
+  states: { idle: { on: { remove: {} } } },
+  tasks: { remove: { run: removeTodo.from(({ event }) => event), key: (id) => id } },
+  view: ({ tasks }) => <p>{tasks.remove.pending() ? "Removing..." : ""}</p>,
+});
+```
+
+Instead:
+
+```tsx
+const removeTodo = query.write({ args: t.string(), returns: t.string(), run: async (id) => id });
+component("Todos", {
+  initial: "idle",
+  events: { remove: t.string() },
+  states: { idle: {} },
+  tasks: { remove: { run: removeTodo.from(({ event }) => event), key: (id) => id } },
+  view: ({ tasks }) => <p>{tasks.remove.pending() ? "Removing..." : ""}</p>,
+});
+```
+
 ## POLYPH420
 
 **Value in view that never updates.** view runs once. The compiler keeps const values, returned conditions and early returns live, but not let, loops, switch, ...rest, or an if that does not return.
@@ -379,6 +409,27 @@ component("Add", {
 ## POLYPH512
 
 **Endpoint arguments missing or null.** Bind arguments with endpoint.from(...). Only queries may return null, which means not to fetch yet.
+
+## POLYPH520
+
+**Query call in view.** Declare queries next to props and states, and read their result in view.
+
+Reported:
+
+```tsx
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", { view: () => <p>{query(listTodos).status}</p> });
+```
+
+Instead:
+
+```tsx
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) => <p>{queries.todos.status}</p>,
+});
+```
 
 ## POLYPH540
 

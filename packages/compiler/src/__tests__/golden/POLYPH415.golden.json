@@ -1,0 +1,22 @@
+[
+  {
+    "code": "POLYPH415",
+    "severity": "error",
+    "file": "POLYPH415.invalid.polyph.tsx",
+    "span": {
+      "start": 284,
+      "end": 288,
+      "line": 12,
+      "column": 13
+    },
+    "message": "Event \"remove\" starts a task, so \"on.remove\" in state \"idle\" never runs.",
+    "why": "An event goes either to its task or to the current state, never to both.",
+    "fix": {
+      "kind": "hint",
+      "description": "Remove \"remove\" from \"on\", or run its request with \"invoke\" instead of \"tasks\".",
+      "replacement": "tasks: { remove: { run: endpoint.from(({ event }) => ({ id: event })) } }",
+      "target": "idle"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph415"
+  }
+]

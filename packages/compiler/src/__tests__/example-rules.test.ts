@@ -37,9 +37,9 @@ export const listTodos = query.read({
 });
 
 export const Comp = component("Comp", {
-  view: () => {
-    const q = query(listTodos, {});
-    return q.match({
+  queries: { todos: listTodos.from(() => ({})) },
+  view: ({ queries }) => {
+    return queries.todos.match({
       loading: () => <p>Loading</p>,
       error: (e) => <p>{e.message}</p>,
       ready: (d) => <p>{d.length}</p>,
@@ -63,5 +63,25 @@ export const Comp = component("Comp", {
     expect(strictRes.diagnostics).toHaveLength(1);
     expect(strictRes.diagnostics[0]!.code).toBe("POLYPH540");
     expect(strictRes.diagnostics[0]!.severity).toBe("error");
+  });
+
+  it("keeps the deprecated query() call a warning in strict mode", () => {
+    const code = `
+import { component, query, t } from "polyph";
+const getName = query.read({ returns: t.string(), run: async () => "Ada" });
+export const Name = component("Name", {
+  view: () => <p>{query(getName).status}</p>,
+  examples: [
+    { mocks: new Map([[getName, "Ada"]]), expect: { state: null } },
+    { mocks: new Map([[getName, () => { throw new Error("Offline"); }]]), expect: { state: null } },
+  ],
+});
+`;
+
+    const { diagnostics } = checkCode(code, "/virtual/Name.polyph.tsx", { strict: true });
+
+    expect(diagnostics.map(({ code, severity }) => [code, severity])).toEqual([
+      ["POLYPH520", "warning"],
+    ]);
   });
 });
