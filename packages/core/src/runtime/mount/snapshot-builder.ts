@@ -1,6 +1,8 @@
 import type { QueryCachePort, QueryCacheSnapshotEntry } from "@polyph/query";
 import type { RouterStoreCtx } from "@polyph/router";
 import type { EmittedRecord, MountRegistryState } from "../registry/registry";
+import type { FormSnapshot } from "../component/form";
+import type { TaskSnapshot } from "../component/tasks";
 import { extractA11yTree, type A11yNode } from "./a11y";
 import { toSerializable } from "./serializable";
 
@@ -8,6 +10,9 @@ export interface ComponentSnapshot {
   readonly component: string;
   readonly state: string | null;
   readonly ctx: Record<string, unknown>;
+  /** Running and failed requests of each task. */
+  readonly tasks?: Readonly<Record<string, TaskSnapshot>>;
+  readonly form?: FormSnapshot;
   readonly emitted: ReadonlyArray<EmittedRecord>;
 }
 
