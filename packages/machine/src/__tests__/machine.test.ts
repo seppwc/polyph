@@ -1062,6 +1062,63 @@ describe("@polyph/machine", () => {
     expect(completed).toEqual(["go:b", "next:c"]);
   });
 
+  it("types transition targets as the machine's own states", () => {
+    const define = () =>
+      machine({
+        initial: "idle",
+        ctx: {},
+        events: { save: null },
+        states: {
+          // @ts-expect-error "savng" is not a state
+          idle: { on: { save: { to: "savng" } } },
+          saving: {},
+        },
+      });
+
+    expect(define).toThrow('Invalid transition target "savng"');
+  });
+
+  it("runs effect with the typed event after assign and before the next enter", () => {
+    const calls: string[] = [];
+    const m = machine({
+      initial: "editing",
+      ctx: { name: "" },
+      events: { save: t.object({ name: t.string() }) },
+      states: {
+        editing: {
+          exit: () => void calls.push("exit"),
+          on: {
+            save: {
+              to: "saved",
+              assign: (_, env) => ({ name: env.event.name }),
+              effect: (ctx, env) =>
+                void calls.push(`effect ${ctx.name} ${env.event.name.length}`),
+            },
+          },
+        },
+        saved: { enter: () => void calls.push("enter") },
+      },
+    });
+
+    m.send("save", { name: "Ada" });
+
+    expect(calls).toEqual(["exit", "effect Ada 3", "enter"]);
+  });
+
+  it("does not run effect when the guard blocks the transition", () => {
+    const effect = vi.fn();
+    const m = machine({
+      initial: "idle",
+      ctx: {},
+      events: { save: null },
+      states: { idle: { on: { save: { guard: () => false, effect } } } },
+    });
+
+    m.send("save");
+
+    expect(effect).not.toHaveBeenCalled();
+  });
+
   async function flushMicrotasks(): Promise<void> {
     await Promise.resolve();
     await Promise.resolve();

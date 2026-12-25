@@ -144,16 +144,7 @@ export interface ComponentContract<Snap = any> {
 export interface StatefulComponentDef<
   P extends PropsSchemaMap,
   Ctx extends Record<string, unknown>,
-  States extends Record<
-    string,
-    StateConfig<
-      NoInfer<Ctx>,
-      string,
-      InferOutputProps<P>,
-      InferStores<U>,
-      NoInfer<Events>
-    >
-  >,
+  StateName extends string,
   U extends StoresMap = Record<string, never>,
   Q extends QueriesMap<InferOutputProps<P>, NoInfer<Ctx>> = Record<
     string,
@@ -165,14 +156,23 @@ export interface StatefulComponentDef<
   readonly stores?: U;
   readonly queries?: Q;
   readonly events?: Events;
-  readonly initial: keyof States & string;
+  readonly initial: NoInfer<StateName>;
   readonly ctx?: Ctx | ((props: InferOutputProps<P>) => Ctx);
-  readonly states: States;
+  readonly states: Record<
+    StateName,
+    StateConfig<
+      NoInfer<Ctx>,
+      NoInfer<StateName>,
+      InferOutputProps<P>,
+      InferStores<U>,
+      NoInfer<Events>
+    >
+  >;
   readonly view: (
     vc: ViewContext<
       P,
       Ctx,
-      keyof States & string,
+      StateName,
       Events,
       U,
       Q

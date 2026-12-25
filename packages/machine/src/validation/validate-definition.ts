@@ -18,7 +18,7 @@ export function validateTransition(
 ): void {
   if (!isPlainObject(transition)) {
     throw new Error(
-      `Invalid transition at ${location}: transitions must be plain objects { to?, guard?, assign? }`,
+      `Invalid transition at ${location}: transitions must be plain objects { to?, guard?, assign?, effect? }`,
     );
   }
   if (
