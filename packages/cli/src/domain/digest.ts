@@ -1,3 +1,7 @@
+import type { StaticComponentMetadata } from "@polyph/compiler";
+import { CONCEPT_EXAMPLES, type ConceptExample } from "./authoring-guide";
+import { describeTransition } from "./example-suggester";
+
 export const CHARS_PER_TOKEN_ESTIMATE = 4;
 const MAX_SCHEMA_TEXT_LENGTH = 120;
 
@@ -33,12 +37,17 @@ export interface AppRouteDigest {
   readonly file: string;
 }
 
-export interface AppComponentDigest {
+export type AppComponentDigest = StaticComponentMetadata;
+
+export interface AppSchemaDigest {
   readonly name: string;
-  readonly initial?: string;
+  readonly source: string;
+  readonly file: string;
+}
+
+export interface AppStoreDigest {
+  readonly name: string;
   readonly states: ReadonlyArray<string>;
-  readonly props: ReadonlyArray<string>;
-  readonly stores: ReadonlyArray<string>;
   readonly file: string;
 }
 
@@ -46,7 +55,10 @@ export interface PolyphDigest {
   readonly rootDir: string;
   readonly packages: ReadonlyArray<PackageApiDigest>;
   readonly primitives: ReadonlyArray<PrimitiveDigest>;
+  readonly concepts: ReadonlyArray<ConceptExample>;
   readonly app: {
+    readonly schemas: ReadonlyArray<AppSchemaDigest>;
+    readonly stores: ReadonlyArray<AppStoreDigest>;
     readonly api: ReadonlyArray<AppApiDigest>;
     readonly routes: ReadonlyArray<AppRouteDigest>;
     readonly components: ReadonlyArray<AppComponentDigest>;
@@ -130,6 +142,26 @@ export class DigestFormatter {
     }
 
     lines.push("");
+    lines.push("## Examples");
+    for (const { concept, code } of digest.concepts) {
+      lines.push(`### ${concept}`, "```tsx", code, "```");
+    }
+
+    if (digest.app.schemas.length > 0) {
+      lines.push("", "## App Schemas (`t`)");
+      for (const { name, source, file } of digest.app.schemas) {
+        lines.push(`- \`${name}\` = ${compactInlineText(source)} (\`${file}\`)`);
+      }
+    }
+
+    if (digest.app.stores.length > 0) {
+      lines.push("", "## App Stores (`store`)");
+      for (const { name, states, file } of digest.app.stores) {
+        lines.push(`- \`${name}\` states=[${states.join(",")}] (\`${file}\`)`);
+      }
+    }
+
+    lines.push("");
     lines.push("## App API Endpoints (`query`)");
     if (digest.app.api.length === 0) {
       lines.push("_None found._");
@@ -183,10 +215,11 @@ export class DigestFormatter {
             details.push(`states=[${comp.states.join(",")}]`);
           }
           if (comp.props.length > 0) {
-            details.push(`props=[${comp.props.join(",")}]`);
+            details.push(`props={${formatFields(comp.propSchemas)}}`);
           }
           const meta = details.length > 0 ? ` (${details.join("; ")})` : "";
           lines.push(`- \`${comp.name}\`${meta} (\`${comp.file}\`)`);
+          lines.push(...formatBehavior(comp));
         }
       }
     }
@@ -196,11 +229,49 @@ export class DigestFormatter {
     lines.push(
       "- Scaffold component: `polyph new <Name> --dir src/domains/<domain>` (or `polyph new src/domains/<domain>/<Name>`)",
     );
-    lines.push("- Static check: `polyph check --strict --json`");
+    lines.push("- Static check: `polyph check --strict --json`; apply safe fixes with `--fix`");
     lines.push(
-      "- Run examples & contracts: `polyph test --json` (use `mocks: new Map([[endpoint, value]])`, `expect: { state, ctx, emitted, a11y }`)",
+      "- Run examples & contracts: `polyph test --json` (use `mocks: [mock(endpoint, value)]`, `expect: { state, ctx, emitted, a11y }`); add `--suggest` for missing examples",
     );
+
+    lines.push("- Explain a code: `polyph explain POLYPH420`");
 
     return lines.join("\n");
   }
+}
+
+function formatBehavior({
+  events,
+  transitions,
+  queries,
+  tasks,
+  form,
+}: AppComponentDigest): string[] {
+  const parts = {
+    events: events
+      .map(({ name, payload }) =>
+        payload ? `${name}: ${compactInlineText(payload)}` : name,
+      )
+      .join(", "),
+    transitions: transitions.map(describeTransition).join(", "),
+    queries: formatFields(queries),
+    tasks: formatFields(tasks),
+    form: form ? `submits ${form}` : "",
+  };
+  return Object.entries(parts).flatMap(([label, text]) =>
+    text ? [`  - ${label}: ${text}`] : [],
+  );
+}
+
+function formatFields(fields: Readonly<Record<string, string>>): string {
+  return Object.entries(fields)
+    .map(([name, source]) => `${name}: ${compactInlineText(source)}`)
+    .join(", ");
+}
+
+/** The concepts that `code` uses, or all of them without `code`. */
+export function selectConcepts(code?: string): ReadonlyArray<ConceptExample> {
+  return code === undefined
+    ? CONCEPT_EXAMPLES
+    : CONCEPT_EXAMPLES.filter(({ usage }) => usage.test(code));
 }

@@ -15,11 +15,17 @@ export class PolyphCli {
   polyph check [paths...] [options]
   polyph test [paths...] [options]
   polyph digest [paths...] [options]
+  polyph explain [code] [options]
   polyph new <Name> [options]
+  polyph mcp
 
 Options:
   --json           Output results as JSON
   --strict         Treat warnings as errors (check)
+  --fix            Apply the fixes marked safe (check)
+  --suggest        Show uncovered transitions and draft examples (test)
+  --for <file>     Describe only what a file uses (digest)
+  --write          Write llms.txt and a section of AGENTS.md (digest)
   --seed <n>       Deterministic PRNG seed for contract fuzzing (test)
   --fuzz-runs <n>  Number of fuzz sequences per contract (test)
   --dir <path>     Target directory for scaffolded file (new)

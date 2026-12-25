@@ -1,3 +1,4 @@
+import { describeTransition } from "../domain/example-suggester";
 import type { PolyphTestReport } from "../domain/types";
 
 export class TestReportFormatter {
@@ -18,6 +19,7 @@ export class TestReportFormatter {
         }
       }
     }
+    if (report.suggestions) lines.push(...formatSuggestions(report));
     lines.push(
       `\npolyph test: ${report.summary.passed}/${report.summary.total} passed across ${report.summary.files} file(s).`,
     );
@@ -27,4 +29,28 @@ export class TestReportFormatter {
   formatJson(report: PolyphTestReport): string {
     return JSON.stringify(report, null, 2);
   }
+}
+
+function formatSuggestions({
+  machineCoverage,
+  suggestions = [],
+}: PolyphTestReport): string[] {
+  const lines: string[] = [];
+  for (const coverage of machineCoverage) {
+    const { component, stateCount, transitionCount } = coverage;
+    const { missingStates, missingTransitions } = coverage;
+    lines.push(
+      `\n${component}: ${stateCount - missingStates.length}/${stateCount} states, ${transitionCount - missingTransitions.length}/${transitionCount} transitions in examples`,
+    );
+    if (missingTransitions.length > 0) {
+      lines.push(
+        `  Missing: ${missingTransitions.map(describeTransition).join(", ")}`,
+      );
+    }
+    for (const suggestion of suggestions) {
+      if (suggestion.component !== component) continue;
+      lines.push(suggestion.code.replace(/^/gm, "    "));
+    }
+  }
+  return lines;
 }
