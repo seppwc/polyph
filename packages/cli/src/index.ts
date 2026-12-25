@@ -32,6 +32,12 @@ export {
   SourceFileCollector,
 } from "./application/file-collector";
 export { FuzzSequenceRunnerFactory } from "./application/fuzz-sequence-runner";
+export { McpServer, type McpResponse, type McpTool } from "./application/mcp-server";
+export {
+  ProjectChecker,
+  type CheckProjectOptions,
+  type ProjectCheckReport,
+} from "./application/project-checker";
 export {
   PolyphTestRunner,
   type PolyphTestRunnerDeps,
@@ -40,6 +46,8 @@ export {
 export {
   CheckCommand,
   DigestCommand,
+  ExplainCommand,
+  McpCommand,
   NewCommand,
   PolyphCli,
   TestCommand,
@@ -54,7 +62,11 @@ export {
   runCli,
   runPolyphTests,
 } from "./composition-root";
+export { mergeAgentsFile } from "./domain/agent-files";
+export { CONCEPT_EXAMPLES, type ConceptExample } from "./domain/authoring-guide";
 export { QueryCoverageTracker } from "./domain/coverage";
+export type { ExampleSuggestion } from "./domain/example-suggester";
+export type { MachineCoverage } from "./domain/machine-coverage";
 export {
   CHARS_PER_TOKEN_ESTIMATE,
   DigestFormatter,
@@ -62,6 +74,8 @@ export {
   type AppApiDigest,
   type AppComponentDigest,
   type AppRouteDigest,
+  type AppSchemaDigest,
+  type AppStoreDigest,
   type PackageApiDigest,
   type PolyphDigest,
   type PrimitiveDigest,
@@ -99,10 +113,12 @@ export {
   validateExampleMocks,
 } from "./domain/mock-policy";
 export type {
+  AppInspectorPort,
   DomEnvironmentPort,
   DomStepperPort,
   FileSystemEntry,
   FileSystemPort,
+  MessageTransport,
   MockedRuntimeHandle,
   MockRuntimeFactoryPort,
   PackageInspectorPort,

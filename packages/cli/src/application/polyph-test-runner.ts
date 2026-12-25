@@ -1,6 +1,7 @@
 import {
   checkCode,
   createAnalyzer,
+  extractStaticMetadata,
   type PolyphAnalyzer,
   type PolyphDiagnostic,
 } from "@polyph/compiler";
@@ -8,6 +9,14 @@ import type * as CoreModule from "polyph";
 import { QueryCoverageTracker } from "../domain/coverage";
 import type { ExpectationEvaluator } from "../domain/expectations";
 import type { ContractFuzzer } from "../domain/fuzzer";
+import {
+  suggestExamples,
+  type ExampleSuggestion,
+} from "../domain/example-suggester";
+import {
+  MachineCoverageTracker,
+  type MachineCoverage,
+} from "../domain/machine-coverage";
 import type { MockPolicy } from "../domain/mock-policy";
 import type {
   DomEnvironmentPort,
@@ -22,7 +31,11 @@ import type {
   PolyphTestReport,
   TestCaseResult,
 } from "../domain/types";
-import { ExampleRunner, type TestableComponent } from "./example-runner";
+import {
+  ExampleRunner,
+  type ExampleObserver,
+  type TestableComponent,
+} from "./example-runner";
 import { PolyphFileCollector } from "./file-collector";
 import { FuzzSequenceRunnerFactory } from "./fuzz-sequence-runner";
 
@@ -32,6 +45,14 @@ export interface RunTestsOptions {
   readonly fs?: FileSystemPort;
   readonly seed?: number;
   readonly fuzzRuns?: number;
+  /** Drafts examples for transitions that none go through. */
+  readonly suggest?: boolean;
+}
+
+interface FileTestOutcome {
+  readonly results: ReadonlyArray<TestCaseResult>;
+  readonly machineCoverage: ReadonlyArray<MachineCoverage>;
+  readonly suggestions: ReadonlyArray<ExampleSuggestion>;
 }
 
 export interface PolyphTestRunnerDeps {
@@ -60,6 +81,10 @@ function toRuntimeFailure(error: unknown): FailingExpectation {
     kind: "runtime",
     message: error instanceof Error ? error.message : String(error),
   };
+}
+
+function toFailedFile(result: TestCaseResult): FileTestOutcome {
+  return { results: [result], machineCoverage: [], suggestions: [] };
 }
 
 function splitDiagnostics(diagnostics: ReadonlyArray<PolyphDiagnostic>): {
@@ -98,7 +123,9 @@ export class PolyphTestRunner {
     const fsPort = options.fs ?? this.deps.fs;
     const searchPaths =
       options.targets && options.targets.length > 0 ? options.targets : [cwd];
-    const files = await new PolyphFileCollector(fsPort).collectMany(searchPaths);
+    const files = await new PolyphFileCollector(fsPort).collectMany(
+      searchPaths,
+    );
     const sources = await Promise.all(
       files.map(async (fileName) => ({
         fileName,
@@ -108,14 +135,14 @@ export class PolyphTestRunner {
     const analyzer = createAnalyzer();
     analyzer.preload(sources);
 
-    const results: TestCaseResult[] = [];
+    const outcomes: FileTestOutcome[] = [];
     const releaseDom = this.deps.domEnv.acquire();
     try {
       const loader = await this.deps.createLoader(cwd, analyzer);
       try {
         for (const { fileName, code } of sources) {
-          results.push(
-            ...(await this.testFile(fileName, code, loader, analyzer, options)),
+          outcomes.push(
+            await this.testFile(fileName, code, loader, analyzer, options),
           );
         }
       } finally {
@@ -125,6 +152,7 @@ export class PolyphTestRunner {
       releaseDom();
     }
 
+    const results = outcomes.flatMap((outcome) => outcome.results);
     const failed = results.filter(({ status }) => status === "fail").length;
     return {
       status: failed > 0 ? "fail" : "pass",
@@ -135,6 +163,10 @@ export class PolyphTestRunner {
         failed,
       },
       results,
+      machineCoverage: outcomes.flatMap((outcome) => outcome.machineCoverage),
+      ...(options.suggest
+        ? { suggestions: outcomes.flatMap(({ suggestions }) => suggestions) }
+        : {}),
     };
   }
 
@@ -144,28 +176,26 @@ export class PolyphTestRunner {
     loader: PolyphModuleLoader,
     analyzer: PolyphAnalyzer,
     fuzzOptions: FuzzOptions,
-  ): Promise<TestCaseResult[]> {
+  ): Promise<FileTestOutcome> {
     const { diagnostics } = checkCode(code, file, { strict: true, analyzer });
     const { blockingErrors, coverageDiags } = splitDiagnostics(diagnostics);
 
     const firstError = blockingErrors[0];
     if (firstError) {
-      return [
-        {
-          file,
-          component: "*",
-          kind: "compiler",
-          name: "compiler check",
-          status: "fail",
-          failingExpectation: {
-            kind: "diagnostics",
-            code: firstError.code,
-            message: firstError.message,
-            actual: blockingErrors,
-          },
-          durationMs: 0,
+      return toFailedFile({
+        file,
+        component: "*",
+        kind: "compiler",
+        name: "compiler check",
+        status: "fail",
+        failingExpectation: {
+          kind: "diagnostics",
+          code: firstError.code,
+          message: firstError.message,
+          actual: blockingErrors,
         },
-      ];
+        durationMs: 0,
+      });
     }
 
     const start = Date.now();
@@ -173,31 +203,52 @@ export class PolyphTestRunner {
     try {
       moduleExports = await loader.loadModule(file);
     } catch (error) {
-      return [
-        {
-          file,
-          component: "*",
-          kind: "module",
-          name: "module load",
-          status: "fail",
-          failingExpectation: toRuntimeFailure(error),
-          durationMs: Date.now() - start,
-        },
-      ];
+      return toFailedFile({
+        file,
+        component: "*",
+        kind: "module",
+        name: "module load",
+        status: "fail",
+        failingExpectation: toRuntimeFailure(error),
+        durationMs: Date.now() - start,
+      });
     }
 
+    const machines = extractStaticMetadata(code, file).components;
     const results: TestCaseResult[] = [];
+    const machineCoverage: MachineCoverage[] = [];
+    const suggestions: ExampleSuggestion[] = [];
     for (const comp of Object.values(moduleExports).filter(isPolyphComponent)) {
+      const machine = machines.find(({ name }) => name === comp.displayName);
+      const tracker = machine && new MachineCoverageTracker(machine);
       results.push(
-        ...(await this.runExamples(file, comp, loader.core, coverageDiags)),
+        ...(await this.runExamples(
+          file,
+          comp,
+          loader.core,
+          coverageDiags,
+          tracker,
+        )),
       );
+      if (machine && tracker && machine.states.length > 0) {
+        const coverage = tracker.evaluate(file);
+        machineCoverage.push(coverage);
+        suggestions.push(
+          ...suggestExamples({
+            machine,
+            coverage,
+            events: comp.events ?? {},
+            props: comp.examples?.[0]?.props,
+          }),
+        );
+      }
       if (comp.contract?.never && comp.contract.never.length > 0) {
         results.push(
           await this.fuzzContract(file, comp, loader.core, fuzzOptions),
         );
       }
     }
-    return results;
+    return { results, machineCoverage, suggestions };
   }
 
   private async runExamples(
@@ -205,9 +256,16 @@ export class PolyphTestRunner {
     comp: TestableComponent,
     coreMod: typeof CoreModule,
     coverageDiags: ReadonlyArray<PolyphDiagnostic>,
+    machineTracker: MachineCoverageTracker | undefined,
   ): Promise<TestCaseResult[]> {
     const examples = comp.examples ?? [];
     const coverage = new QueryCoverageTracker();
+    const observer: ExampleObserver = {
+      record(snapshot, log) {
+        coverage.record(snapshot);
+        machineTracker?.record(snapshot, log);
+      },
+    };
     const results: TestCaseResult[] = [];
     for (const [index, example] of examples.entries()) {
       results.push(
@@ -217,7 +275,7 @@ export class PolyphTestRunner {
           example,
           index,
           coreMod,
-          coverage,
+          observer,
         ),
       );
     }

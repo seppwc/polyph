@@ -1,3 +1,5 @@
+import type { ExampleSuggestion } from "./example-suggester";
+import type { MachineCoverage } from "./machine-coverage";
 import type {
   AppSnapshot,
   AppTraceEvent,
@@ -48,6 +50,10 @@ export interface PolyphTestReport {
   readonly status: "pass" | "fail";
   readonly summary: PolyphTestSummary;
   readonly results: ReadonlyArray<TestCaseResult>;
+  /** States and transitions that no example goes through, per component. */
+  readonly machineCoverage: ReadonlyArray<MachineCoverage>;
+  /** Drafted examples, when asked for. */
+  readonly suggestions?: ReadonlyArray<ExampleSuggestion>;
 }
 
 export interface FuzzStep {

@@ -7,11 +7,22 @@ export interface TransitionTarget {
   readonly node: ts.StringLiteralLike;
 }
 
+/** What makes a state change: an event, a timer, or how a request ends. */
+export interface TransitionNode {
+  readonly trigger: string;
+  readonly kind: "event" | "after" | "done" | "error";
+  /** Undefined when the transition keeps the current state. */
+  readonly to?: string;
+}
+
 export interface StateNode {
   readonly name: string;
   readonly nameNode: ts.Node;
   readonly handledEvents: ReadonlyArray<string>;
   readonly targets: ReadonlyArray<TransitionTarget>;
+  readonly transitions: ReadonlyArray<TransitionNode>;
+  /** Name of the endpoint that `invoke.run` calls. */
+  readonly invokes?: string;
 }
 
 /** A machine's states and transitions, as far as the source spells them out. */
@@ -81,25 +92,40 @@ class TransitionReader {
 
   readState(
     config: ts.Expression | undefined,
-  ): Pick<StateNode, "handledEvents" | "targets"> {
+  ): Omit<StateNode, "name" | "nameNode"> {
     const state = this.asObject(config);
-    if (!state) return { handledEvents: [], targets: [] };
+    if (!state) return { handledEvents: [], targets: [], transitions: [] };
 
     const targets: TransitionTarget[] = [];
     const handledEvents: string[] = [];
+    const transitions: TransitionNode[] = [];
+    let invokes: string | undefined;
+    const read = (
+      trigger: string,
+      kind: TransitionNode["kind"],
+      transition: ts.Expression | undefined,
+    ): void => {
+      const to = this.readTransition(transition, targets);
+      transitions.push({ trigger, kind, ...(to ? { to } : {}) });
+    };
     for (const [event, transition] of this.entries(state, "on")) {
       handledEvents.push(event);
-      this.readTransition(transition, targets);
+      read(event, "event", transition);
     }
-    for (const [, transition] of this.entries(state, "after")) {
-      this.readTransition(transition, targets);
+    for (const [delay, transition] of this.entries(state, "after")) {
+      read(delay, "after", transition);
     }
     for (const [key, transition] of this.entries(state, "invoke")) {
-      if (key === "onDone" || key === "onError") {
-        this.readTransition(transition, targets);
-      }
+      if (key === "onDone") read(key, "done", transition);
+      if (key === "onError") read(key, "error", transition);
+      if (key === "run" && transition) invokes = readEndpointName(transition);
     }
-    return { handledEvents, targets };
+    return {
+      handledEvents,
+      targets,
+      transitions,
+      ...(invokes ? { invokes } : {}),
+    };
   }
 
   private entries(
@@ -128,16 +154,17 @@ class TransitionReader {
   private readTransition(
     transition: ts.Expression | undefined,
     targets: TransitionTarget[],
-  ): void {
+  ): string | undefined {
     const object = this.asObject(transition);
-    if (!object) return;
+    if (!object) return undefined;
     const target = getPropertyValue(object, "to");
-    if (!target) return;
-    if (ts.isStringLiteralLike(target)) {
-      targets.push({ stateName: target.text, node: target });
-    } else {
+    if (!target) return undefined;
+    if (!ts.isStringLiteralLike(target)) {
       this.isPartial = true;
+      return undefined;
     }
+    targets.push({ stateName: target.text, node: target });
+    return target.text;
   }
 
   private asObject(
@@ -153,6 +180,19 @@ class TransitionReader {
     this.isPartial = true;
     return undefined;
   }
+}
+
+/** The endpoint in `endpoint` or `endpoint.from(...)`. */
+export function readEndpointName(expression: ts.Expression): string | undefined {
+  if (ts.isIdentifier(expression)) return expression.text;
+  if (
+    ts.isCallExpression(expression) &&
+    ts.isPropertyAccessExpression(expression.expression) &&
+    expression.expression.name.text === "from"
+  ) {
+    return readEndpointName(expression.expression.expression);
+  }
+  return undefined;
 }
 
 function readKey(name: ts.PropertyName): string | undefined {
