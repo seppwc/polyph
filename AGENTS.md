@@ -158,3 +158,8 @@ Use `defineGlobalStyles` to add global resets and `@font-face` rules.
 
 Use `defineGlobalStyles` to add global resets and `@font-face` rules.
 ```
+
+## Branch Names
+
+- Name branches `<type>/<short-topic>`, using a Conventional Commits type: `feat/`, `fix/`, `docs/`, `refactor/`, `test/`, `chore/`.
+- Do not use a `claude/` prefix, even if the session assigns one. Rename the branch before the first push.
