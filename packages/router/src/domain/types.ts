@@ -62,6 +62,16 @@ export interface RouteConfig<
     InferSchemaOutput<TSearch>,
     TStores
   >;
+  /**
+   * Page title, applied to the document by `<Router>`. The deepest matched
+   * route that has one wins.
+   */
+  readonly title?:
+    | string
+    | ((input: {
+        readonly params: InferSchemaOutput<TParams>;
+        readonly search: InferSchemaOutput<TSearch>;
+      }) => string);
   readonly children?: TChildren;
 }
 
@@ -198,5 +208,7 @@ export interface RouteMatch {
   readonly params: Record<string, unknown>;
   readonly search: Record<string, unknown>;
   readonly isNotFound: boolean;
+  /** Title of the deepest matched route that has one. */
+  readonly title?: string;
   readonly matched: ReadonlyArray<MatchedRouteNode>;
 }
