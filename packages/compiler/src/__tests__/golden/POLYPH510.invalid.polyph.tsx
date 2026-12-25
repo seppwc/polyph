@@ -7,11 +7,10 @@ const getItem = query.read({
 });
 
 export const InvalidMatch = component("InvalidMatch", {
-  view: () => {
-    const res = query(getItem, {});
-    return res.match({
+  queries: { res: getItem.from(() => ({})) },
+  view: ({ queries }) =>
+    queries.res.match({
       loading: () => <p>Loading</p>,
       ready: (val) => <p>{val}</p>,
-    });
-  },
+    }),
 });

@@ -7,7 +7,10 @@ import {
   isWriteEndpointNode,
   typeIncludesNull,
 } from "../ast/api-query-types";
-import { isInsideQueryEndpointRun } from "../ast/polyph-scopes";
+import {
+  isInsideQueryEndpointRun,
+  isInsideViewCallback,
+} from "../ast/polyph-scopes";
 import { getPropertyValue, hasObjectProperty } from "../ast/ts-ast";
 import type { DiagnosticRule } from "./types";
 
@@ -290,9 +293,39 @@ export const exhaustiveQueryMatchRule: DiagnosticRule = {
   },
 };
 
+export const queryInViewRule: DiagnosticRule = {
+  id: "POLYPH520",
+  visit(node, ctx) {
+    if (
+      !ts.isCallExpression(node) ||
+      !ts.isIdentifier(node.expression) ||
+      node.expression.text !== "query" ||
+      !isInsideViewCallback(node)
+    ) {
+      return;
+    }
+    const [endpoint, args] = node.arguments;
+    if (!endpoint) return;
+    const endpointText = endpoint.getText(ctx.sourceFile);
+    ctx.report(node, {
+      code: "POLYPH520",
+      severity: "warning",
+      message: "query(endpoint, args) in view is deprecated; declare the query in queries.",
+      why: "Queries declared next to props and states can be read by polyph check, polyph test and polyph digest, and view stays free of requests.",
+      fix: {
+        kind: "hint",
+        description: `Move the call to "queries" and read "queries.<name>" in view.`,
+        replacement: `queries: { result: ${endpointText}${args ? `.from(({ props, ctx }) => (${args.getText(ctx.sourceFile)}))` : ""} }`,
+        target: node.getText(ctx.sourceFile),
+      },
+    });
+  },
+};
+
 export const apiQueryRules: ReadonlyArray<DiagnosticRule> = [
   rawFetchRule,
   queryWriteEndpointRule,
   endpointBindingRule,
   exhaustiveQueryMatchRule,
+  queryInViewRule,
 ];

@@ -1,6 +1,7 @@
 import * as ts from "typescript";
+import { isReadEndpointNode } from "../ast/api-query-types";
 import { getPropertyValue } from "../ast/ts-ast";
-import type { DiagnosticRule } from "./types";
+import type { DiagnosticContext, DiagnosticRule } from "./types";
 
 function isComponentCall(
   node: ts.Node,
@@ -149,20 +150,9 @@ function collectQueriedEndpoints(viewNode: ts.Node): string[] {
   return Array.from(endpoints);
 }
 
-function isReadEndpointNode(
-  expr: ts.Expression,
-  typeChecker: ts.TypeChecker,
-): boolean {
-  const type = typeChecker.getTypeAtLocation(expr);
-  const kindSym = type.getProperty("kind");
-  if (!kindSym) return false;
-  const kindType = typeChecker.getTypeOfSymbolAtLocation(kindSym, expr);
-  return kindType.isStringLiteral() && kindType.value === "read";
-}
-
 function collectRegisteredReadEndpoints(
   defObj: ts.ObjectLiteralExpression,
-  typeChecker: ts.TypeChecker,
+  { typeChecker, isLocalReadEndpoint }: DiagnosticContext,
 ): string[] {
   const endpoints = new Set<string>();
   const queriesExpr = getPropertyValue(defObj, "queries");
@@ -185,7 +175,7 @@ function collectRegisteredReadEndpoints(
     ) {
       valExpr = unwrapParens(valExpr.expression.expression);
     }
-    if (ts.isIdentifier(valExpr) && isReadEndpointNode(valExpr, typeChecker)) {
+    if (ts.isIdentifier(valExpr) && isReadEndpointNode(valExpr, typeChecker, isLocalReadEndpoint)) {
       endpoints.add(valExpr.text);
     }
   }
@@ -242,7 +232,7 @@ export const queryStatusCoverageRule: DiagnosticRule = {
     const queriedEndpoints = Array.from(
       new Set([
         ...collectQueriedEndpoints(viewProp),
-        ...collectRegisteredReadEndpoints(defArg, ctx.typeChecker),
+        ...collectRegisteredReadEndpoints(defArg, ctx),
       ]),
     );
     if (queriedEndpoints.length === 0) return;

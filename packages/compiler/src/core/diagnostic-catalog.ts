@@ -210,6 +210,28 @@ component("Todos", {
 });`,
   },
   {
+    code: "POLYPH415",
+    title: "Event handled by both a task and a state",
+    explanation:
+      "Events named in tasks start the task and never reach the state, so the transition is dead code.",
+    bad: `const removeTodo = query.write({ args: t.string(), returns: t.string(), run: async (id) => id });
+component("Todos", {
+  initial: "idle",
+  events: { remove: t.string() },
+  states: { idle: { on: { remove: {} } } },
+  tasks: { remove: { run: removeTodo.from(({ event }) => event), key: (id) => id } },
+  view: ({ tasks }) => <p>{tasks.remove.pending() ? "Removing..." : ""}</p>,
+});`,
+    good: `const removeTodo = query.write({ args: t.string(), returns: t.string(), run: async (id) => id });
+component("Todos", {
+  initial: "idle",
+  events: { remove: t.string() },
+  states: { idle: {} },
+  tasks: { remove: { run: removeTodo.from(({ event }) => event), key: (id) => id } },
+  view: ({ tasks }) => <p>{tasks.remove.pending() ? "Removing..." : ""}</p>,
+});`,
+  },
+  {
     code: "POLYPH420",
     title: "Value in view that never updates",
     explanation:
@@ -275,6 +297,18 @@ component("Add", {
     title: "Endpoint arguments missing or null",
     explanation:
       "Bind arguments with endpoint.from(...). Only queries may return null, which means not to fetch yet.",
+  },
+  {
+    code: "POLYPH520",
+    title: "Query call in view",
+    explanation: "Declare queries next to props and states, and read their result in view.",
+    bad: `const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", { view: () => <p>{query(listTodos).status}</p> });`,
+    good: `const listTodos = query.read({ returns: t.array(t.string()), run: async () => [] });
+component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) => <p>{queries.todos.status}</p>,
+});`,
   },
   {
     code: "POLYPH540",
