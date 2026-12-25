@@ -9,6 +9,7 @@ export const TodoDetail = component("TodoDetail", {
   queries: {
     todo: getTodo.from(({ props }) => ({ id: props.id })),
   },
+  events: { retry: null },
   initial: "loading",
   states: {
     loading: {

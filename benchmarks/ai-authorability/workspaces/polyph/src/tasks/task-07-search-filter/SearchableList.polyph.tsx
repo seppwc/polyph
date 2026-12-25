@@ -1,4 +1,4 @@
-import { component, Each } from "polyph";
+import { component, Each, t } from "polyph";
 import { searchItems } from "../../shared/api";
 import styles from "./SearchableList.module.css";
 
@@ -6,6 +6,7 @@ export const SearchableList = component("SearchableList", {
   queries: {
     items: searchItems.from(({ ctx }) => ({ q: ctx.q, status: ctx.status })),
   },
+  events: { setQuery: t.string(), clear: null, setStatus: t.string(), retry: null },
   initial: "loading",
   ctx: {
     q: "",

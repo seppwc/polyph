@@ -6,6 +6,7 @@ export const TodoList = component("TodoList", {
   queries: {
     todos: listTodos.from(() => ({})),
   },
+  events: { retry: null },
   initial: "loading",
   states: {
     loading: {
