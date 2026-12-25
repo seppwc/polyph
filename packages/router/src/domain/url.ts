@@ -1,3 +1,5 @@
+import type { RawStringRecord } from "@polyph/schema";
+
 export function joinRoutePaths(parentPath: string, childPath: string): string {
   if (childPath === "*") {
     return "*";
@@ -18,7 +20,9 @@ export function buildSearchString(search: Record<string, unknown>): string {
   const sp = new URLSearchParams();
   for (const [key, val] of Object.entries(search)) {
     if (val === undefined || val === null) continue;
-    sp.set(key, String(val));
+    for (const item of Array.isArray(val) ? val : [val]) {
+      sp.append(key, String(item));
+    }
   }
   const str = sp.toString();
   return str ? `?${str}` : "";
@@ -26,7 +30,7 @@ export function buildSearchString(search: Record<string, unknown>): string {
 
 export function parseUrlParts(rawUrl: string): {
   readonly pathname: string;
-  readonly rawSearch: Record<string, string>;
+  readonly rawSearch: RawStringRecord;
   readonly searchString: string;
 } {
   const qIndex = rawUrl.indexOf("?");
@@ -39,11 +43,12 @@ export function parseUrlParts(rawUrl: string): {
         ? rawPathname
         : `/${rawPathname}`;
 
-  const rawSearch: Record<string, string> = {};
+  const rawSearch: Record<string, string | string[]> = {};
   if (searchString.length > 1) {
     const sp = new URLSearchParams(searchString.slice(1));
-    for (const [k, v] of sp.entries()) {
-      rawSearch[k] = v;
+    for (const key of new Set(sp.keys())) {
+      const values = sp.getAll(key);
+      rawSearch[key] = values.length === 1 ? values[0]! : values;
     }
   }
   return { pathname, rawSearch, searchString };

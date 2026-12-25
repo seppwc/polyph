@@ -9,14 +9,14 @@ import type { RouteMatch, RouteRef } from "../domain/types";
 export type RouterStoreState = "ready" | "notFound";
 export type RouterStoreEvent = "navigate";
 
-export interface RouterStoreCtx {
+export type RouterStoreCtx = {
   readonly name: string;
   readonly path: string;
   readonly pathname: string;
   readonly params: Record<string, unknown>;
   readonly search: Record<string, unknown>;
   readonly matched: ReadonlyArray<string>;
-}
+};
 
 export interface RouterStoreInstance
   extends MachineInstance<RouterStoreCtx, RouterStoreState, RouterStoreEvent> {
@@ -90,11 +90,6 @@ export function createRouterStore(
         return true;
       }
       return false;
-    },
-    on(event: RouterStoreEvent | (string & {})) {
-      return (payload?: unknown) => {
-        instance.send(event, payload);
-      };
     },
     can(event: RouterStoreEvent | (string & {})) {
       return !destroyed && event === "navigate";

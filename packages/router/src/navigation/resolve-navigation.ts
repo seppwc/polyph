@@ -64,6 +64,11 @@ export function resolveNavigation(
         to: toRef,
         redirect,
       });
+      if (typeof (guardResult as { then?: unknown } | undefined)?.then === "function") {
+        throw new Error(
+          `Guard for route "${node.name}" returned a Promise. Guards must return true, false, or a RouteRef synchronously.`,
+        );
+      }
       if (guardResult === false) {
         blocked = true;
         break;

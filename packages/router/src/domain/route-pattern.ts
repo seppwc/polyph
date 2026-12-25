@@ -4,6 +4,15 @@ export function splitPathSegments(pathname: string): string[] {
   return clean.split("/");
 }
 
+function decodePathSegment(segment: string): string | null {
+  try {
+    return decodeURIComponent(segment);
+  } catch (err) {
+    if (err instanceof URIError) return null;
+    throw err;
+  }
+}
+
 export type PatternMatchResult =
   | {
       readonly matched: true;
@@ -40,7 +49,11 @@ export class RoutePattern {
       const uSeg = pathSegs[i]!;
       if (pSeg.startsWith(":")) {
         const key = pSeg.slice(1);
-        params[key] = decodeURIComponent(uSeg);
+        const value = decodePathSegment(uSeg);
+        if (value === null) {
+          return { matched: false };
+        }
+        params[key] = value;
         score += 1;
       } else if (pSeg === uSeg) {
         score += 10;

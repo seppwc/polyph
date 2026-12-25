@@ -1,4 +1,3 @@
-import { RoutePattern } from "./route-pattern";
 import { validateSearch, validateWithSchemas } from "./schema-validation";
 import type {
   CompiledRouteNode,
@@ -64,7 +63,7 @@ export function matchRouteUrl(
 
   for (const node of meta.nodes) {
     if (node === meta.notFound || node.fullPattern === "*") continue;
-    const patMatch = new RoutePattern(node.fullPattern).match(pathname);
+    const patMatch = node.routePattern.match(pathname);
     if (!patMatch.matched) continue;
 
     const paramResult = validateWithSchemas(

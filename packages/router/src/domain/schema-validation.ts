@@ -2,6 +2,7 @@ import {
   adaptStandardSchema,
   coerceStringRecord,
   type AnyStandardSchema,
+  type RawStringRecord,
 } from "@polyph/schema";
 
 export function validateWithSchemas(
@@ -12,7 +13,7 @@ export function validateWithSchemas(
   let merged: Record<string, unknown> = {};
   for (const schema of schemas) {
     const input = coerceStrings
-      ? coerceStringRecord(schema, rawParams as Record<string, string>)
+      ? coerceStringRecord(schema, rawParams as RawStringRecord)
       : rawParams;
     const res = adaptStandardSchema(schema).safeParse(input);
     if (!res.success) {
@@ -34,7 +35,7 @@ export function validateSearch(
     return { success: true, data: { ...rawSearch } };
   }
   const input = coerceStrings
-    ? coerceStringRecord(searchSchema, rawSearch as Record<string, string>)
+    ? coerceStringRecord(searchSchema, rawSearch as RawStringRecord)
     : rawSearch;
   const res = adaptStandardSchema(searchSchema).safeParse(input);
   if (!res.success) {

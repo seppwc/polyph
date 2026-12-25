@@ -18,7 +18,7 @@ export function createRouteRef<
   Search extends Record<string, unknown> = Record<string, unknown>,
 >(init: RouteRefInit<Name, Params, Search>): RouteRef<Name, Params, Search> {
   return Object.freeze({
-    [ROUTE_REF_BRAND]: true,
+    [ROUTE_REF_BRAND]: true as const,
     name: init.name,
     path: init.path,
     pathname: init.pathname,
