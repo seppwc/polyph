@@ -71,6 +71,8 @@ counter.ctx.count; // 1
 - `send(event, payload?)` returns `true` if a transition runs, or `false` if a guard blocks or no transition exists.
 - `can(event, payload?)` returns `true` when the current state defines the event and its `guard` passes.
 - Every event in `on` or `send(...)` must be declared in `events` (`POLYPH411`), using a schema (such as `t.object(...)`) or `null` for no payload. Payloads are validated at runtime in development and tests.
+- _(Unreleased)_ Schema defaults and transforms apply to payloads in production too. Invalid payloads are still rejected only in development and tests.
+- _(Unreleased)_ An event sent while a transition is running (for example, from `enter`) is queued and handled once that transition finishes. `send` returns `true` for a queued event.
 - In JSX views, call `send(...)` inside an event-handler body such as `() => send("event")` (`POLYPH406`).
 
 ## Async Work with `invoke`
