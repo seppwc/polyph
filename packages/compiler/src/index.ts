@@ -1,4 +1,6 @@
-export const version = "0.1.0";
+import packageJson from "../package.json";
+
+export const version: string = packageJson.version;
 
 export {
   collectDiagnostics,
@@ -17,6 +19,7 @@ export {
   clearCompilerCache,
   createAnalyzer,
   createSingleFileAnalysis,
+  type AnalyzedFile,
   type PolyphAnalyzer,
   type SingleFileAnalysis,
 } from "./analysis/program";

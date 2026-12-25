@@ -7,12 +7,13 @@ import {
   isInsideMachineDefinition,
   isInsideViewBodyWithoutHandler,
   isInsideViewCallback,
+  isMachineValueReference,
   MACHINE_BUILDERS,
 } from "../ast/polyph-scopes";
 import {
   getPropertyNameText,
   getPropertyValue,
-  getRootIdentifierName,
+  getRootIdentifier,
   hasObjectProperty,
   isAssignmentOperator,
 } from "../ast/ts-ast";
@@ -156,6 +157,18 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
   },
 };
 
+/** Returns `"ctx"` or `"stores"` when `target` belongs to that machine value. */
+function findMutatedMachineValue(
+  target: ts.Expression,
+  typeChecker: ts.TypeChecker,
+): string | undefined {
+  const root = getRootIdentifier(target);
+  if (!root || (root.text !== "ctx" && root.text !== "stores")) {
+    return undefined;
+  }
+  return isMachineValueReference(root, typeChecker) ? root.text : undefined;
+}
+
 export const immutableCtxRule: DiagnosticRule = {
   id: "POLYPH404",
   visit(node, ctx) {
@@ -163,8 +176,8 @@ export const immutableCtxRule: DiagnosticRule = {
       ts.isBinaryExpression(node) &&
       isAssignmentOperator(node.operatorToken.kind)
     ) {
-      const root = getRootIdentifierName(node.left);
-      if (root === "ctx" || root === "stores") {
+      const root = findMutatedMachineValue(node.left, ctx.typeChecker);
+      if (root) {
         ctx.report(node, {
           code: "POLYPH404",
           severity: "error",
@@ -185,8 +198,8 @@ export const immutableCtxRule: DiagnosticRule = {
       (node.operator === ts.SyntaxKind.PlusPlusToken ||
         node.operator === ts.SyntaxKind.MinusMinusToken)
     ) {
-      const root = getRootIdentifierName(node.operand);
-      if (root === "ctx" || root === "stores") {
+      const root = findMutatedMachineValue(node.operand, ctx.typeChecker);
+      if (root) {
         ctx.report(node, {
           code: "POLYPH404",
           severity: "error",
@@ -203,8 +216,8 @@ export const immutableCtxRule: DiagnosticRule = {
     }
 
     if (ts.isDeleteExpression(node)) {
-      const root = getRootIdentifierName(node.expression);
-      if (root === "ctx" || root === "stores") {
+      const root = findMutatedMachineValue(node.expression, ctx.typeChecker);
+      if (root) {
         ctx.report(node, {
           code: "POLYPH404",
           severity: "error",
@@ -225,8 +238,8 @@ export const immutableCtxRule: DiagnosticRule = {
       ts.isPropertyAccessExpression(node.expression) &&
       MUTATING_ARRAY_METHODS.has(node.expression.name.text)
     ) {
-      const root = getRootIdentifierName(node.expression.expression);
-      if (root === "ctx" || root === "stores") {
+      const root = findMutatedMachineValue(node.expression.expression, ctx.typeChecker);
+      if (root) {
         ctx.report(node, {
           code: "POLYPH404",
           severity: "error",

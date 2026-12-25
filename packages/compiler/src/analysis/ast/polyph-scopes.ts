@@ -1,5 +1,5 @@
 import * as ts from "typescript";
-import { getPropertyNameText } from "./ts-ast";
+import { getPropertyNameText, getRootIdentifier } from "./ts-ast";
 
 export const MACHINE_BUILDERS = new Set(["component", "machine", "store"]);
 
@@ -140,4 +140,55 @@ export function getEnclosingMachineBuilderName(
     }
   }
   return undefined;
+}
+
+function isFromCall(call: ts.CallExpression): boolean {
+  return (
+    ts.isPropertyAccessExpression(call.expression) &&
+    call.expression.name.text === "from"
+  );
+}
+
+/** Whether `fn` belongs to a machine definition itself, not to code inside one of its callbacks. */
+function isMachineCallback(fn: ts.Node): boolean {
+  let current: ts.Node | undefined = fn.parent;
+  while (current && !ts.isFunctionLike(current)) {
+    if (ts.isCallExpression(current) && !isFromCall(current)) {
+      const { expression } = current;
+      return ts.isIdentifier(expression) && MACHINE_BUILDERS.has(expression.text);
+    }
+    current = current.parent;
+  }
+  return false;
+}
+
+/**
+ * Whether an identifier refers to a value the machine passed to a callback.
+ * Unrelated variables, such as a canvas context named `ctx`, do not.
+ */
+export function isMachineValueReference(
+  identifier: ts.Identifier,
+  typeChecker: ts.TypeChecker,
+): boolean {
+  let declaration: ts.Node | undefined =
+    typeChecker.getSymbolAtLocation(identifier)?.valueDeclaration;
+  while (
+    declaration &&
+    (ts.isBindingElement(declaration) || ts.isObjectBindingPattern(declaration))
+  ) {
+    declaration = declaration.parent;
+  }
+  if (!declaration) return false;
+  if (ts.isParameter(declaration)) {
+    return isMachineCallback(declaration.parent);
+  }
+  if (
+    !ts.isVariableDeclaration(declaration) ||
+    !ts.isObjectBindingPattern(declaration.name) ||
+    !declaration.initializer
+  ) {
+    return false;
+  }
+  const source = getRootIdentifier(declaration.initializer);
+  return source !== undefined && isMachineValueReference(source, typeChecker);
 }

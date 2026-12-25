@@ -3,6 +3,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkCode, compileCode, compileFile } from "../core/compile";
+import { createAnalyzer } from "../analysis/program";
 import { checkFile } from "../core/node-fs";
 import {
   formatDiagnostic,
@@ -18,6 +19,24 @@ describe("@polyph/compiler single-file diagnostics and compilation", () => {
     while (tempDirs.length > 0) {
       await fs.rm(tempDirs.pop()!, { recursive: true, force: true });
     }
+  });
+
+  it("sees changes to an imported source file between analyses", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "polyph-analyzer-"));
+    tempDirs.push(dir);
+    const importedPath = path.join(dir, "value.ts");
+    const code = `import { value } from "./value"; export const copy = value;`;
+    const analyzer = createAnalyzer();
+    await fs.writeFile(importedPath, "export const value = 1;");
+    analyzer.analyze(path.join(dir, "copy.ts"), code);
+
+    await fs.writeFile(importedPath, "export const value = 2;");
+    await fs.utimes(importedPath, 2_000_000_000, 2_000_000_000);
+    const { program } = analyzer.analyze(path.join(dir, "copy.ts"), code);
+
+    expect(program.getSourceFile(importedPath)?.text).toBe(
+      "export const value = 2;",
+    );
   });
 
   it("produces 0 diagnostics and compiles a valid *.polyph.tsx component with v3 source map", async () => {
@@ -565,5 +584,88 @@ export const InvalidNullAndRunInInvoke = component("InvalidNullAndRunInInvoke", 
       "POLYPH512",
       "POLYPH402",
     ]);
+  });
+
+  it("allows mutating variables named ctx or stores that are not machine values", () => {
+    const code = `
+import { component } from "polyph";
+
+function draw(ctx: { fillStyle: string }) {
+  ctx.fillStyle = "red";
+}
+
+export const stores: string[] = [];
+stores.push("main");
+
+export const Chart = component("Chart", {
+  ctx: { count: 0 },
+  view: () => {
+    const options = {
+      draw: (ctx: { fillStyle: string }) => {
+        ctx.fillStyle = "blue";
+      },
+    };
+    options.draw({ fillStyle: "" });
+    draw({ fillStyle: "" });
+    return <canvas />;
+  },
+});
+`;
+
+    const { diagnostics } = checkCode(code, "Chart.polyph.tsx");
+
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("reports POLYPH404 for machine ctx destructured inside a callback", () => {
+    const code = `
+import { component } from "polyph";
+
+export const Counter = component("Counter", {
+  ctx: { count: 0 },
+  view: (view) => {
+    const { ctx } = view;
+    const reset = () => {
+      ctx.count = 0;
+    };
+    return <button onClick={() => reset()}>Reset</button>;
+  },
+});
+`;
+
+    const { diagnostics } = checkCode(code, "Counter.polyph.tsx");
+
+    expect(diagnostics.map((d) => d.code)).toEqual(["POLYPH404"]);
+  });
+
+  it("analyzes preloaded files with one shared program", () => {
+    const analyzer = createAnalyzer();
+    analyzer.preload([
+      { fileName: "First.polyph.tsx", code: "export const first = 1;" },
+      { fileName: "Second.polyph.tsx", code: "export const second = 2;" },
+    ]);
+
+    const first = analyzer.analyze("First.polyph.tsx", "export const first = 1;");
+    const second = analyzer.analyze(
+      "Second.polyph.tsx",
+      "export const second = 2;",
+    );
+
+    expect(first.program).toBe(second.program);
+    expect(second.sourceFile.text).toBe("export const second = 2;");
+  });
+
+  it("analyzes the given code when it differs from the preloaded file", () => {
+    const analyzer = createAnalyzer();
+    analyzer.preload([
+      { fileName: "First.polyph.tsx", code: "export const first = 1;" },
+    ]);
+
+    const { sourceFile } = analyzer.analyze(
+      "First.polyph.tsx",
+      "export const renamed = 1;",
+    );
+
+    expect(sourceFile.text).toBe("export const renamed = 1;");
   });
 });

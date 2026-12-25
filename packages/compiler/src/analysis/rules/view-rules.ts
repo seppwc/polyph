@@ -14,7 +14,7 @@ export const eachKeyPropRule: DiagnosticRule = {
     ) {
       const hasKeyOrSpread = node.attributes.properties.some((attr) => {
         if (ts.isJsxSpreadAttribute(attr)) return true;
-        return ts.isJsxAttribute(attr) && attr.name.text === "key";
+        return ts.isJsxAttribute(attr) && ts.isIdentifier(attr.name) && attr.name.text === "key";
       });
       if (!hasKeyOrSpread) {
         ctx.report(node, {

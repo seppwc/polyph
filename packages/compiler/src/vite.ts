@@ -10,7 +10,8 @@ import {
   type StaticRouteMetadata,
   type StaticStoreMetadata,
 } from "./analysis/introspect-ast";
-import { createAnalyzer } from "./analysis/program";
+import { createAnalyzer, type PolyphAnalyzer } from "./analysis/program";
+import { VIRTUAL_HMR_ID, wrapComponentsForHmr } from "./codegen/hmr";
 import { compileCode } from "./core/compile";
 import { formatDiagnostic } from "./core/format";
 import { isPolyphFile, PolyphCompileError } from "./core/types";
@@ -22,6 +23,8 @@ export interface PolyphViteOptions {
   readonly strict?: boolean;
   readonly failOnError?: boolean;
   readonly tsConfigPath?: string;
+  /** Reuses an existing analyzer, and the files it has already parsed. */
+  readonly analyzer?: PolyphAnalyzer;
 }
 
 interface LiveIntrospectionPayload {
@@ -148,7 +151,6 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
   });
 }
 
-const VIRTUAL_HMR_ID = "virtual:polyph-hmr";
 const RESOLVED_VIRTUAL_HMR_ID = "\0virtual:polyph-hmr";
 
 const HMR_RUNTIME_CODE = `import { createMemo, createSignal, untrack } from "solid-js";
@@ -184,42 +186,10 @@ export function registerComponent(moduleId, exportName, impl) {
 }
 `;
 
-function wrapComponentsForHmr(code: string, filePath: string): string {
-  const exportedNames: string[] = [];
-  const rewritten = code.replace(
-    /^export\s+const\s+([A-Za-z_$][\w$]*)\s*=\s*(component\s*\()/gm,
-    (_match, name: string, callPrefix: string) => {
-      exportedNames.push(name);
-      return `const __polyph_hmr_raw_${name} = ${callPrefix}`;
-    },
-  );
-
-  if (exportedNames.length === 0) {
-    return code;
-  }
-
-  const moduleId = JSON.stringify(filePath);
-  const exportsBlock = exportedNames
-    .map(
-      (name) =>
-        `export const ${name} = import.meta.hot ? __polyph_hmr_reg(${moduleId}, ${JSON.stringify(name)}, __polyph_hmr_raw_${name}) : __polyph_hmr_raw_${name};`,
-    )
-    .join("\n");
-
-  return (
-    `${rewritten}\n` +
-    `import { registerComponent as __polyph_hmr_reg } from "${VIRTUAL_HMR_ID}";\n` +
-    `${exportsBlock}\n` +
-    `if (import.meta.hot) {\n` +
-    `  import.meta.hot.accept();\n` +
-    `}\n`
-  );
-}
-
 export function polyph(options: PolyphViteOptions = {}): Plugin {
   const include = options.include ?? isPolyphFile;
   const exclude = options.exclude ?? /\/node_modules\//;
-  const analyzer = createAnalyzer();
+  const analyzer = options.analyzer ?? createAnalyzer();
   const staticByFile = new Map<string, StaticFileMetadata>();
   let isDevServer = false;
   let rootDir = process.cwd();

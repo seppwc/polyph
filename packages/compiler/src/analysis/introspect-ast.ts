@@ -1,3 +1,4 @@
+import { joinRoutePaths } from "@polyph/router";
 import * as ts from "typescript";
 import { getPropertyNameText, getPropertyValue } from "./ast/ts-ast";
 
@@ -42,16 +43,6 @@ export interface StaticFileMetadata {
   readonly stores: ReadonlyArray<StaticStoreMetadata>;
 }
 
-function joinPattern(parent: string, child: string): string {
-  if (child === "*") return "*";
-  if (!parent || parent === "/") {
-    return child.startsWith("/") ? child : `/${child}`;
-  }
-  const base = parent.endsWith("/") ? parent.slice(0, -1) : parent;
-  const sub = child.startsWith("/") ? child : `/${child}`;
-  return sub === "/" ? base : `${base}${sub}`;
-}
-
 function collectObjectKeys(obj: ts.Expression | undefined): string[] {
   if (!obj || !ts.isObjectLiteralExpression(obj)) return [];
   const keys: string[] = [];
@@ -75,11 +66,7 @@ function extractRouteEntries(
 ): void {
   const pathArg = routeCall.arguments[0];
   const rawPath = pathArg && ts.isStringLiteral(pathArg) ? pathArg.text : "/";
-  const pattern = parentPattern
-    ? joinPattern(parentPattern, rawPath)
-    : rawPath === "/" || rawPath === "*"
-      ? rawPath
-      : joinPattern("/", rawPath);
+  const pattern = joinRoutePaths(parentPattern, rawPath);
 
   const configArg = routeCall.arguments[1];
   let hasGuard = false;

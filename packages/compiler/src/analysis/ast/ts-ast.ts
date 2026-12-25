@@ -61,9 +61,9 @@ export function hasObjectProperty(
   });
 }
 
-export function getRootIdentifierName(
+export function getRootIdentifier(
   expr: ts.Expression,
-): string | undefined {
+): ts.Identifier | undefined {
   let current: ts.Expression = expr;
   while (
     ts.isPropertyAccessExpression(current) ||
@@ -71,7 +71,7 @@ export function getRootIdentifierName(
   ) {
     current = current.expression;
   }
-  return ts.isIdentifier(current) ? current.text : undefined;
+  return ts.isIdentifier(current) ? current : undefined;
 }
 
 export function getPropertyChain(expr: ts.Expression): string[] | undefined {

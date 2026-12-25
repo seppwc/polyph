@@ -353,6 +353,23 @@ export const appRoutes = routes({
     expect(transformed?.code).toContain("__polyph_hmr_reg");
   });
 
+  it("declares a component before the module code that uses it", async () => {
+    const tmpDir = await createTempDir(tempDirs, "polyph-vite-hmr-order-");
+    await fs.writeFile(
+      path.join(tmpDir, "Counter.polyph.tsx"),
+      `${VALID_COUNTER_SOURCE}\nexport const counterName = Counter.displayName;\n`,
+      "utf8",
+    );
+    const server = await createViteTestServer(tmpDir, servers);
+
+    const transformed = await server.transformRequest("/Counter.polyph.tsx");
+    const code = transformed!.code;
+
+    expect(code.indexOf("export const Counter =")).toBeLessThan(
+      code.indexOf("export const counterName ="),
+    );
+  });
+
   it("hot-swaps mounted Polyph components in place via virtual:polyph-hmr", async () => {
     const tmpDir = await createTempDir(tempDirs, "polyph-vite-hmr-swap-");
     const server = await createViteTestServer(tmpDir, servers);
@@ -434,7 +451,7 @@ export const appRoutes = routes({
       },
     });
 
-    const HmrItem = hmrMod.registerComponent("/Item.polyph.tsx", "Item", Item);
+    const HmrItem = hmrMod.registerComponent("/Item.polyph.tsx", "Item", Item as never);
     const Parent = coreMod.component("Parent", {
       stores: { labels: LabelStore },
       view: ({ stores }) =>
