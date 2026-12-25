@@ -136,9 +136,11 @@ export class PolyphTestRunner {
     analyzer.preload(sources);
 
     const outcomes: FileTestOutcome[] = [];
-    const releaseDom = this.deps.domEnv.acquire();
+    // Loading the project's Vite config must see Node, not the test DOM: Vite's
+    // CommonJS build takes a global `document` to mean that it runs in a browser.
+    const loader = await this.deps.createLoader(cwd, analyzer);
     try {
-      const loader = await this.deps.createLoader(cwd, analyzer);
+      const releaseDom = this.deps.domEnv.acquire();
       try {
         for (const { fileName, code } of sources) {
           outcomes.push(
@@ -146,10 +148,10 @@ export class PolyphTestRunner {
           );
         }
       } finally {
-        await loader.close();
+        releaseDom();
       }
     } finally {
-      releaseDom();
+      await loader.close();
     }
 
     const results = outcomes.flatMap((outcome) => outcome.results);

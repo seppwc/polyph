@@ -671,6 +671,18 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
     expect(() => app.verify()).toThrow(/POLYPH_CONTRACT/);
   });
 
+  it.each([
+    ["Offline. Try again", (text: string) => <button>{text}. Try again</button>],
+    ["Offline!", (text: string) => <button>{text}{"!"}</button>],
+    ["Offline now", (text: string) => <button>{text}<b>now</b></button>],
+  ])("names a button %j as it reads on screen", (expected, renderButton) => {
+    const app = trackApp(mount(() => renderButton("Offline")));
+
+    const [button] = app.snapshot().a11y;
+
+    expect(button).toMatchObject({ role: "button", name: expected });
+  });
+
   function trackApp(app: MountedApp): MountedApp {
     mountedApps.push(app);
     return app;
