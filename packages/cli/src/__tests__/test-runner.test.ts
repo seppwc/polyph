@@ -76,14 +76,14 @@ export const TodoPanel = component("TodoPanel", {
       },
     },
   },
-  view: ({ ctx, send, emit }) => {
-    const todos = query(listTodos, {});
+  queries: { todos: listTodos.from(() => ({})) },
+  view: ({ ctx, send, emit, queries }) => {
     return (
       <main>
         <h1>Todos</h1>
         <button onClick={() => send("inc")}>Increment</button>
         <button onClick={() => emit("onSaved", { count: ctx.count })}>Save</button>
-        {todos.match({
+        {queries.todos.match({
           loading: () => <p>Loading</p>,
           error: (err) => <p role="alert">{err.message}</p>,
           ready: (items) => (
@@ -208,9 +208,9 @@ export const getItem = query.read({
 });
 
 export const BadMock = component("BadMock", {
-  view: () => {
-    const res = query(getItem, {});
-    return res.match({
+  queries: { res: getItem.from(() => ({})) },
+  view: ({ queries }) => {
+    return queries.res.match({
       loading: () => <p>Loading</p>,
       error: () => <p>Error</p>,
       ready: (d) => <p>{d.id}</p>,
@@ -355,9 +355,9 @@ export const fetchItems = query.read({
 });
 
 export const MissingErrorCoverage = component("MissingErrorCoverage", {
-  view: () => {
-    const items = query(fetchItems, {});
-    return items.match({
+  queries: { items: fetchItems.from(() => ({})) },
+  view: ({ queries }) => {
+    return queries.items.match({
       loading: () => <p>Loading</p>,
       error: (e) => <p>{e.message}</p>,
       ready: (d) => <p>{d.join(",")}</p>,
@@ -583,12 +583,12 @@ export const Items = component("Items", {
     },
     added: {},
   },
-  view: ({ send }) => {
-    const items = query(listItems, {});
+  queries: { items: listItems.from(() => ({})) },
+  view: ({ send, queries }) => {
     return (
       <main>
         <button onClick={() => send("add")}>Add</button>
-        {items.match({
+        {queries.items.match({
           loading: () => <p>Loading</p>,
           error: (err) => <p role="alert">{err.message}</p>,
           ready: (titles) => (
@@ -631,5 +631,82 @@ export const Items = component("Items", {
       ({ name }) => name === "shows the added item",
     );
     expect(example).toMatchObject({ status: "pass" });
+  });
+
+  it("mocks endpoints with mock, mock.error and mock.pending", async () => {
+    const dir = await createTempFixture({
+      "Todos.polyph.tsx": `
+import { component, mock, query, t } from "polyph";
+const listTodos = query.read({ returns: t.array(t.string()), run: async () => ["real"] });
+export const Todos = component("Todos", {
+  queries: { todos: listTodos },
+  view: ({ queries }) =>
+    queries.todos.match({
+      loading: () => <p role="status" aria-label="Loading">Loading</p>,
+      error: (error) => <p role="alert" aria-label={error.message}>{error.message}</p>,
+      ready: (todos) => <h1>{todos.join()}</h1>,
+    }),
+  examples: [
+    { name: "ready", mocks: [mock(listTodos, ["Buy milk"])], expect: { a11y: [{ role: "heading", name: "Buy milk" }] } },
+    { name: "error", mocks: [mock.error(listTodos, "Offline")], expect: { a11y: [{ role: "alert", name: "Offline" }] } },
+    { name: "loading", mocks: [mock.pending(listTodos)], expect: { a11y: [{ role: "status", name: "Loading" }] } },
+  ],
+});
+`,
+    });
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+
+    await runCli(["test", dir, "--json"], runtime);
+
+    const { results } = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    expect(results.map(({ name, status }) => [name, status])).toEqual([
+      ["ready", "pass"],
+      ["error", "pass"],
+      ["loading", "pass"],
+    ]);
+  });
+
+  it("fills in text fields, checkboxes and selects of a form", async () => {
+    const dir = await createTempFixture({
+      "Plan.polyph.tsx": `
+import { component, t } from "polyph";
+export const Plan = component("Plan", {
+  initial: "editing",
+  ctx: { saved: null as unknown },
+  events: { save: t.object({ name: t.string(), plan: t.enum(["free", "pro"]), agree: t.boolean() }) },
+  states: { editing: { on: { save: { to: "saved", assign: (_, { event }) => ({ saved: event }) } } }, saved: {} },
+  form: { submit: "save", initial: { plan: "free" } },
+  view: ({ form }) => (
+    <form {...form.props}>
+      <input aria-label="Name" {...form.field("name")} />
+      <select aria-label="Plan" {...form.field("plan")}>
+        <option value="free">Free</option>
+        <option value="pro">Pro</option>
+      </select>
+      <input type="checkbox" aria-label="Agree" {...form.field("agree")} />
+      <button>Save</button>
+    </form>
+  ),
+  examples: [
+    {
+      name: "saves",
+      steps: [
+        { input: { name: "Name" }, value: "Ada" },
+        { input: { role: "combobox", name: "Plan" }, value: "pro" },
+        { click: { role: "checkbox", name: "Agree" } },
+        { click: { role: "button", name: "Save" } },
+      ],
+      expect: { state: "saved", ctx: { saved: { name: "Ada", plan: "pro", agree: true } } },
+    },
+  ],
+});
+`,
+    });
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+
+    await runCli(["test", dir, "--json"], runtime);
+
+    const { results } = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    expect(results).toMatchObject([{ name: "saves", status: "pass" }]);
   });
 });

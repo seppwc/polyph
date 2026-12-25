@@ -1,12 +1,11 @@
 import type * as CoreModule from "polyph";
 import type {
-  ExampleMocks,
   ExampleStep,
   MountedApp,
   QueryCachePort,
 } from "polyph";
 import type { PackageApiDigest } from "./digest";
-import type { MockValidationError } from "./mock-policy";
+import type { MockValidationError, ResolvedMocks } from "./mock-policy";
 
 export interface FileSystemEntry {
   readonly name: string;
@@ -51,5 +50,5 @@ export interface DomStepperPort {
 }
 
 export interface MockRuntimeFactoryPort {
-  create(mocks: ExampleMocks, coreMod: typeof CoreModule): MockedRuntimeHandle;
+  create(mocks: ResolvedMocks, coreMod: typeof CoreModule): MockedRuntimeHandle;
 }
