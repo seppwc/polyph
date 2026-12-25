@@ -1,3 +1,4 @@
+import type { ViewQueryResult } from "../mount/query";
 import type { JSX } from "solid-js";
 import type {
   EventSendArgs,
@@ -7,7 +8,6 @@ import type {
 } from "@polyph/machine";
 import type {
   BoundReadEndpoint,
-  QueryResult,
   ReadEndpoint,
   WriteEndpoint,
 } from "@polyph/query";
@@ -38,9 +38,9 @@ export type QueriesMap<TProps = any, TCtx = any> = Record<
 
 export type InferViewQueries<Q extends QueriesMap<any, any>> = {
   readonly [K in keyof Q]: Q[K] extends ReadEndpoint<any, any, infer D>
-    ? QueryResult<D>
+    ? ViewQueryResult<D>
     : Q[K] extends BoundReadEndpoint<any, any, infer D, any, any, never, any>
-      ? QueryResult<D>
+      ? ViewQueryResult<D>
       : never;
 };
 

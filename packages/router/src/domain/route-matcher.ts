@@ -17,6 +17,22 @@ function collectAncestry(node: CompiledRouteNode): CompiledRouteNode[] {
   return chain;
 }
 
+/** The title of the last node in `ancestry` that has one, as match fields. */
+function resolveTitle(
+  ancestry: ReadonlyArray<CompiledRouteNode>,
+  params: Record<string, unknown>,
+  search: Record<string, unknown>,
+): Pick<RouteMatch, "title"> {
+  for (const node of [...ancestry].reverse()) {
+    const { title } = node.definition.config;
+    if (title === undefined) continue;
+    return {
+      title: typeof title === "function" ? title({ params, search }) : title,
+    };
+  }
+  return {};
+}
+
 export function createNotFoundMatch(
   meta: RouteTableMetadata,
   rawUrl: string,
@@ -32,6 +48,7 @@ export function createNotFoundMatch(
     params: {},
     search,
     isNotFound: true,
+    ...resolveTitle([meta.notFound], {}, search),
     matched: [
       {
         name: meta.notFound.name,
@@ -116,6 +133,7 @@ export function matchRouteUrl(
     params: best.params,
     search: best.search,
     isNotFound: false,
+    ...resolveTitle(ancestry, best.params, best.search),
     matched: matchedNodes,
   };
 }

@@ -18,6 +18,15 @@ export type EndpointBindingSelector<
   TResult = any,
 > = (source: EndpointBindingSource<TProps, TCtx, TEvent>) => TResult;
 
+export interface ReadBindingOptions {
+  /**
+   * While data for new args loads, keep showing the previous data with
+   * `isPrevious: true` instead of going back to `loading`. For pagination and
+   * filters.
+   */
+  readonly keepPrevious?: boolean;
+}
+
 export interface BoundReadEndpoint<
   TArgsInput = any,
   TArgsOutput = any,
@@ -30,6 +39,7 @@ export interface BoundReadEndpoint<
   readonly kind: "bound-read";
   readonly endpoint: ReadEndpoint<TArgsInput, TArgsOutput, TData>;
   readonly select: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>;
+  readonly options?: ReadBindingOptions;
 }
 
 export interface BoundWriteEndpoint<
@@ -132,6 +142,7 @@ export interface ReadEndpoint<
     TResult extends TArgsInput | null = TArgsInput,
   >(
     selector: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>,
+    options?: ReadBindingOptions,
   ): BoundReadEndpoint<
     TArgsInput,
     TArgsOutput,

@@ -25,6 +25,7 @@ export type {
   EndpointBindingSource,
   InvalidationTarget,
   OptimisticConfig,
+  ReadBindingOptions,
   QueryCacheEvent,
   QueryCacheEventType,
   QueryCachePort,

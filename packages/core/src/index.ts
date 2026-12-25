@@ -43,6 +43,7 @@ export {
   type EndpointBindingSelector,
   type EndpointBindingSource,
   type InvalidationTarget,
+  type ReadBindingOptions,
   type OptimisticConfig,
   type QueryCacheEvent,
   type QueryCacheEventType,
@@ -147,6 +148,11 @@ export {
   Boundary,
   type BoundaryProps,
 } from "./primitives/control/boundary";
+export {
+  lazy,
+  type LazyComponent,
+  type LazyOptions,
+} from "./primitives/router/lazy";
 export { Link, type LinkProps } from "./primitives/router/link";
 export { Outlet, type OutletProps } from "./primitives/router/outlet";
 export { Router, type RouterProps } from "./primitives/router/router";
@@ -207,6 +213,6 @@ export {
   listAccessibleElements,
   type AccessibleElement,
 } from "./runtime/mount/a11y";
-export { query } from "./runtime/mount/query";
+export { query, type ViewQueryResult } from "./runtime/mount/query";
 export { flush, flushSync } from "./runtime/mount/scheduler";
 export type { JSX } from "solid-js";

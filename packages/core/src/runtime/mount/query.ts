@@ -25,6 +25,12 @@ import {
 } from "../reactivity/reconcilable";
 import { scheduleUpdate } from "./scheduler";
 
+/** A query result as `view` receives it. */
+export type ViewQueryResult<TData> = QueryResult<TData> & {
+  /** Whether `data` belongs to the previous args, see `keepPrevious`. */
+  readonly isPrevious: boolean;
+};
+
 function createIdleResult<TData>(): QueryResult<TData> {
   return {
     status: "idle",
@@ -64,8 +70,12 @@ function createInitialLoadingResult<TData>(): QueryResult<TData> {
 function createReactiveQueryResult<TData>(
   result: () => QueryResult<TData>,
   resultListeners: Set<(next: QueryResult<TData>) => void>,
-): QueryResult<TData> {
+  isPrevious: () => boolean = () => false,
+): ViewQueryResult<TData> {
   return {
+    get isPrevious() {
+      return isPrevious();
+    },
     get status() {
       return result().status;
     },
@@ -177,11 +187,11 @@ function createReactiveQueryResult<TData>(
 
       return memoized as unknown as TResult;
     },
-  } as QueryResult<TData>;
+  } as ViewQueryResult<TData>;
 }
 
 export interface ReactiveBoundQuery<TData> {
-  readonly result: QueryResult<TData>;
+  readonly result: ViewQueryResult<TData>;
   readonly dispose: () => void;
 }
 
@@ -212,12 +222,26 @@ export function createReactiveBoundQuery<TData>(
     createInitialLoadingResult<TData>(),
   );
   const resultListeners = new Set<(next: QueryResult<TData>) => void>();
+  const [isPrevious, setIsPrevious] = createSignal(false);
+  const keepPrevious = isBound && entry.options?.keepPrevious === true;
   let unsubscribe: (() => void) | null = null;
   let currentKey: string | null = null;
   let hasInitialized = false;
 
   const notify = (nextResult: QueryResult<TData>) => {
     if (isDisposed()) return;
+    const previous = untrack(result);
+    if (
+      keepPrevious &&
+      nextResult.status === "loading" &&
+      previous.status === "ready"
+    ) {
+      const { retry, refetch } = nextResult;
+      setIsPrevious(true);
+      setResult(() => ({ ...previous, retry, refetch }));
+      return;
+    }
+    setIsPrevious(false);
     setResult(() => nextResult);
     for (const fn of resultListeners) {
       fn(nextResult);
@@ -261,7 +285,7 @@ export function createReactiveBoundQuery<TData>(
   };
 
   return {
-    result: createReactiveQueryResult(result, resultListeners),
+    result: createReactiveQueryResult(result, resultListeners, isPrevious),
     dispose,
   };
 }
