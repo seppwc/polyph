@@ -1,5 +1,4 @@
 import * as path from "node:path";
-import { DEFAULT_FS_PORT } from "../adapters/node-fs";
 import type { FileSystemPort } from "../domain/ports";
 import {
   buildComponentScaffold,
@@ -28,11 +27,13 @@ export class FileAlreadyExistsError extends Error {
 }
 
 export class ComponentScaffolder {
+  constructor(private readonly defaultFs: FileSystemPort) {}
+
   async scaffold(
     options: ScaffoldComponentOptions,
   ): Promise<ScaffoldComponentResult> {
     const cwd = path.resolve(options.cwd ?? process.cwd());
-    const fsPort = options.fs ?? DEFAULT_FS_PORT;
+    const fsPort = options.fs ?? this.defaultFs;
     const parsed = parseComponentTarget(options.nameOrPath, options.dir);
     const absPath = path.resolve(cwd, parsed.relativeFilePath);
 
@@ -40,15 +41,11 @@ export class ComponentScaffolder {
       throw new FileAlreadyExistsError(absPath);
     }
 
-    const writeFile =
-      fsPort.writeFile?.bind(fsPort) ??
-      DEFAULT_FS_PORT.writeFile!.bind(DEFAULT_FS_PORT);
-    const mkdir =
-      fsPort.mkdir?.bind(fsPort) ??
-      DEFAULT_FS_PORT.mkdir!.bind(DEFAULT_FS_PORT);
-
-    await mkdir(path.dirname(absPath), { recursive: true });
-    await writeFile(absPath, buildComponentScaffold(parsed.componentName));
+    await fsPort.mkdir(path.dirname(absPath), { recursive: true });
+    await fsPort.writeFile(
+      absPath,
+      buildComponentScaffold(parsed.componentName),
+    );
 
     return {
       componentName: parsed.componentName,

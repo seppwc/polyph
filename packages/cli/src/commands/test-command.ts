@@ -1,17 +1,16 @@
-import { DEFAULT_FS_PORT } from "../adapters/node-fs";
 import { PolyphTestRunner } from "../application/polyph-test-runner";
-import type { CliCommand, CliRuntime } from "./command";
+import type { CliCommand, CommandRuntime } from "./command";
 import { TestReportFormatter } from "./test-report-formatter";
 
 export class TestCommand implements CliCommand {
   readonly name = "test";
 
   constructor(
-    private readonly runner: PolyphTestRunner = new PolyphTestRunner(),
+    private readonly runner: PolyphTestRunner,
     private readonly formatter: TestReportFormatter = new TestReportFormatter(),
   ) {}
 
-  async execute(args: string[], runtime: CliRuntime): Promise<number> {
+  async execute(args: string[], runtime: CommandRuntime): Promise<number> {
     let jsonOutput = false;
     let seed: number | undefined;
     let fuzzRuns: number | undefined;
@@ -51,7 +50,7 @@ export class TestCommand implements CliCommand {
     const report = await this.runner.run({
       targets,
       cwd: runtime.cwd(),
-      fs: runtime.fs ?? DEFAULT_FS_PORT,
+      fs: runtime.fs,
       seed,
       fuzzRuns,
     });

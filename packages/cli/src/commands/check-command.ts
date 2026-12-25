@@ -1,16 +1,17 @@
 import {
   checkCode,
+  createAnalyzer,
   formatDiagnostics,
   formatDiagnosticsJson,
   type PolyphDiagnostic,
 } from "@polyph/compiler";
-import { DEFAULT_FS_PORT, PolyphFileCollector } from "../adapters/node-fs";
-import type { CliCommand, CliRuntime } from "./command";
+import { PolyphFileCollector } from "../application/file-collector";
+import type { CliCommand, CommandRuntime } from "./command";
 
 export class CheckCommand implements CliCommand {
   readonly name = "check";
 
-  async execute(args: string[], runtime: CliRuntime): Promise<number> {
+  async execute(args: string[], runtime: CommandRuntime): Promise<number> {
     let jsonOutput = false;
     let strict = false;
     const targets: string[] = [];
@@ -28,16 +29,24 @@ export class CheckCommand implements CliCommand {
       }
     }
 
-    const fsPort = runtime.fs ?? DEFAULT_FS_PORT;
+    const fsPort = runtime.fs;
     const searchPaths = targets.length > 0 ? targets : [runtime.cwd()];
     const files = await new PolyphFileCollector(fsPort).collectMany(searchPaths);
 
     const allDiagnostics: PolyphDiagnostic[] = [];
     const sourceByFile: Record<string, string> = {};
 
-    for (const file of files) {
-      const code = await fsPort.readFile(file);
-      const result = checkCode(code, file, { strict });
+    const sources = await Promise.all(
+      files.map(async (fileName) => ({
+        fileName,
+        code: await fsPort.readFile(fileName),
+      })),
+    );
+    const analyzer = createAnalyzer();
+    analyzer.preload(sources);
+
+    for (const { fileName, code } of sources) {
+      const result = checkCode(code, fileName, { strict, analyzer });
       if (result.diagnostics.length > 0) {
         sourceByFile[result.file] = code;
         allDiagnostics.push(...result.diagnostics);

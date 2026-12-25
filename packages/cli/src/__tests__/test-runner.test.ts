@@ -443,4 +443,193 @@ export const AsyncInvoke = component("AsyncInvoke", {
     expect(report.status).toBe("pass");
     expect(report.summary.passed).toBe(1);
   });
+
+  it("clicks the button rather than a wrapper with the same text", async () => {
+    const dir = await createTempFixture({
+      "Saver.polyph.tsx": `
+import { component } from "polyph";
+
+export const Saver = component("Saver", {
+  events: { save: null },
+  initial: "editing",
+  states: {
+    editing: { on: { save: { to: "saved" } } },
+    saved: {},
+  },
+  view: ({ send }) => (
+    <main>
+      <div>
+        <button onClick={() => send("save")}>Save</button>
+      </div>
+    </main>
+  ),
+  examples: [
+    { name: "saves", steps: [{ click: "Save" }], expect: { state: "saved" } },
+  ],
+});
+`,
+    });
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+
+    await runCli(["test", dir, "--json"], runtime);
+
+    const report = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    expect(report.results).toMatchObject([{ name: "saves", status: "pass" }]);
+  });
+
+  it.each(["input", "textarea"])("types into an <%s> field", async (tag) => {
+    const dir = await createTempFixture({
+      "Note.polyph.tsx": `
+import { component, t } from "polyph";
+
+export const Note = component("Note", {
+  events: { write: t.string() },
+  initial: "editing",
+  ctx: { text: "" },
+  states: {
+    editing: {
+      on: { write: { assign: (_ctx, env) => ({ text: env.event }) } },
+    },
+  },
+  view: ({ send }) => (
+    <${tag}
+      aria-label="Note"
+      onInput={(event) => send("write", event.currentTarget.value)}
+    />
+  ),
+  examples: [
+    {
+      name: "writes",
+      steps: [{ input: "Note", value: "Buy milk" }],
+      expect: { ctx: { text: "Buy milk" } },
+    },
+  ],
+});
+`,
+    });
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+
+    await runCli(["test", dir, "--json"], runtime);
+
+    const report = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    expect(report.results).toMatchObject([{ name: "writes", status: "pass" }]);
+  });
+
+  it("reports a file that fails to load and still tests the others", async () => {
+    const dir = await createTempFixture({
+      "Broken.polyph.tsx": `
+import { component } from "polyph";
+
+const settings = JSON.parse("not json");
+
+export const Broken = component("Broken", {
+  view: () => <p>{settings.title}</p>,
+});
+`,
+      "Working.polyph.tsx": `
+import { component } from "polyph";
+
+export const Working = component("Working", {
+  view: () => <h1>Hi</h1>,
+  examples: [
+    { name: "greets", expect: { a11y: [{ role: "heading", name: "Hi" }] } },
+  ],
+});
+`,
+    });
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+
+    const exitCode = await runCli(["test", dir, "--json"], runtime);
+
+    const report = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    expect(exitCode).toBe(1);
+    expect(report.results).toMatchObject([
+      { name: "module load", status: "fail" },
+      { name: "greets", status: "pass" },
+    ]);
+  });
+
+  it("invalidates reads after a mocked write", async () => {
+    const dir = await createTempFixture({
+      "Items.polyph.tsx": `
+import { component, Each, query, t } from "polyph";
+
+export const listItems = query.read({
+  args: t.object({}),
+  returns: t.array(t.string()),
+  run: async () => [],
+});
+
+export const addItem = query.write({
+  args: t.object({ title: t.string() }),
+  returns: t.object({ ok: t.boolean() }),
+  invalidates: [listItems],
+  run: async () => ({ ok: false }),
+});
+
+const savedItems = ["First"];
+
+export const Items = component("Items", {
+  events: { add: null },
+  initial: "idle",
+  states: {
+    idle: { on: { add: { to: "adding" } } },
+    adding: {
+      invoke: {
+        run: addItem.from(() => ({ title: "Second" })),
+        onDone: { to: "added" },
+        onError: { to: "idle" },
+      },
+    },
+    added: {},
+  },
+  view: ({ send }) => {
+    const items = query(listItems, {});
+    return (
+      <main>
+        <button onClick={() => send("add")}>Add</button>
+        {items.match({
+          loading: () => <p>Loading</p>,
+          error: (err) => <p role="alert">{err.message}</p>,
+          ready: (titles) => (
+            <ul>
+              <Each items={titles} key={(title) => title}>
+                {(title) => <li>{title}</li>}
+              </Each>
+            </ul>
+          ),
+        })}
+      </main>
+    );
+  },
+  examples: [
+    {
+      name: "shows the added item",
+      mocks: new Map<any, any>([
+        [listItems, () => [...savedItems]],
+        [addItem, ({ title }: { title: string }) => {
+          savedItems.push(title);
+          return { ok: true };
+        }],
+      ]),
+      steps: [{ click: { role: "button", name: "Add" } }],
+      expect: {
+        state: "added",
+        a11y: [{ role: "listitem", name: "Second" }],
+      },
+    },
+  ],
+});
+`,
+    });
+    const { runtime, stdout } = createMemoryCliRuntime(dir);
+
+    await runCli(["test", dir, "--json"], runtime);
+
+    const report = JSON.parse(stdout.join("\n")) as PolyphTestReport;
+    const example = report.results.find(
+      ({ name }) => name === "shows the added item",
+    );
+    expect(example).toMatchObject({ status: "pass" });
+  });
 });

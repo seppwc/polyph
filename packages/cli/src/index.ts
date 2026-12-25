@@ -1,16 +1,11 @@
-export const version = "0.1.0";
+import packageJson from "../package.json";
+
+export const version: string = packageJson.version;
 
 export { DomStepper } from "./adapters/dom-stepper";
 export { HappyDomEnvironment } from "./adapters/happy-dom-env";
 export { MockedRuntimeFactory } from "./adapters/mocked-runtime";
-export {
-  collectPolyphFiles,
-  DEFAULT_FS_PORT,
-  IGNORED_DIRS,
-  NodeFileSystemPort,
-  PolyphFileCollector,
-  SourceFileCollector,
-} from "./adapters/node-fs";
+export { DEFAULT_FS_PORT, NodeFileSystemPort } from "./adapters/node-fs";
 export {
   extractValueExportsFromDts,
   PackageInspector,
@@ -25,30 +20,40 @@ export {
 export {
   PolyphDigestGenerator,
   type GenerateDigestOptions,
+  type PolyphDigestGeneratorDeps,
 } from "./application/digest-generator";
 export {
   ExampleRunner,
   type TestableComponent,
 } from "./application/example-runner";
+export {
+  IGNORED_DIRS,
+  PolyphFileCollector,
+  SourceFileCollector,
+} from "./application/file-collector";
 export { FuzzSequenceRunnerFactory } from "./application/fuzz-sequence-runner";
 export {
   PolyphTestRunner,
-  runPolyphTests,
   type PolyphTestRunnerDeps,
   type RunTestsOptions,
 } from "./application/polyph-test-runner";
 export {
   CheckCommand,
   DigestCommand,
-  getUsageText,
   NewCommand,
   PolyphCli,
-  runCli,
   TestCommand,
   TestReportFormatter,
   type CliCommand,
   type CliRuntime,
+  type CommandRuntime,
 } from "./commands";
+export {
+  collectPolyphFiles,
+  getUsageText,
+  runCli,
+  runPolyphTests,
+} from "./composition-root";
 export { QueryCoverageTracker } from "./domain/coverage";
 export {
   CHARS_PER_TOKEN_ESTIMATE,
@@ -100,6 +105,7 @@ export type {
   FileSystemPort,
   MockedRuntimeHandle,
   MockRuntimeFactoryPort,
+  PackageInspectorPort,
   PolyphModuleLoader,
 } from "./domain/ports";
 export type {

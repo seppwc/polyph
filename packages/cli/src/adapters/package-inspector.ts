@@ -2,8 +2,7 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 import * as ts from "typescript";
 import type { PackageApiDigest } from "../domain/digest";
-import type { FileSystemPort } from "../domain/ports";
-import { DEFAULT_FS_PORT } from "./node-fs";
+import type { FileSystemPort, PackageInspectorPort } from "../domain/ports";
 
 const CORE_PACKAGE_NAME = "polyph";
 const POLYPH_SCOPE = "@polyph";
@@ -106,8 +105,8 @@ export function extractValueExportsFromDts(dtsCode: string): string[] {
   return Array.from(exportsSet).sort();
 }
 
-export class PackageInspector {
-  constructor(private readonly fsPort: FileSystemPort = DEFAULT_FS_PORT) {}
+export class PackageInspector implements PackageInspectorPort {
+  constructor(private readonly fsPort: FileSystemPort) {}
 
   async inspect(rootDir: string): Promise<PackageApiDigest[]> {
     const resolvedRoot = path.resolve(rootDir);

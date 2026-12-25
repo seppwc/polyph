@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-import { runCli, type CliRuntime } from "./commands";
+import type { CliRuntime } from "./commands";
+import { runCli } from "./composition-root";
 import type { FileSystemEntry, FileSystemPort } from "./domain/ports";
 
 export { runCli, type CliRuntime, type FileSystemEntry, type FileSystemPort };

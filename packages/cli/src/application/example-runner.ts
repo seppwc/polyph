@@ -16,9 +16,16 @@ import type { TestCaseResult } from "../domain/types";
 
 export type TestableComponent = PolyphComponent<Record<string, never>>;
 
-async function flushMicrotasks(ticks = 5): Promise<void> {
-  for (let i = 0; i < ticks; i += 1) {
-    await Promise.resolve();
+const SETTLE_TURNS = 3;
+
+/**
+ * Lets mocked requests, and the refetches and transitions they cause, finish.
+ * Bounded, so an example whose mock never resolves can still assert on loading.
+ */
+async function settle(app: MountedApp): Promise<void> {
+  for (let turn = 0; turn < SETTLE_TURNS; turn += 1) {
+    await new Promise<void>((resolve) => setTimeout(resolve, 0));
+    await app.flush();
   }
 }
 
@@ -95,8 +102,7 @@ export class ExampleRunner {
       );
 
       coverage.record(app.snapshot());
-      await flushMicrotasks();
-      await app.flush();
+      await settle(app);
 
       let snap = app.snapshot();
       coverage.record(snap);
@@ -104,9 +110,8 @@ export class ExampleRunner {
       let contractFail = this.fuzzer.findViolation(comp, snap);
       if (!contractFail && example.steps) {
         for (const step of example.steps) {
-          await this.stepper.execute(app, step);
-          await flushMicrotasks(10);
-          await app.flush();
+          await this.stepper.execute(app, step, coreMod);
+          await settle(app);
           snap = app.snapshot();
           coverage.record(snap);
           contractFail = this.fuzzer.findViolation(comp, snap);
