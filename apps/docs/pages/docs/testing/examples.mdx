@@ -12,7 +12,7 @@ export const TodoPanel = component("TodoPanel", {
     {
       name: "renders loaded todos and increments count",
       props: { onSaved: () => {} },
-      mocks: new Map([[listTodos, [{ id: "1", title: "Write tests" }]]]),
+      mocks: [mock(listTodos, [{ id: "1", title: "Write tests" }])],
       steps: [{ click: { role: "button", name: "Add" } }],
       expect: {
         state: "active",
@@ -32,17 +32,19 @@ export const TodoPanel = component("TodoPanel", {
 | `name` | `string` | Optional label shown in `polyph test` output. |
 | `props` | `InferInputProps<P>` | Input props passed to the mounted component. |
 | `stores` | `ReadonlyArray<StoreInstance>` | Optional store instances bound for the scenario. |
-| `mocks` | `ReadonlyMap<ExampleEndpoint, ExampleMockValue>` | Endpoint-keyed mock values or `Error` instances. |
+| `mocks` | `ReadonlyArray<ExampleMock>` or a `Map` | What each endpoint answers. |
 | `steps` | `ReadonlyArray<ExampleStep>` | Ordered interactions executed before checking `expect`. |
 | `expect` | `ExampleExpect` | Required assertions checked after all steps finish. |
 
 ## Endpoint-Keyed `mocks` (`POLYPH550`)
 
-`mocks` must be a `new Map([...])` keyed by [`query`](/docs/core/query) references, never an object literal or string key (`POLYPH550`).
+`mock`, `mock.error` and `mock.pending` are _(Unreleased)_. They name endpoints by [`query`](/docs/core/query) reference, never by URL (`POLYPH550`).
 
-- Pass a value matching `endpoint.returns` to simulate a `ready` response.
-- Pass `new Error("...")` to simulate an `error` response.
-- Omit the endpoint or pass a pending/deferred promise (or rely on unresolved query state) when testing `loading` states.
+- `mock(listTodos, value)` answers with `value`, which must match `endpoint.returns`.
+- `mock.error(listTodos, "Offline")` fails with that message.
+- `mock.pending(listTodos)` never answers, for `loading` states.
+
+Published versions take a `Map` instead, which keeps working: `new Map([[listTodos, value]])`, with `new Error("Offline")` as the value of a failing endpoint.
 
 `polyph test` validates each mock return value against `endpoint.returns` at runtime.
 
@@ -63,7 +65,7 @@ steps: [
 - **`send`:** Dispatches a state-machine event directly (`{ send: "eventName", payload?: unknown }`).
 - **`click`:** Clicks the element matching an `A11yExpectation` or accessible name string.
   _(Unreleased)_ Steps find elements by the same roles and names as `expect.a11y`, and prefer elements with a role over plain wrappers with the same text.
-- **`input`:** Sets the input value on the matching element and dispatches input events.
+- **`input`:** Sets the value of the matching input, textarea, checkbox or, _(Unreleased)_, select, and dispatches its events.
 
 ## Closed `expect` Assertions
 

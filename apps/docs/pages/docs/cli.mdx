@@ -18,7 +18,7 @@ AI coding agents struggle when testing requires separate test files, custom DOM 
 
 - **Co-located specs reduce context drift:** Agents write `examples` and `contract.never` inside [component definitions](/docs/core/components), not in distant test files.
 - **Closed `expect` vocabulary prevents brittle tests:** Assertions only accept `state`, `ctx`, `emitted`, and `a11y`. Agents cannot couple tests to CSS classes or internal DOM markup.
-- **Endpoint-keyed mocks prevent stale fakes:** `mocks` use a `Map` keyed by [`query`](/docs/core/query) references (`POLYPH550`). Every mock validates against `endpoint.returns` at runtime.
+- **Endpoint-keyed mocks prevent stale fakes:** `mocks` name [`query`](/docs/core/query) endpoints by reference (`POLYPH550`). Every mock validates against `endpoint.returns` at runtime.
 - **Forced async coverage (`POLYPH540`):** `polyph test` and `polyph check --strict` verify that examples exercise `loading`, `error`, and `ready` query states.
 - **Automatic invariant fuzzing:** `contract.never` predicates run against randomized state-machine event sequences and shrink failures to a minimal counterexample.
 - **Single-command JSON repair loop:** `--json` returns structured `POLYPHxxx` fixes, failing expectations, counterexamples, and the `eventLog` up to failure.
@@ -39,8 +39,16 @@ polyph check src/TodoPanel.polyph.tsx --strict --json
 | Flag | Description |
 | --- | --- |
 | `--json` | Write an array of [`PolyphDiagnostic`](/docs/compiler#diagnostic-format) JSON objects to `stdout`. |
+| `--fix` _(Unreleased)_ | Write the fixes marked `safe` to the files, then report what is left. |
 | `--strict` | Treat warnings (including `POLYPH540` query-status coverage) as errors. |
 | `-h`, `--help` | Show CLI usage instructions. |
+
+```bash
+polyph check src/ --fix
+# polyph check: fixed 2 problems.
+```
+
+Fixes marked `hint` are never applied, because their text needs editing first.
 
 > Iterative `vite dev` builds and non-strict `polyph check` do not block on `POLYPH540`. Enforce `POLYPH540` in CI with `polyph check --strict` or `polyph test`.
 
@@ -60,16 +68,35 @@ polyph test src/TodoPanel.polyph.tsx --json --seed 42 --fuzz-runs 40
 | Flag | Description |
 | --- | --- |
 | `--json` | Write a machine-readable `PolyphTestReport` JSON object to `stdout`. |
+| `--suggest` _(Unreleased)_ | List the states and transitions that no example goes through, and draft an example for each. |
 | `--seed <n>` | Set a deterministic integer PRNG seed for `contract.never` event fuzzing. |
 | `--fuzz-runs <n>` | Set the positive integer count of fuzz sequences per component. |
 | `-h`, `--help` | Show CLI usage instructions. |
+
+### Draft Missing Examples (`--suggest`) _(Unreleased)_
+
+`polyph test --suggest` follows the shortest path to each uncovered transition and prints an example for it:
+
+```text
+Editor: 3/4 states, 2/4 transitions in examples
+  Missing: saving -onError-> failed, failed -again-> editing
+    {
+      name: "saving: onError",
+      props: {"label":"Name"},
+      mocks: [mock.error(save, "Request failed")],
+      steps: [{ send: "save", payload: "hello" }],
+      expect: { state: "failed" },
+    },
+```
+
+Replace `/* value */` where it appears, and add what the user should see to `expect`. There is no draft for paths that wait for an `after` timer or that need one endpoint to answer in two ways. With `--json` the report has `machineCoverage` and `suggestions`.
 
 ### Component `examples` and `contract` Example
 
 The following component defines endpoint-keyed `mocks` for both `ready` and `error` states, interactive `steps`, closed `expect` assertions, and a `contract.never` invariant:
 
 ```tsx
-import { component, Each, query, t } from "polyph";
+import { component, Each, mock, query, t } from "polyph";
 
 const Todo = t.object({ id: t.string(), title: t.string() });
 
@@ -129,7 +156,7 @@ export const TodoPanel = component("TodoPanel", {
   examples: [
     {
       name: "loads todos, increments, and emits onSaved",
-      mocks: new Map([[listTodos, [{ id: "1", title: "Ship CLI" }]]]),
+      mocks: [mock(listTodos, [{ id: "1", title: "Ship CLI" }])],
       steps: [
         { send: "inc" },
         { click: { role: "button", name: "Save" } },
@@ -146,14 +173,7 @@ export const TodoPanel = component("TodoPanel", {
     },
     {
       name: "renders error alert when listTodos fails",
-      mocks: new Map([
-        [
-          listTodos,
-          () => {
-            throw new Error("Network down");
-          },
-        ],
-      ]),
+      mocks: [mock.error(listTodos, "Network down")],
       expect: {
         state: "idle",
         a11y: [{ role: "alert", exists: true }],
@@ -225,6 +245,17 @@ pnpm exec polyph test src/ --json
 
 ---
 
+## Explain a Code (`polyph explain`) _(Unreleased)_
+
+```bash
+polyph explain POLYPH420
+polyph explain
+```
+
+Prints what a code means, why it matters, code that reports it and code that does not. Without a code it lists all of them. `--json` prints the entry as JSON. The same text is in [Diagnostics](/docs/diagnostics).
+
+---
+
 ## Generate API Digest (`polyph digest`)
 
 Run `polyph digest` to emit a compact API digest of installed `polyph` and `@polyph/*` packages, UI primitives, and your app's `query` endpoints, `routes`, and components grouped by directory.
@@ -236,6 +267,33 @@ polyph digest src/ --json
 
 - Default output is compact Markdown (under 4k tokens for a typical app).
 - `--json`: Write a structured `PolyphDigest` JSON object to `stdout`.
+- _(Unreleased)_ The digest has a working example of each concept, and lists the app's schemas, stores, and each component's events, transitions, queries, tasks and form.
+- `--for <file>` _(Unreleased)_: Describe only what a file and its imports define, with the concepts the file uses. Run it before editing that file.
+- `--write` _(Unreleased)_: Write the digest to `llms.txt` and add a section to `AGENTS.md` that points to it. Running it again updates that section and leaves the rest of the file alone.
+
+---
+
+## Connect an Agent (`polyph mcp`) _(Unreleased)_
+
+`polyph mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over standard input and output. Most coding agents read a configuration like this one:
+
+```json
+{
+  "mcpServers": {
+    "polyph": { "command": "pnpm", "args": ["exec", "polyph", "mcp"] }
+  }
+}
+```
+
+| Tool | Description |
+| --- | --- |
+| `polyph_check` | Diagnostics as JSON. `fix: true` writes the safe fixes first. |
+| `polyph_test` | Failures, uncovered transitions and drafted examples. |
+| `polyph_digest` | The API and app digest, or with `file` only what that file uses. |
+| `polyph_explain` | What a code means. |
+| `polyph_app` | State, accessibility tree, queries, stores and route of the app open in the browser, read from the dev server at `http://localhost:5173` or the local `url` you pass. |
+
+`polyph_test` runs the code of your components, as `polyph test` does.
 
 ---
 

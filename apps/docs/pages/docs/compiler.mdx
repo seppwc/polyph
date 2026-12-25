@@ -31,41 +31,23 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
   message: '"send(...)" cannot be evaluated outside an event-handler body.',
   why: "Calling send() directly during view setup fires immediately instead of on user interaction.",
   fix: {
+    kind: "safe",
     description: 'Wrap send(...) in an arrow function, e.g. () => send("event").',
     replacement: '() => send("inc")',
     target: 'send("inc")',
   },
-  docRef: "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx",
+  docRef: "https://seppwc.github.io/polyph/docs/diagnostics#polyph406",
 }
 ```
 
-- `fix.replacement`: Exact text to insert.
+- `fix.kind` _(Unreleased)_: `"safe"` when `replacement` can be applied as it is, which `polyph check --fix` does. `"hint"` when `replacement` only shows the shape of the change and needs editing.
+- `fix.replacement`: Text that replaces the reported span.
 - `fix.span`: Optional target span when the edit differs from `diagnostic.span`.
 - `fix.target`: Source substring that the fix replaces.
 
 ## Diagnostic Codes
 
-| Code | Meaning |
-| --- | --- |
-| `POLYPH100` | TypeScript or TSX syntax error |
-| `POLYPH101` | Babel JSX-to-DOM transform error |
-| `POLYPH310` | Invalid route params or raw URL string in `<Link>` / `state.redirect` |
-| `POLYPH402` | Side effect or API call inside `view` or outside `invoke` |
-| `POLYPH404` | Direct mutation of `ctx` or `stores` outside `assign` |
-| `POLYPH405` | Raw `fetch` call outside `query` `run` |
-| `POLYPH406` | `send(...)` evaluated outside an event-handler body |
-| `POLYPH408` | Query result assigned into machine `ctx` |
-| `POLYPH410` | `invoke` block missing required `onError` transition |
-| `POLYPH411` | Event used in `on` or `send(...)` is not declared in `events` |
-| `POLYPH510` | Incomplete `queries.<alias>.match(...)` handlers |
-| `POLYPH511` | `query.write` endpoint passed to `queries` |
-| `POLYPH540` | Missing query-status example coverage (`ready` / `error`) in `polyph test` or `polyph check --strict` |
-| `POLYPH550` | Object literal or string key used in example `mocks` |
-| `POLYPH560` | React or XState habit detected (hooks, `setState`, async JSX handlers, `.map()` JSX, `cond`, `services`, `actions`, `target`, `context`) |
-| `POLYPH610` | `<Each>` missing required `key` prop |
-| `POLYPH710` | Store mirrors query results |
-| `POLYPH720` | Route guard redirect loop detected |
-| `POLYPH730` | `routes(...)` missing required `notFound` route |
+[Diagnostics](/docs/diagnostics) lists every code with an example that reports it and one that does not. _(Unreleased)_ `polyph explain <code>` prints the same entry in the terminal.
 
 ## `POLYPH560` Habit-Trap List
 
@@ -79,7 +61,7 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 
 ## Example & Coverage Rules (`POLYPH540`, `POLYPH550`)
 
-- **`POLYPH550` (always enforced):** Rejects object literals and raw string keys in component `examples` `mocks`. Use `new Map([[endpointRef, mockValue]])` so mocks stay bound to [`query`](/docs/core/query) schemas.
+- **`POLYPH550` (always enforced):** Rejects object literals and raw string keys in component `examples` `mocks`. Use `mock(endpoint, value)` _(Unreleased)_ or `new Map([[endpoint, value]])` so mocks stay bound to [`query`](/docs/core/query) schemas.
 - **`POLYPH540` (`polyph check --strict` and `polyph test`):** Checks that every `queries` entry in a component has `examples` covering both `ready` and `error` outcomes. Iterative `vite dev` builds do not block on `POLYPH540`.
 
 For terminal and CI usage, see [CLI (`/docs/cli`)](/docs/cli) and [Why Polyph (`/docs/why-polyph`)](/docs/why-polyph).

@@ -47,7 +47,7 @@ export const createTodo = query.write({
 
 ## Declarative Queries on Components (`queries`)
 
-Bind `query` read and write endpoints in `queries` on stateful components.
+List the read endpoints a component shows in `queries`. Calling `query(endpoint, args)` in `view` is deprecated _(Unreleased)_ (`POLYPH520`).
 
 ```tsx
 import { component, t } from "polyph";
@@ -114,6 +114,70 @@ export const TodoDetailPage = component("TodoDetailPage", {
 - Concurrent reads for the same endpoint and normalized `args` share one request.
 - Never copy query results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
 - `invoke.run` binds one `query.read` or `query.write` endpoint directly or with `.from(({ props, ctx, event }) => ...)` (calling `endpoint.run()` inside a component is a compile error, `POLYPH402`).
+
+### Pagination and Filters with `keepPrevious` _(Unreleased)_
+
+> Available on `main`; not yet included in the latest published release.
+
+When its args change, a query goes back to `loading`. Pass `{ keepPrevious: true }` to keep showing the data for the old args until the new data arrives. `isPrevious` is `true` in the meantime.
+
+```tsx
+import { component, Each, query, t } from "polyph";
+
+const listNames = query.read({
+  args: t.object({ page: t.int({ min: 1 }) }),
+  returns: t.array(t.string()),
+  run: async ({ page }) => {
+    const res = await fetch(`/api/names?page=${page}`);
+    if (!res.ok) throw new Error("Failed to load names");
+    return res.json();
+  },
+});
+
+export const NameList = component("NameList", {
+  events: { next: null },
+  initial: "browsing",
+  ctx: { page: 1 },
+  states: {
+    browsing: {
+      on: { next: { assign: (ctx) => ({ page: ctx.page + 1 }) } },
+    },
+  },
+  queries: {
+    names: listNames.from(({ ctx }) => ({ page: ctx.page }), {
+      keepPrevious: true,
+    }),
+  },
+  view: ({ queries, send }) => (
+    <section aria-busy={queries.names.isPrevious}>
+      {queries.names.match({
+        loading: () => <p role="status">Loading names</p>,
+        error: (error, retry) => (
+          <button type="button" onClick={retry}>
+            {error.message}
+          </button>
+        ),
+        ready: (names) => (
+          <ul>
+            <Each items={names} key={(name) => name}>
+              {(name) => <li>{name}</li>}
+            </Each>
+          </ul>
+        ),
+      })}
+      <button
+        type="button"
+        disabled={queries.names.isPrevious}
+        onClick={() => send("next")}
+      >
+        Next page
+      </button>
+    </section>
+  ),
+});
+```
+
+To keep the page in the URL, put it in the route's `search` and read it from `props.search`.
 
 ### Stable Endpoint IDs _(Unreleased)_
 

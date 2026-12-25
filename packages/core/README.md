@@ -10,7 +10,11 @@
 - `<Each items key>` — reconciles keyed lists in place without recreating unchanged DOM nodes.
 - `<Boundary fallback loading>` — catches render errors and shows optional loading fallbacks.
 - `mount(view, options?)` — mounts a component tree, batches DOM updates in microtasks, exposes `snapshot()`, `log()`, `replay()`, `introspect()`, and `send()`, and runs `verify` and `contract.never` checks.
-- `query(endpoint, args)` — subscribes to read endpoints inside `view` and renders with `.match({ loading, error, ready })`.
+- `queries: { todos: listTodos.from(...) }` on a component — subscribes to read endpoints; `view` renders `queries.todos.match({ loading, error, ready })`. Calling `query(endpoint, args)` in `view` is deprecated _(Unreleased)_.
+- `form`, `tasks` and `connect` on a component _(Unreleased)_ — typed forms, requests per row, and links to DOM libraries, timers and sockets.
+- `mock(endpoint, value)`, `mock.error`, `mock.pending` _(Unreleased)_ — answers for `examples`.
+- `lazy(load, options?)` _(Unreleased)_ — loads a route's page when it is first shown.
+- `polyph/tsconfig.json` _(Unreleased)_ — TypeScript preset with Polyph's JSX types.
 - `createQueryCache(options?)` — creates a `TanStackQueryCache` with optional `invalidationPolicy` (`"remove-inactive"` | `"refetch-all"` | `"stale-while-revalidate"`).
 - `flush()` / `flushSync()` — flushes pending microtask DOM updates.
 - `polyph/dom` — exposes the `dom-expressions` DOM runtime (`solid-js/web`).
@@ -23,6 +27,7 @@ import { component, mount, t } from "polyph";
 
 const Counter = component("Counter", {
   props: { initialCount: t.default(t.int(), 0) },
+  events: { inc: null },
   initial: "ready",
   ctx: (props) => ({ count: props.initialCount }),
   states: {
