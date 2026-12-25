@@ -1123,4 +1123,25 @@ describe("@polyph/machine", () => {
     await Promise.resolve();
     await Promise.resolve();
   }
+
+  it("keeps literals returned by assign as narrow as ctx declares them", () => {
+    const editor = machine({
+      initial: "open",
+      ctx: { mode: "view" as "view" | "edit" },
+      events: { edit: null, typo: null },
+      states: {
+        open: {
+          on: {
+            edit: { assign: () => ({ mode: "edit" }) },
+            // @ts-expect-error "edti" is not a mode
+            typo: { assign: () => ({ mode: "edti" }) },
+          },
+        },
+      },
+    });
+
+    editor.send("edit");
+
+    expect(editor.ctx.mode).toBe("edit");
+  });
 });
