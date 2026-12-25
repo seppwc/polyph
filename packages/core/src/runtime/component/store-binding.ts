@@ -1,12 +1,11 @@
 import type { MountRegistry } from "../registry/registry";
-import { createSignalMachineBridge } from "../store/signal-machine-bridge";
-import type { StoreInstance, StoresMap } from "../store/store";
+import { acquireStoreBridge } from "../store/shared-store-bridge";
+import type { AnyStoreInstance, StoresMap } from "../store/store";
 
 export function bindStores<S extends StoresMap>(
   stores: S | undefined,
   scopeOverrides: StoresMap,
   registry: MountRegistry | undefined,
-  isDisposed: () => boolean,
 ): {
   viewStores: { readonly [K in keyof S]: S[K] };
   envStores: { readonly [K in keyof S]: S[K] };
@@ -20,8 +19,8 @@ export function bindStores<S extends StoresMap>(
     };
   }
 
-  const viewStores: Record<string, StoreInstance<any, any, any>> = {};
-  const envStores: Record<string, StoreInstance<any, any, any>> = {};
+  const viewStores: Record<string, AnyStoreInstance> = {};
+  const envStores: Record<string, AnyStoreInstance> = {};
   const cleanups: Array<() => void> = [];
 
   for (const [key, defaultStore] of Object.entries(stores)) {
@@ -30,11 +29,12 @@ export function bindStores<S extends StoresMap>(
       cleanups.push(registry.registerStore(resolved));
     }
 
-    const bridge = createSignalMachineBridge(resolved, isDisposed);
-    cleanups.push(bridge.dispose);
+    const { bridge, release } = acquireStoreBridge(resolved);
+    cleanups.push(release);
 
     viewStores[key] = {
       name: resolved.name,
+      events: resolved.events,
       get state() {
         return bridge.state;
       },

@@ -1,4 +1,5 @@
 import { ErrorBoundary, Suspense, type JSX } from "solid-js";
+import { normalizeError } from "@polyph/machine";
 
 export interface BoundaryProps {
   readonly fallback:
@@ -6,13 +7,6 @@ export interface BoundaryProps {
     | ((error: Error, reset: () => void) => JSX.Element);
   readonly loading?: JSX.Element;
   readonly children: JSX.Element;
-}
-
-function normalizeError(err: unknown): Error {
-  if (err instanceof Error) {
-    return err;
-  }
-  return new Error(typeof err === "string" ? err : String(err));
 }
 
 export function Boundary(props: BoundaryProps): JSX.Element {

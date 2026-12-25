@@ -1,16 +1,23 @@
 import {
+  createComputed,
   createMemo,
   createRoot,
   createSignal,
   getOwner,
+  on,
   onCleanup,
   untrack,
   useContext,
   type Accessor,
   type JSX,
+  type Owner,
   type Setter,
 } from "solid-js";
-import { createStore, reconcile, type SetStoreFunction } from "solid-js/store";
+import { createStore, reconcile } from "solid-js/store";
+import {
+  cloneReconcilable,
+  isReconcilable,
+} from "../../runtime/reactivity/reconcilable";
 import {
   MountRegistryContext,
   type EachKey,
@@ -26,17 +33,50 @@ export interface EachProps<T> {
 }
 
 interface EachEntry<T> {
-  readonly key: EachKey;
-  readonly isObject: boolean;
-  readonly setBox?: SetStoreFunction<{ value: T }>;
-  readonly setPrimitive?: Setter<T>;
+  readonly nodes: Accessor<Node[]>;
   readonly setIndex: Setter<number>;
-  readonly nodes: Node[];
+  /** Shows `item` in the existing row, or returns false if it needs a new one. */
+  readonly update: (item: T) => boolean;
   readonly dispose: () => void;
 }
 
-function isObjectLike(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
+function createEntry<T>(
+  item: T,
+  initialIndex: number,
+  renderItem: EachProps<T>["children"],
+  owner: Owner | null,
+): EachEntry<T> {
+  return createRoot((dispose) => {
+    const [index, setIndex] = createSignal(initialIndex);
+    let displayed = item;
+    let update = (next: T): boolean => Object.is(next, item);
+
+    if (isReconcilable(item)) {
+      const [source, setSource] = createSignal<T>(item);
+      const [row, setRow] = createStore<{ value: T }>({
+        value: untrack(() => cloneReconcilable(item)),
+      });
+      createComputed(
+        on(
+          () => cloneReconcilable(source()),
+          (next) => setRow("value", reconcile(next)),
+          { defer: true },
+        ),
+      );
+      displayed = row.value;
+      update = (next) => {
+        if (!isReconcilable(next) || Array.isArray(next) !== Array.isArray(item)) {
+          return false;
+        }
+        setSource(() => next);
+        return true;
+      };
+    }
+
+    const rendered = untrack(() => renderItem(displayed, index));
+    const nodes = createMemo(() => flattenToNodes(rendered));
+    return { nodes, setIndex, update, dispose };
+  }, owner);
 }
 
 function flattenToNodes(value: unknown, out: Node[] = []): Node[] {
@@ -89,7 +129,7 @@ export function Each<T>(props: EachProps<T>): JSX.Element {
     currentKeys = [];
   });
 
-  const mapped = createMemo<Node[]>(() => {
+  const orderedEntries = createMemo<ReadonlyArray<EachEntry<T>>>(() => {
     const items = props.items ?? [];
     const keyFn = props.key;
     const renderItem = props.children;
@@ -101,68 +141,23 @@ export function Each<T>(props: EachProps<T>): JSX.Element {
     }
 
     const nextEntries = new Map<EachKey, EachEntry<T>>();
-    const nextNodes: Node[] = [];
-    const nextKeys: EachKey[] = [];
 
     for (let i = 0; i < items.length; i += 1) {
       const item = items[i]!;
-      const k = keyFn(item, i);
-      if (nextEntries.has(k)) {
+      const key = keyFn(item, i);
+      if (nextEntries.has(key)) {
         throw new Error(
-          `POLYPH610: Duplicate key "${String(k)}" in <Each>. Keys must be unique.`,
+          `POLYPH610: Duplicate key "${String(key)}" in <Each>. Keys must be unique.`,
         );
       }
-      nextKeys.push(k);
 
-      const existing = entries.get(k);
-      if (existing) {
-        entries.delete(k);
+      const existing = entries.get(key);
+      if (existing?.update(item)) {
+        entries.delete(key);
         existing.setIndex(i);
-        if (existing.isObject && existing.setBox && isObjectLike(item)) {
-          existing.setBox("value", reconcile(item));
-        } else if (existing.setPrimitive) {
-          existing.setPrimitive(() => item);
-        }
-        nextEntries.set(k, existing);
-        for (const node of existing.nodes) {
-          nextNodes.push(node);
-        }
+        nextEntries.set(key, existing);
       } else {
-        const entry = createRoot((dispose) => {
-          const [index, setIndex] = createSignal(i);
-          const obj = isObjectLike(item);
-
-          if (obj) {
-            const [box, setBox] = createStore<{ value: T }>({ value: item });
-            const rendered = untrack(() => renderItem(box.value, index));
-            const nodes = flattenToNodes(rendered);
-            return {
-              key: k,
-              isObject: true,
-              setBox,
-              setIndex,
-              nodes,
-              dispose,
-            } satisfies EachEntry<T>;
-          } else {
-            const [prim, setPrim] = createSignal<T>(item);
-            const rendered = untrack(() => renderItem(prim(), index));
-            const nodes = flattenToNodes(rendered);
-            return {
-              key: k,
-              isObject: false,
-              setPrimitive: setPrim,
-              setIndex,
-              nodes,
-              dispose,
-            } satisfies EachEntry<T>;
-          }
-        }, owner);
-
-        nextEntries.set(k, entry);
-        for (const node of entry.nodes) {
-          nextNodes.push(node);
-        }
+        nextEntries.set(key, createEntry<T>(item, i, renderItem, owner));
       }
     }
 
@@ -170,13 +165,17 @@ export function Each<T>(props: EachProps<T>): JSX.Element {
       stale.dispose();
     }
     entries.clear();
-    for (const [k, entry] of nextEntries) {
-      entries.set(k, entry);
+    for (const [key, entry] of nextEntries) {
+      entries.set(key, entry);
     }
 
-    currentNodes = nextNodes;
-    currentKeys = nextKeys;
-    return nextNodes;
+    currentKeys = Array.from(nextEntries.keys());
+    return Array.from(nextEntries.values());
+  });
+
+  const mapped = createMemo<Node[]>(() => {
+    currentNodes = orderedEntries().flatMap((entry) => entry.nodes());
+    return currentNodes;
   });
 
   return mapped as unknown as JSX.Element;

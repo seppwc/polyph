@@ -1,12 +1,12 @@
 import type { QueryCachePort } from "@polyph/query";
 import type { RouterInstance } from "@polyph/router";
 import type { ComponentRuntimeRecord } from "../registry/registry";
-import type { StoreInstance } from "../store/store";
+import type { AnyStoreInstance } from "../store/store";
 import { flushSync } from "./scheduler";
 
 export interface ReplayContext {
   readonly components: ReadonlySet<ComponentRuntimeRecord>;
-  readonly stores: ReadonlyMap<StoreInstance<any, any, any>, number>;
+  readonly stores: ReadonlyMap<AnyStoreInstance, number>;
   readonly router?: RouterInstance;
   readonly queryCache?: QueryCachePort;
 }
@@ -22,7 +22,7 @@ export class TraceReplayer {
         : (context as ReplayContext);
 
     const componentList = Array.from(ctx.components);
-    const storeByName = new Map<string, StoreInstance<any, any, any>>();
+    const storeByName = new Map<string, AnyStoreInstance>();
     for (const storeInst of ctx.stores.keys()) {
       storeByName.set(storeInst.name, storeInst);
     }

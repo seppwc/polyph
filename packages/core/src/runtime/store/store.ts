@@ -135,10 +135,10 @@ export function store<
     {
       nav: options.nav,
       maxTraceLength: options.maxTraceLength,
-      onTrace: (ev) => {
-        options.onTrace?.(ev);
-        if (ev.type === "transition" && !ev.event.includes(".")) {
-          bus.publish(name, ev.event, ev.payload);
+      onTrace: options.onTrace,
+      onTransition: ({ event, payload }) => {
+        if (!event.includes(".")) {
+          bus.publish(name, event, payload);
         }
       },
     },
@@ -149,8 +149,11 @@ export function store<
     const persistKeys = def.persist;
     let prevCtx = m.ctx;
     unsubPersist = m.subscribe((snap) => {
-      if (!Object.is(prevCtx, snap.ctx)) {
-        prevCtx = snap.ctx;
+      const persistedChanged = persistKeys.some(
+        (key) => !Object.is(prevCtx[key], snap.ctx[key]),
+      );
+      prevCtx = snap.ctx;
+      if (persistedChanged) {
         writePersistedCtx(storage, storageKey, persistKeys, snap.ctx);
       }
     });

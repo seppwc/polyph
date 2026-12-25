@@ -19,34 +19,11 @@ import {
   type ReadEndpoint,
 } from "@polyph/query";
 import { MountRegistryContext } from "../registry/registry";
+import {
+  cloneReconcilable,
+  isReconcilable,
+} from "../reactivity/reconcilable";
 import { scheduleUpdate } from "./scheduler";
-
-function isReconcilable(
-  value: unknown,
-): value is Record<string, unknown> | unknown[] {
-  if (typeof value !== "object" || value === null) {
-    return false;
-  }
-  if (Array.isArray(value)) {
-    return true;
-  }
-  const proto = Object.getPrototypeOf(value);
-  return proto === Object.prototype || proto === null;
-}
-
-function cloneReconcilable<T>(value: T): T {
-  if (Array.isArray(value)) {
-    return value.map(cloneReconcilable) as unknown as T;
-  }
-  if (isReconcilable(value)) {
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(value)) {
-      out[k] = cloneReconcilable(v);
-    }
-    return out as T;
-  }
-  return value;
-}
 
 function createIdleResult<TData>(): QueryResult<TData> {
   return {
@@ -211,7 +188,7 @@ export interface ReactiveBoundQuery<TData> {
 export function createReactiveBoundQuery<TData>(
   entry:
     | ReadEndpoint<any, any, TData>
-    | BoundReadEndpoint<any, any, TData, any, any, any, any>,
+    | BoundReadEndpoint<any, any, TData, any, any, never, any>,
   getSource: () => EndpointBindingSource<any, any, never>,
   getCache: () => QueryCachePort,
   isDisposed: () => boolean,

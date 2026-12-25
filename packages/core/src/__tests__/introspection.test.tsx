@@ -280,8 +280,8 @@ describe("Introspection APIs: mount(), snapshot(), log(), replay() (Issue #13)",
       login: route("/login", { component: Page }),
       secret: route("/secret", {
         component: Page,
-        guard: ({ stores }) =>
-          stores.session.state === "authed" ? true : appRoutes.login(),
+        guard: ({ stores, redirect }) =>
+          stores.session.state === "authed" ? true : redirect("login"),
       }),
       blocked: route("/blocked", {
         component: Page,

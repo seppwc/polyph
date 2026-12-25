@@ -1,4 +1,6 @@
-export const version = "0.1.0";
+import packageJson from "../package.json";
+
+export const version: string = packageJson.version;
 
 export {
   machine,
@@ -71,6 +73,7 @@ export {
   type AnyStandardSchema,
   type AnyTSchema,
   type SafeParseResult,
+  type SchemaAst,
   type StandardSchemaV1,
   type SyncStandardSchemaProps,
   type TSchema,
@@ -88,8 +91,9 @@ export {
   type PropsSchemaMap,
 } from "./runtime/component/component-props";
 
+export { component } from "./runtime/component/component";
+
 export {
-  component,
   type A11yExpectation,
   type ComponentContract,
   type ComponentExample,
@@ -108,7 +112,7 @@ export {
   type StatefulComponentDef,
   type StatelessComponentDef,
   type ViewContext,
-} from "./runtime/component/component";
+} from "./runtime/component/component-definition";
 
 export {
   store,
@@ -183,6 +187,10 @@ export {
   type StoreSnapshot,
   type VerifyResult,
 } from "./runtime/mount/mount";
+export {
+  listAccessibleElements,
+  type AccessibleElement,
+} from "./runtime/mount/a11y";
 export { query } from "./runtime/mount/query";
 export { flush, flushSync } from "./runtime/mount/scheduler";
 export type { JSX } from "solid-js";

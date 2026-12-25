@@ -1,3 +1,4 @@
+import { createMemo, getOwner, runWithOwner, type Accessor } from "solid-js";
 import {
   adaptStandardSchema,
   type AnyStandardSchema,
@@ -73,6 +74,27 @@ export function parseProps<P extends PropsSchemaMap>(
   return result as InferOutputProps<P>;
 }
 
+type ParsedProp =
+  | { readonly ok: true; readonly value: unknown }
+  | { readonly ok: false; readonly error: unknown };
+
+function parseProp(schema: AnyStandardSchema, rawValue: unknown): ParsedProp {
+  try {
+    return { ok: true, value: adaptStandardSchema(schema).parse(rawValue) };
+  } catch (error) {
+    return { ok: false, error };
+  }
+}
+
+function readParsedProp(parsed: ParsedProp): unknown {
+  if (!parsed.ok) throw parsed.error;
+  return parsed.value;
+}
+
+/**
+ * Exposes `rawProps` through their schemas. Each prop is parsed again only when
+ * the reactive values it was read from change.
+ */
 export function createReactivePropsProxy<P extends PropsSchemaMap>(
   schemaMap: P | undefined,
   rawProps: Record<string, unknown>,
@@ -80,15 +102,30 @@ export function createReactivePropsProxy<P extends PropsSchemaMap>(
   if (!schemaMap) {
     return rawProps as InferOutputProps<P>;
   }
+  const owner = getOwner();
+  const memos = new Map<string, Accessor<ParsedProp>>();
+
+  const readProp = (prop: string, schema: AnyStandardSchema): unknown => {
+    if (!owner) return readParsedProp(parseProp(schema, rawProps[prop]));
+    let memo = memos.get(prop);
+    if (!memo) {
+      memo = runWithOwner(owner, () =>
+        createMemo(() => parseProp(schema, rawProps[prop])),
+      )!;
+      memos.set(prop, memo);
+    }
+    return readParsedProp(memo());
+  };
+
   return new Proxy({} as Record<string, unknown>, {
     get(_target, prop) {
       if (typeof prop !== "string") return undefined;
       const schema = schemaMap[prop];
-      const rawVal = rawProps[prop];
       if (!schema) {
-        return rawVal;
+        return rawProps[prop];
       }
       if (isEventSchema(schema)) {
+        const rawVal = rawProps[prop];
         if (rawVal !== undefined && typeof rawVal !== "function") {
           throw new Error(
             `Invalid event prop "${prop}": expected function, received ${typeof rawVal}`,
@@ -96,7 +133,7 @@ export function createReactivePropsProxy<P extends PropsSchemaMap>(
         }
         return rawVal;
       }
-      return adaptStandardSchema(schema).parse(rawVal);
+      return readProp(prop, schema);
     },
     ownKeys() {
       return Object.keys(schemaMap);

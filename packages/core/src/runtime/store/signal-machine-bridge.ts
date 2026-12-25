@@ -1,4 +1,4 @@
-import { createSignal } from "solid-js";
+import { batch, createSignal, untrack } from "solid-js";
 import { createStore, reconcile } from "solid-js/store";
 import type {
   EventSendArgs,
@@ -6,6 +6,7 @@ import type {
   MachineInstance,
   MachineSnapshot,
 } from "@polyph/machine";
+import { cloneReconcilable } from "../reactivity/reconcilable";
 import { scheduleUpdate } from "../mount/scheduler";
 
 export interface SignalMachineBridge<
@@ -27,11 +28,9 @@ export interface SignalMachineBridge<
         event: K,
         ...args: EventSendArgs<Extract<Events, EventsSchemaMap>, K>
       ) => boolean;
+  /** Applies a change that is still waiting for the next flush. */
+  readonly applyPending: () => void;
   readonly dispose: () => void;
-}
-
-function clonePlain<T extends Record<string, unknown>>(obj: T): T {
-  return { ...obj };
 }
 
 export function createSignalMachineBridge<
@@ -43,19 +42,28 @@ export function createSignalMachineBridge<
   isDisposed: () => boolean,
 ): SignalMachineBridge<Ctx, StateName, Events> {
   const [stateSig, setStateSig] = createSignal<StateName>(instance.state);
-  const [ctxStore, setCtxStore] = createStore<Ctx>(clonePlain(instance.ctx));
+  const [ctxStore, setCtxStore] = createStore<Ctx>(
+    untrack(() => cloneReconcilable(instance.ctx)),
+  );
   const [canTick, setCanTick] = createSignal(0);
 
-  const unsubscribe = instance.subscribe(
-    (snap: MachineSnapshot<Ctx, StateName>) => {
-      scheduleUpdate(() => {
-        if (isDisposed()) return;
-        setStateSig(() => snap.state);
-        setCtxStore(reconcile(snap.ctx));
-        setCanTick((n) => n + 1);
-      });
-    },
-  );
+  let pendingSnapshot: MachineSnapshot<Ctx, StateName> | undefined;
+
+  const applyPending = (): void => {
+    const snapshot = pendingSnapshot;
+    if (!snapshot || isDisposed()) return;
+    pendingSnapshot = undefined;
+    batch(() => {
+      setStateSig(() => snapshot.state);
+      setCtxStore(reconcile(cloneReconcilable(snapshot.ctx)));
+      setCanTick((tick) => tick + 1);
+    });
+  };
+
+  const unsubscribe = instance.subscribe((snapshot) => {
+    pendingSnapshot = snapshot;
+    scheduleUpdate(applyPending);
+  });
 
   return {
     get state() {
@@ -72,6 +80,7 @@ export function createSignalMachineBridge<
       canTick();
       return (instance.can as (...a: any[]) => boolean)(event, ...args);
     }) as SignalMachineBridge<Ctx, StateName, Events>["can"],
+    applyPending,
     dispose: unsubscribe,
   };
 }

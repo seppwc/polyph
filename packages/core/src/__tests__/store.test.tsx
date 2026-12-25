@@ -359,7 +359,7 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
 
     AuthStore.send("login", "ada");
 
-    const authEvents = app.log().filter((e) => e.store === "AuthLog");
+    const authEvents = app.log().filter((e) => "store" in e && e.store === "AuthLog");
     expect(authEvents[0]).toMatchObject({
       type: "init",
       state: "guest",
@@ -432,6 +432,124 @@ describe("App stores: store(), stores, <Scope>, persist, cross-store events", ()
     Source.send("updated", { count: 42 });
 
     expect(Receiver.ctx.lastCount).toBe(42);
+  });
+
+  it("keeps earlier ctx values intact when the view reconciles nested updates", async () => {
+    const History = store("History", {
+      initial: "ready",
+      ctx: { item: { title: "first" }, previous: null as { title: string } | null },
+      events: { rename: t.string() },
+      states: {
+        ready: {
+          on: {
+            rename: {
+              assign: (ctx, env) => ({
+                item: { title: env.event },
+                previous: ctx.item,
+              }),
+            },
+          },
+        },
+      },
+    });
+    const View = component("View", {
+      stores: { history: History },
+      view: ({ stores }) => <div>{stores.history.ctx.item.title}</div>,
+    });
+    const app = trackApp(mount(() => <View />, { verify: true }));
+
+    History.send("rename", "second");
+    await app.flush();
+
+    expect(History.ctx.previous).toEqual({ title: "first" });
+    expect(app.container.textContent).toBe("second");
+  });
+
+  it("finishes a transition before handling events its subscribers send back", () => {
+    const entered: string[] = [];
+    const Ping = store("Ping", {
+      initial: "a",
+      ctx: {},
+      events: { go: null, "Pong.reply": null },
+      states: {
+        a: { on: { go: { to: "b" } } },
+        b: {
+          enter: () => void entered.push("b"),
+          on: { "Pong.reply": { to: "c" } },
+        },
+        c: { enter: () => void entered.push("c") },
+      },
+    });
+    const Pong = store("Pong", {
+      initial: "idle",
+      ctx: {},
+      events: { reply: null, "Ping.go": null },
+      states: {
+        idle: {
+          on: { "Ping.go": { assign: () => void Pong.send("reply") }, reply: {} },
+        },
+      },
+    }) as StoreInstance<any, any, any>;
+    activeStores.push(Ping, Pong);
+
+    Ping.send("go");
+
+    expect(entered).toEqual(["b", "c"]);
+    expect(Ping.state).toBe("c");
+  });
+
+  it("writes to storage only when a persisted key changes", () => {
+    const written: string[] = [];
+    const Prefs = store(
+      "Prefs",
+      {
+        initial: "ready",
+        ctx: { theme: "light", hovered: false },
+        events: { hover: null, dark: null },
+        persist: ["theme"],
+        states: {
+          ready: {
+            on: {
+              hover: { assign: () => ({ hovered: true }) },
+              dark: { assign: () => ({ theme: "dark" }) },
+            },
+          },
+        },
+      },
+      {
+        storage: {
+          getItem: () => null,
+          setItem: (_key, value) => void written.push(value),
+        },
+      },
+    );
+    activeStores.push(Prefs);
+
+    Prefs.send("hover");
+    Prefs.send("dark");
+
+    expect(written).toEqual(['{"theme":"dark"}']);
+  });
+
+  it("shows the latest store state in a component mounted before the next flush", () => {
+    const Counter = store("Counter", {
+      initial: "ready",
+      ctx: { count: 0 },
+      events: { inc: null },
+      states: {
+        ready: { on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } } },
+      },
+    });
+    const Count = component("Count", {
+      stores: { counter: Counter },
+      view: ({ stores }) => <span>{stores.counter.ctx.count}</span>,
+    });
+    trackApp(mount(() => <Count />));
+
+    Counter.send("inc");
+    const later = trackApp(mount(() => <Count />));
+
+    expect(later.container.textContent).toBe("1");
   });
 
   it("throws when store() is called with an empty name", () => {

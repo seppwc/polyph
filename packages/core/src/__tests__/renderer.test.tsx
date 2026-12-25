@@ -13,7 +13,9 @@ import {
   t,
   type MountedApp,
   type QueryCachePort,
+  type StandardSchemaV1,
 } from "../index";
+import { flushSync, scheduleUpdate } from "../runtime/mount/scheduler";
 
 describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
   const mountedApps: MountedApp[] = [];
@@ -349,6 +351,176 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     expect(Array.from(app.container.querySelectorAll("li")).map((el) => el.textContent)).toEqual([
       "three",
     ]);
+  });
+
+  it("updates <Each> rows whose root element is conditional", async () => {
+    const List = component("List", {
+      initial: "ready",
+      ctx: { items: [{ id: "1", done: false }] },
+      events: { finish: null },
+      states: {
+        ready: {
+          on: { finish: { assign: () => ({ items: [{ id: "1", done: true }] }) } },
+        },
+      },
+      view: ({ ctx }) => (
+        <div>
+          <Each items={ctx.items} key={(item) => item.id}>
+            {(item) => <>{item.done ? <b>done</b> : <i>open</i>}</>}
+          </Each>
+        </div>
+      ),
+    });
+    const app = trackApp(mount(() => <List />, { verify: true }));
+
+    app.send("finish");
+    await app.flush();
+
+    expect(app.container.innerHTML).toBe("<div><b>done</b></div>");
+  });
+
+  it("updates primitive <Each> items that keep their key", async () => {
+    const List = component("List", {
+      initial: "ready",
+      ctx: { names: ["Ada", "Grace"] },
+      events: { rename: null },
+      states: {
+        ready: {
+          on: { rename: { assign: () => ({ names: ["Ada", "Edith"] }) } },
+        },
+      },
+      view: ({ ctx }) => (
+        <ul>
+          <Each items={ctx.names} key={(_, index) => index}>
+            {(name) => <li>{name}</li>}
+          </Each>
+        </ul>
+      ),
+    });
+    const app = trackApp(mount(() => <List />, { verify: true }));
+
+    app.send("rename");
+    await app.flush();
+
+    expect(app.container.innerHTML).toBe("<ul><li>Ada</li><li>Edith</li></ul>");
+  });
+
+  it("does not modify the source items when an <Each> row updates", async () => {
+    const first = { id: "1", title: "first" };
+    const second = { id: "1", title: "second" };
+    const [items, setItems] = createSignal([first]);
+    const app = trackApp(
+      mount(() => (
+        <Each items={items()} key={(item) => item.id}>
+          {(item) => <p>{item.title}</p>}
+        </Each>
+      )),
+    );
+
+    setItems([second]);
+    await app.flush();
+
+    expect(app.container.textContent).toBe("second");
+    expect(first.title).toBe("first");
+  });
+
+  it("applies the remaining updates in a batch when one throws", () => {
+    const applied: string[] = [];
+    scheduleUpdate(() => {
+      throw new Error("update failed");
+    });
+    scheduleUpdate(() => void applied.push("second"));
+
+    expect(() => flushSync()).toThrow("update failed");
+
+    expect(applied).toEqual(["second"]);
+  });
+
+  it("parses a prop once per change rather than on every read", async () => {
+    let parses = 0;
+    const countingSchema: StandardSchemaV1<string, { text: string }> = {
+      "~standard": {
+        version: 1,
+        vendor: "test",
+        validate: (value) => {
+          parses += 1;
+          return { value: { text: String(value) } };
+        },
+      },
+    };
+    const [label, setLabel] = createSignal("one");
+    const Label = component("Label", {
+      props: { label: countingSchema },
+      view: ({ props }) => (
+        <p title={props.label.text} lang={props.label.text}>
+          {props.label.text}
+        </p>
+      ),
+    });
+    const app = trackApp(mount(() => <Label label={label()} />));
+    const parsesAfterMount = parses;
+
+    setLabel("two");
+
+    expect(app.container.textContent).toBe("two");
+    expect(parses - parsesAfterMount).toBe(1);
+  });
+
+  it("keeps a shared query loading for others when an invoking state is left", async () => {
+    const cache = createQueryCache();
+    const response = createDeferred<string>();
+    const getName = query.read({
+      returns: t.string(),
+      run: () => response.promise,
+    });
+    const Loader = component("Loader", {
+      initial: "loading",
+      ctx: {},
+      events: { cancel: null },
+      states: {
+        loading: {
+          on: { cancel: { to: "idle" } },
+          invoke: { run: getName, onDone: { to: "idle" }, onError: { to: "idle" } },
+        },
+        idle: {},
+      },
+      view: () => null,
+    });
+    const Name = component("Name", {
+      queries: { name: getName },
+      view: ({ queries }) => (
+        <p>
+          {queries.name.match({
+            loading: () => "loading",
+            error: () => "error",
+            ready: (name) => name,
+          })}
+        </p>
+      ),
+    });
+    const app = trackApp(
+      mount(() => [<Loader />, <Name />], { queryCache: cache }),
+    );
+
+    app.send("cancel");
+    response.resolve("Ada");
+    await flushMicrotasks(20);
+    await app.flush();
+
+    expect(app.container.textContent).toBe("Ada");
+  });
+
+  it("limits the DOM events kept for log() to maxTraceLength", async () => {
+    const [count, setCount] = createSignal(0);
+    const app = trackApp(
+      mount(() => <p title={String(count())} />, { maxTraceLength: 2 }),
+    );
+
+    for (const next of [1, 2, 3]) setCount(next);
+    await app.flush();
+
+    const writes = app.log().filter((event) => event.type === "dom:write");
+    expect(writes).toHaveLength(2);
   });
 
   it("throws POLYPH610 if <Each> is missing key prop", () => {
@@ -999,7 +1171,7 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
         createMemo(() => {
           const fn = getImpl();
           return untrack(() => fn(p));
-        });
+        }) as unknown as ReturnType<typeof impl>;
     };
 
     const HmrCard = hmrWrap(Card);
