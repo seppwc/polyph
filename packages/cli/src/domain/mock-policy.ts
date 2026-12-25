@@ -1,4 +1,7 @@
-import type { ExampleEndpoint, ExampleMocks } from "polyph";
+import type { ExampleEndpoint, ExampleMock, ExampleMockValue } from "polyph";
+
+/** Mocked responses by endpoint. */
+export type ResolvedMocks = ReadonlyMap<ExampleEndpoint, ExampleMockValue>;
 
 export class MockValidationError extends Error {
   readonly code: string;
@@ -30,32 +33,42 @@ export class MockPolicy {
     );
   }
 
-  validate(mocks: unknown): ExampleMocks {
+  /** Accepts `[mock(endpoint, value)]` or a Map keyed by endpoint. */
+  validate(mocks: unknown): ResolvedMocks {
     if (mocks === undefined) {
       return new Map();
     }
-    if (!(mocks instanceof Map)) {
-      throw new MockValidationError(
-        "POLYPH550",
-        'Example "mocks" must be a Map keyed by query endpoint references, not a plain object or string.',
-        { expected: "Map<Endpoint, MockValue>", actual: typeof mocks },
-      );
-    }
-    for (const key of mocks.keys()) {
+    const entries = this.toEntries(mocks);
+    for (const [key] of entries) {
       if (typeof key === "string" || !this.isEndpointObject(key)) {
         throw new MockValidationError(
           "POLYPH550",
-          `Invalid mock key ${typeof key === "string" ? `"${key}"` : String(key)}: mocks must be keyed by query endpoint references, never raw strings.`,
+          `Invalid mock key ${typeof key === "string" ? `"${key}"` : String(key)}: mocks must refer to query endpoints, never raw strings.`,
           { expected: "query.read | query.write", actual: key },
         );
       }
     }
-    return mocks;
+    return new Map(entries as Array<[ExampleEndpoint, ExampleMockValue]>);
+  }
+
+  private toEntries(mocks: unknown): Array<[unknown, unknown]> {
+    if (mocks instanceof Map) return Array.from(mocks);
+    if (Array.isArray(mocks)) {
+      return mocks.map((entry: Partial<ExampleMock> | null) => [
+        entry?.endpoint,
+        entry?.value,
+      ]);
+    }
+    throw new MockValidationError(
+      "POLYPH550",
+      'Example "mocks" must be a list of mock(endpoint, value).',
+      { expected: "[mock(endpoint, value)]", actual: typeof mocks },
+    );
   }
 }
 
 const defaultMockPolicy = new MockPolicy();
 
-export function validateExampleMocks(mocks: unknown): ExampleMocks {
+export function validateExampleMocks(mocks: unknown): ResolvedMocks {
   return defaultMockPolicy.validate(mocks);
 }

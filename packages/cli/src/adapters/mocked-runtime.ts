@@ -1,11 +1,10 @@
 import type * as CoreModule from "polyph";
 import type {
-  ExampleMocks,
   QueryCachePort,
   ReadEndpoint,
   WriteRunOptions,
 } from "polyph";
-import { MockValidationError } from "../domain/mock-policy";
+import { MockValidationError, type ResolvedMocks } from "../domain/mock-policy";
 import type {
   MockedRuntimeHandle,
   MockRuntimeFactoryPort,
@@ -17,7 +16,7 @@ interface MockResponse {
 }
 
 export class MockedRuntimeFactory implements MockRuntimeFactoryPort {
-  create(mocks: ExampleMocks, coreMod: typeof CoreModule): MockedRuntimeHandle {
+  create(mocks: ResolvedMocks, coreMod: typeof CoreModule): MockedRuntimeHandle {
     const baseCache = coreMod.createQueryCache();
     const mockedReadEndpoints = new Map<
       ReadEndpoint<unknown, unknown, unknown>,
