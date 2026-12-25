@@ -45,12 +45,10 @@ Every transition is an object `{ to?, guard?, assign?, effect? }`.
 
 - Omit `to` for an internal transition that updates `ctx` without exiting the current state.
 - Set `to` for an external transition that runs `exit`, updates `ctx`, and runs `enter`.
-- _(Unreleased)_ `to` and `initial` are typed as the names in `states`, so a typo fails the type check as well as `polyph check` (`POLYPH412`).
-- _(Unreleased)_ `polyph check` warns about states that nothing leads to (`POLYPH413`) and events that no state handles (`POLYPH414`).
+- `to` and `initial` are typed as the names in `states`, so a typo fails the type check as well as `polyph check` (`POLYPH412`).
+- `polyph check` warns about states that nothing leads to (`POLYPH413`) and events that no state handles (`POLYPH414`).
 
-## Act on One Transition with `effect` _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+## Act on One Transition with `effect`
 
 `effect` runs once the new state is set, with the event that caused the transition. Use it for something that belongs to that transition, such as telling the parent about a result. `enter` runs for every way into a state and does not know which event it was.
 
@@ -96,7 +94,7 @@ A state without options, such as `saved: {}`, is an end state.
 2. `assign` works out the new `ctx`.
 3. `exit` of the current state runs with the old `ctx`, and its timers and request are dropped.
 4. The new state and `ctx` are set.
-5. `effect` runs _(Unreleased)_.
+5. `effect` runs.
 6. `enter` of the new state runs, then its `invoke` and timers start.
 
 Without `to`, only `guard`, `assign` and `effect` run.
@@ -114,8 +112,8 @@ counter.ctx.count; // 1
 - `send(event, payload?)` returns `true` if a transition runs, or `false` if a guard blocks or no transition exists.
 - `can(event, payload?)` returns `true` when the current state defines the event and its `guard` passes.
 - Every event in `on` or `send(...)` must be declared in `events` (`POLYPH411`), using a schema (such as `t.object(...)`) or `null` for no payload. Payloads are validated at runtime in development and tests.
-- _(Unreleased)_ Schema defaults and transforms apply to payloads in production too. Invalid payloads are still rejected only in development and tests.
-- _(Unreleased)_ An event sent while a transition is running (for example, from `enter`) is queued and handled once that transition finishes. `send` returns `true` for a queued event.
+- Schema defaults and transforms apply to payloads in production too. Invalid payloads are still rejected only in development and tests.
+- An event sent while a transition is running (for example, from `enter`) is queued and handled once that transition finishes. `send` returns `true` for a queued event.
 - In JSX views, call `send(...)` inside an event-handler body such as `() => send("event")` (`POLYPH406`).
 
 ## Async Work with `invoke`

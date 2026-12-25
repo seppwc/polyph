@@ -13,8 +13,8 @@ Polyph flips the priority. It keeps a clean, readable TypeScript API while remov
 | Silent async failures | Forgetting `try/catch` or error branches in submit handlers | Every `invoke` block requires `onError` (`POLYPH410`). |
 | Unhandled loading or error UI | Checking `data` without handling `loading` or `error` | `queries.<alias>.match({ loading, error, ready })` is exhaustive (`POLYPH510`). |
 | Duplicated server state | Copying fetched data into component or store state | `POLYPH408` and `POLYPH710` forbid query results in `ctx` or stores. |
-| Text that stops updating | Copying a reactive value into a variable that is read once | `POLYPH420` reports values in `view` that never update _(Unreleased)_. |
-| Dead ends in a flow | A misspelled state name, or an event nobody handles | State names are typed, and `POLYPH412` to `POLYPH414` check the whole graph _(Unreleased)_. |
+| Text that stops updating | Copying a reactive value into a variable that is read once | `POLYPH420` reports values in `view` that never update. |
+| Dead ends in a flow | A misspelled state name, or an event nobody handles | State names are typed, and `POLYPH412` to `POLYPH414` check the whole graph. |
 | Impure rendering | Calling `fetch`, `setTimeout`, or `.run()` inside render | `POLYPH402` and `POLYPH405` keep side effects in `invoke` and `query`. |
 | Broken list updates | Omitting `key` or using `.map()` inconsistently | `<Each>` requires `key` (`POLYPH610`); `.map()` JSX triggers `POLYPH560`. |
 | Dead-end routes | Missing fallback pages or typos in URL strings | `routes()` requires `notFound` (`POLYPH730`) and typed `<Link>` helpers. |
@@ -42,5 +42,5 @@ Use [`polyph test`](/docs/cli#test-components-polyph-test) to run co-located `ex
 
 - **Server rendering.** Pages render in the browser. Choose another framework if your pages must be in the HTML for search engines or slow connections.
 - **Styling.** Use any CSS approach that Vite supports. The examples use CSS Modules and [VaporCSS](https://github.com/seppwc/vaporcss).
-- **Ready-made components.** There is no component library. DOM libraries can be used through [`connect`](/docs/core/components#libraries-timers-and-sockets-connect-unreleased) _(Unreleased)_; React components cannot.
+- **Ready-made components.** There is no component library. DOM libraries can be used through [`connect`](/docs/core/components#libraries-timers-and-sockets-connect); React components cannot.
 - **Stability.** Polyph is below version 1.0, and [minor releases can break code](/docs/guides/upgrading).

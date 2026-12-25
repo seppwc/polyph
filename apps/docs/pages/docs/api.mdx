@@ -12,8 +12,8 @@ Everything below is exported from `polyph` unless noted otherwise.
 | [`query.read(config)`, `query.write(config)`](/docs/core/query) | Endpoints that load or change server data. |
 | [`t`](/docs/core/schema) | Schema builders. |
 | [`routes(table)`, `route(path, config)`](/docs/router) | The route table. |
-| [`lazy(load, options?)`](/docs/router#load-pages-on-demand-unreleased) _(Unreleased)_ | A page in its own bundle. |
-| [`mock`, `mock.error`, `mock.pending`](/docs/testing/examples) _(Unreleased)_ | Answers of endpoints in examples. |
+| [`lazy(load, options?)`](/docs/router#load-pages-on-demand) | A page in its own bundle. |
+| [`mock`, `mock.error`, `mock.pending`](/docs/testing/examples) | Answers of endpoints in examples. |
 
 ## In JSX
 
@@ -53,7 +53,7 @@ Most types are inferred. These are useful in helpers and annotations:
 | --- | --- |
 | `RedirectTarget` | Return type of `redirect`. |
 | `RouteRef` | What a route helper such as `appRoutes.home()` returns. |
-| `ViewQueryResult<Data>` _(Unreleased)_ | `queries.<name>` in `view`. |
+| `ViewQueryResult<Data>` | `queries.<name>` in `view`. |
 | `StoreInstance`, `MachineInstance` | What `store` and `machine` return. |
 | `ComponentExample`, `ExampleMock` | An entry of `examples`, and of its `mocks`. |
 | `MountedApp`, `AppSnapshot`, `AppTraceEvent` | What `mount`, `snapshot()` and `log()` return. |
@@ -64,7 +64,7 @@ Most types are inferred. These are useful in helpers and annotations:
 | Import | Description |
 | --- | --- |
 | [`@polyph/compiler/vite`](/docs/compiler#vite-plugin) | The Vite plugin. |
-| `@polyph/compiler` | `checkCode`, `checkFile`, `explainDiagnostic` _(Unreleased)_ and `applySafeFixes` _(Unreleased)_, for your own tools. |
+| `@polyph/compiler` | `checkCode`, `checkFile`, `explainDiagnostic` and `applySafeFixes`, for your own tools. |
 | `@polyph/cli` | `runCli` and `runPolyphTests`, to run the commands from code. |
-| `polyph/tsconfig.json` _(Unreleased)_ | TypeScript settings to extend. |
+| `polyph/tsconfig.json` | TypeScript settings to extend. |
 | `polyph/dom`, `polyph/jsx-runtime` | Used by compiled code. Not meant to be imported by hand. |

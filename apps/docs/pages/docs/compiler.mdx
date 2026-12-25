@@ -48,14 +48,14 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 }
 ```
 
-- `fix.kind` _(Unreleased)_: `"safe"` when `replacement` can be applied as it is, which `polyph check --fix` does. `"hint"` when `replacement` only shows the shape of the change and needs editing.
+- `fix.kind`: `"safe"` when `replacement` can be applied as it is, which `polyph check --fix` does. `"hint"` when `replacement` only shows the shape of the change and needs editing.
 - `fix.replacement`: Text that replaces the reported span.
 - `fix.span`: Optional target span when the edit differs from `diagnostic.span`.
 - `fix.target`: Source substring that the fix replaces.
 
 ## Diagnostic Codes
 
-[Diagnostics](/docs/diagnostics) lists every code with an example that reports it and one that does not. _(Unreleased)_ `polyph explain <code>` prints the same entry in the terminal.
+[Diagnostics](/docs/diagnostics) lists every code with an example that reports it and one that does not. `polyph explain <code>` prints the same entry in the terminal.
 
 ## `POLYPH560` Habit-Trap List
 
@@ -69,7 +69,7 @@ Every compiler error and warning uses a stable `POLYPHxxx` code and structured J
 
 ## Example & Coverage Rules (`POLYPH540`, `POLYPH550`)
 
-- **`POLYPH550` (always enforced):** Rejects object literals and raw string keys in component `examples` `mocks`. Use `mock(endpoint, value)` _(Unreleased)_ or `new Map([[endpoint, value]])` so mocks stay bound to [`query`](/docs/core/query) schemas.
+- **`POLYPH550` (always enforced):** Rejects object literals and raw string keys in component `examples` `mocks`. Use `mock(endpoint, value)` or `new Map([[endpoint, value]])` so mocks stay bound to [`query`](/docs/core/query) schemas.
 - **`POLYPH540` (`polyph check --strict` and `polyph test`):** Checks that every `queries` entry in a component has `examples` covering both `ready` and `error` outcomes. Iterative `vite dev` builds do not block on `POLYPH540`.
 
 For terminal and CI usage, see [CLI (`/docs/cli`)](/docs/cli) and [Why Polyph (`/docs/why-polyph`)](/docs/why-polyph).

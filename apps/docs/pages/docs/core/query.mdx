@@ -47,7 +47,7 @@ export const createTodo = query.write({
 
 ## Declarative Queries on Components (`queries`)
 
-List the read endpoints a component shows in `queries`. Calling `query(endpoint, args)` in `view` is deprecated _(Unreleased)_ (`POLYPH520`).
+List the read endpoints a component shows in `queries`. Calling `query(endpoint, args)` in `view` is deprecated (`POLYPH520`).
 
 ```tsx
 import { component, t } from "polyph";
@@ -115,9 +115,7 @@ export const TodoDetailPage = component("TodoDetailPage", {
 - Never copy query results into machine `ctx` (`POLYPH408`). Server state lives in the query cache as the single source of truth.
 - `invoke.run` binds one `query.read` or `query.write` endpoint directly or with `.from(({ props, ctx, event }) => ...)` (calling `endpoint.run()` inside a component is a compile error, `POLYPH402`).
 
-### Pagination and Filters with `keepPrevious` _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+### Pagination and Filters with `keepPrevious`
 
 When its args change, a query goes back to `loading`. Pass `{ keepPrevious: true }` to keep showing the data for the old args until the new data arrives. `isPrevious` is `true` in the meantime.
 
@@ -179,9 +177,7 @@ export const NameList = component("NameList", {
 
 To keep the page in the URL, put it in the route's `search` and read it from `props.search`.
 
-### Stable Endpoint IDs _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+### Stable Endpoint IDs
 
 Each endpoint gets an id generated from definition order. Pass `id` when the id must stay the same between builds, for example to replay a saved log.
 
@@ -241,7 +237,7 @@ export const deleteTodo = query.write({
 
 - Before `run` executes, the cache cancels in-flight queries for the target key and saves a snapshot.
 - If `run` throws or rejects, the cache restores the previous snapshot before re-throwing to `onError`.
-- _(Unreleased)_ When several writes to the same query overlap, a failed write undoes only its own change.
+- When several writes to the same query overlap, a failed write undoes only its own change.
 
 ## Isolated Cache Instances
 

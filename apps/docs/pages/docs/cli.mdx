@@ -39,7 +39,7 @@ polyph check src/TodoPanel.polyph.tsx --strict --json
 | Flag | Description |
 | --- | --- |
 | `--json` | Write an array of [`PolyphDiagnostic`](/docs/compiler#diagnostic-format) JSON objects to `stdout`. |
-| `--fix` _(Unreleased)_ | Write the fixes marked `safe` to the files, then report what is left. |
+| `--fix` | Write the fixes marked `safe` to the files, then report what is left. |
 | `--strict` | Treat warnings (including `POLYPH540` query-status coverage) as errors. |
 | `-h`, `--help` | Show CLI usage instructions. |
 
@@ -68,12 +68,12 @@ polyph test src/TodoPanel.polyph.tsx --json --seed 42 --fuzz-runs 40
 | Flag | Description |
 | --- | --- |
 | `--json` | Write a machine-readable `PolyphTestReport` JSON object to `stdout`. |
-| `--suggest` _(Unreleased)_ | List the states and transitions that no example goes through, and draft an example for each. |
+| `--suggest` | List the states and transitions that no example goes through, and draft an example for each. |
 | `--seed <n>` | Set a deterministic integer PRNG seed for `contract.never` event fuzzing. |
 | `--fuzz-runs <n>` | Set the positive integer count of fuzz sequences per component. |
 | `-h`, `--help` | Show CLI usage instructions. |
 
-### Draft Missing Examples (`--suggest`) _(Unreleased)_
+### Draft Missing Examples (`--suggest`)
 
 `polyph test --suggest` follows the shortest path to each uncovered transition and prints an example for it:
 
@@ -227,7 +227,7 @@ Passing any other key in `expect` fails immediately with `kind: "expect-vocabula
 }
 ```
 
-_(Unreleased)_ A file that throws while loading is reported as a failed result with `"kind": "module"`, and the remaining files still run.
+A file that throws while loading is reported as a failed result with `"kind": "module"`, and the remaining files still run.
 
 ---
 
@@ -245,7 +245,7 @@ pnpm exec polyph test src/ --json
 
 ---
 
-## Explain a Code (`polyph explain`) _(Unreleased)_
+## Explain a Code (`polyph explain`)
 
 ```bash
 polyph explain POLYPH420
@@ -267,13 +267,13 @@ polyph digest src/ --json
 
 - Default output is compact Markdown (under 4k tokens for a typical app).
 - `--json`: Write a structured `PolyphDigest` JSON object to `stdout`.
-- _(Unreleased)_ The digest has a working example of each concept, and lists the app's schemas, stores, and each component's events, transitions, queries, tasks and form.
-- `--for <file>` _(Unreleased)_: Describe only what a file and its imports define, with the concepts the file uses. Run it before editing that file.
-- `--write` _(Unreleased)_: Write the digest to `llms.txt` and add a section to `AGENTS.md` that points to it. Running it again updates that section and leaves the rest of the file alone.
+- The digest has a working example of each concept, and lists the app's schemas, stores, and each component's events, transitions, queries, tasks and form.
+- `--for <file>`: Describe only what a file and its imports define, with the concepts the file uses. Run it before editing that file.
+- `--write`: Write the digest to `llms.txt` and add a section to `AGENTS.md` that points to it. Running it again updates that section and leaves the rest of the file alone.
 
 ---
 
-## Connect an Agent (`polyph mcp`) _(Unreleased)_
+## Connect an Agent (`polyph mcp`)
 
 `polyph mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server over standard input and output. Most coding agents read a configuration like this one:
 

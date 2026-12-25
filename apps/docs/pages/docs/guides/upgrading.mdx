@@ -2,7 +2,7 @@
 
 Polyph is below version 1.0, so a minor release can contain breaking changes. The [changelog](https://github.com/seppwc/polyph/blob/main/CHANGELOG.md) lists every release. Keep `polyph` and the `@polyph/*` packages on the same version.
 
-## From 0.2 to the Next Release _(Unreleased)_
+## From 0.2 to 0.3
 
 ### May Need Changes
 
@@ -44,10 +44,10 @@ view: ({ queries }) => queries.book.match({ loading, error, ready });
 
 ### Worth Adopting
 
-- Replace hand-written field state with [`form`](/docs/core/components#forms-form-unreleased).
-- Replace a "deleting" state plus an id in `ctx` with [`tasks`](/docs/core/components#requests-per-row-tasks-unreleased).
+- Replace hand-written field state with [`form`](/docs/core/components#forms-form).
+- Replace a "deleting" state plus an id in `ctx` with [`tasks`](/docs/core/components#requests-per-row-tasks).
 - Replace `mocks: new Map([[endpoint, value]])` with [`mock(endpoint, value)`](/docs/testing/examples#endpoint-keyed-mocks-polyph550). The `Map` keeps working.
-- Extend [`polyph/tsconfig.json`](/docs/getting-started#configure-typescript-unreleased) to type-check JSX.
+- Extend [`polyph/tsconfig.json`](/docs/getting-started#configure-typescript) to type-check JSX.
 
 ## From 0.1 to 0.2
 
