@@ -1,3 +1,5 @@
+import { BoundedLog } from "./bounded-log";
+
 export interface DomWriteTraceEvent {
   readonly type: "dom:write";
   readonly mutation: "attributes" | "characterData" | "childList";
@@ -27,10 +29,11 @@ function describeNode(node: Node): string {
 }
 
 export class DomWriteTracker {
-  private readonly events: DomWriteTraceEvent[] = [];
+  private readonly events: BoundedLog<DomWriteTraceEvent>;
   private readonly observer: MutationObserver | null = null;
 
-  constructor(container: Element) {
+  constructor(container: Element, maxLength?: number) {
+    this.events = new BoundedLog(maxLength);
     if (typeof MutationObserver === "undefined") {
       return;
     }
@@ -92,7 +95,7 @@ export class DomWriteTracker {
         this.recordMutations(pending);
       }
     }
-    return this.events.slice();
+    return this.events.entries();
   }
 
   disconnect(): void {

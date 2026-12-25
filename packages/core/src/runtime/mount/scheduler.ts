@@ -17,12 +17,25 @@ export function registerPostFlush(hook: () => void): () => void {
   };
 }
 
+/**
+ * Applies pending updates, then runs the post-flush hooks. A failing update or
+ * hook does not stop the others; the first error is rethrown at the end.
+ */
 export function flushSync(): void {
   if (flushing) {
     return;
   }
   flushing = true;
   flushScheduled = false;
+
+  const errors: unknown[] = [];
+  const attempt = (task: () => void): void => {
+    try {
+      task();
+    } catch (err) {
+      errors.push(err);
+    }
+  };
 
   try {
     let iterations = 0;
@@ -35,15 +48,17 @@ export function flushSync(): void {
         );
       }
       const queue = pendingUpdates.splice(0, pendingUpdates.length);
-      batch(() => {
-        for (const fn of queue) {
-          fn();
-        }
-      });
+      attempt(() =>
+        batch(() => {
+          for (const update of queue) {
+            attempt(update);
+          }
+        }),
+      );
     }
 
     for (const hook of Array.from(postFlushHooks)) {
-      hook();
+      attempt(hook);
     }
   } finally {
     flushing = false;
@@ -51,6 +66,10 @@ export function flushSync(): void {
     for (const resolve of waiters) {
       resolve();
     }
+  }
+
+  if (errors.length > 0) {
+    throw errors[0];
   }
 }
 

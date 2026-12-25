@@ -1,8 +1,7 @@
-import { createContext, onCleanup, useContext, type JSX } from "solid-js";
+import { onCleanup, useContext, type JSX } from "solid-js";
 import { MountRegistryContext } from "../../runtime/registry/registry";
+import { ScopeContext } from "../../runtime/registry/scope-context";
 import type { StoresMap } from "../../runtime/store/store";
-
-export const ScopeContext = createContext<StoresMap>({});
 
 export interface ScopeProps {
   readonly stores: StoresMap;

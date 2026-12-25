@@ -282,3 +282,32 @@ export function extractA11yTree(container: Element): ReadonlyArray<A11yNode> {
   }
   return result;
 }
+
+export interface AccessibleElement {
+  readonly element: Element;
+  /** `null` for elements that have no role, such as a plain `<div>`. */
+  readonly role: string | null;
+  readonly name: string;
+}
+
+/**
+ * Lists the visible elements in `container`, in document order, with the same
+ * roles and names as the snapshot's `a11y` tree. Elements without a role are
+ * named by their text.
+ */
+export function listAccessibleElements(
+  container: Element,
+): ReadonlyArray<AccessibleElement> {
+  const visit = (element: Element): AccessibleElement[] => {
+    if (isElementHidden(element)) return [];
+    const role = getRole(element);
+    const name = role
+      ? getAccessibleName(element, container, role)
+      : getVisibleText(element).replace(/\s+/g, " ").trim();
+    return [
+      { element, role, name },
+      ...Array.from(element.children).flatMap(visit),
+    ];
+  };
+  return Array.from(container.children).flatMap(visit);
+}

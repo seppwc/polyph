@@ -116,6 +116,94 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
     expect(app.snapshot().route?.params).toEqual({ userId: "ada" });
   });
 
+  it("keeps a layout mounted while its child route changes", async () => {
+    let layoutMounts = 0;
+    const Layout = component("Layout", {
+      view: () => {
+        layoutMounts += 1;
+        return (
+          <main>
+            <Outlet />
+          </main>
+        );
+      },
+    });
+    const UserPage = component("UserPage", {
+      props: { userId: t.string() },
+      initial: "ready",
+      ctx: (props) => ({ loadedFor: props.userId }),
+      states: { ready: {} },
+      view: ({ ctx }) => <div data-testid="page">{ctx.loadedFor}</div>,
+    });
+    const appRoutes = routes({
+      users: route("/users", {
+        component: Layout,
+        children: {
+          profile: route("/:userId", {
+            params: t.object({ userId: t.string() }),
+            component: UserPage,
+          }),
+        },
+      }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/users/ada" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    router.navigate(appRoutes.users.profile({ userId: "grace" }));
+    await app.flush();
+
+    expect(textOf(app, "page")).toBe("grace");
+    expect(layoutMounts).toBe(1);
+  });
+
+  it("updates search props without remounting the page", async () => {
+    let pageMounts = 0;
+    const SearchPage = component("SearchPage", {
+      props: { search: t.object({ q: t.string() }) },
+      view: ({ props }) => {
+        pageMounts += 1;
+        return <div data-testid="page">{props.search.q}</div>;
+      },
+    });
+    const appRoutes = routes({
+      find: route("/find", {
+        search: t.object({ q: t.string() }),
+        component: SearchPage,
+      }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/find?q=one" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    router.navigate(appRoutes.find({ search: { q: "two" } }));
+    await app.flush();
+
+    expect(textOf(app, "page")).toBe("two");
+    expect(pageMounts).toBe(1);
+  });
+
+  it("leaves a page without passing it the next route's params", async () => {
+    const ItemPage = component("ItemPage", {
+      props: { itemId: t.string() },
+      view: ({ props }) => <div data-testid="page">{props.itemId}</div>,
+    });
+    const appRoutes = routes({
+      item: route("/items/:itemId", {
+        params: t.object({ itemId: t.string() }),
+        component: ItemPage,
+      }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/items/1" });
+    const app = trackApp(mount(() => <Router router={router} />, { verify: true }));
+
+    router.navigate(appRoutes.notFound());
+    await app.flush();
+
+    expect(textOf(app, "page")).toBe("Not Found");
+  });
+
   it("records router init and navigate transitions in app.log()", async () => {
     const HomePage = component("HomePage", {
       view: () => <Link data-testid="to-about" to={appRoutes.about()}>About</Link>,
@@ -134,7 +222,7 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
     anchor(app, "to-about").click();
     await app.flush();
 
-    const routerLogs = app.log().filter((ev) => ev.store === "router");
+    const routerLogs = app.log().filter((ev) => "store" in ev && ev.store === "router");
     expect(routerLogs).toHaveLength(2);
     expect(routerLogs[0]).toMatchObject({ type: "init" });
     expect(routerLogs[1]).toMatchObject({ type: "transition", event: "navigate" });
@@ -206,7 +294,7 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
           },
         },
         done: {
-          redirect: () => appRoutes.dashboard(),
+          redirect: (): RouteRef<any, any, any> => appRoutes.dashboard(),
         },
       },
       view: ({ send }) => (

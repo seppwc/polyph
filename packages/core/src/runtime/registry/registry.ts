@@ -2,7 +2,7 @@ import { createContext } from "solid-js";
 import type { MachineNav, TraceEvent } from "@polyph/machine";
 import type { QueryCachePort } from "@polyph/query";
 import type { RouterInstance } from "@polyph/router";
-import type { StoreInstance } from "../store/store";
+import type { AnyStoreInstance } from "../store/store";
 
 export interface EmittedRecord {
   readonly event: string;
@@ -49,7 +49,7 @@ export interface EachVerifyRecord {
 export interface MountRegistry {
   registerComponent(record: ComponentRuntimeRecord): () => void;
   registerEach?(record: EachVerifyRecord): () => void;
-  registerStore?(store: StoreInstance<any, any, any>): () => void;
+  registerStore?(store: AnyStoreInstance): () => void;
   registerRouter?(router: RouterInstance): () => void;
   nav?: MachineNav;
   readonly queryCache?: QueryCachePort;
@@ -62,7 +62,7 @@ export const MountRegistryContext = createContext<MountRegistry | undefined>(
 export interface CreateMountRegistryOptions {
   readonly nav?: MachineNav;
   readonly router?: RouterInstance;
-  readonly stores?: ReadonlyArray<StoreInstance<any, any, any>>;
+  readonly stores?: ReadonlyArray<AnyStoreInstance>;
   readonly queryCache?: QueryCachePort;
 }
 
@@ -70,7 +70,7 @@ export interface MountRegistryState {
   readonly registry: MountRegistry;
   readonly components: Set<ComponentRuntimeRecord>;
   readonly eachRecords: Set<EachVerifyRecord>;
-  readonly storeRefCounts: Map<StoreInstance<any, any, any>, number>;
+  readonly storeRefCounts: Map<AnyStoreInstance, number>;
   readonly getActiveRouter: () => RouterInstance | undefined;
   clear(): void;
 }
@@ -80,7 +80,7 @@ export function createMountRegistry(
 ): MountRegistryState {
   const components = new Set<ComponentRuntimeRecord>();
   const eachRecords = new Set<EachVerifyRecord>();
-  const storeRefCounts = new Map<StoreInstance<any, any, any>, number>();
+  const storeRefCounts = new Map<AnyStoreInstance, number>();
   const routerStack: RouterInstance[] = options.router ? [options.router] : [];
 
   if (options.router) {
