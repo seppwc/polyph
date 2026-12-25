@@ -39,7 +39,7 @@ export const Counter = component("Counter", {
 ```
 
 - `view` runs once per component instance and must be pure (`POLYPH402`).
-- _(Unreleased)_ The compiler reports values that `view` reads once and never updates, such as `const label = ctx.name` above the JSX (`POLYPH420`). Read them inside JSX, or pass a function.
+- The compiler reports values that `view` reads once and never updates, such as `const label = ctx.name` above the JSX (`POLYPH420`). Read them inside JSX, or pass a function.
 - Reactive expressions in JSX update only the bound DOM nodes.
 - DOM updates batch into a single microtask flush after state or query changes.
 - Declare emitted child-to-parent events in `props` with `t.event(payloadSchema?)`, and call `emit(eventName, payload)`.
@@ -54,7 +54,7 @@ export const Counter = component("Counter", {
 | `can(event, payload?)` | Whether the current state would accept the event. |
 | `emit(event, payload?)` | Calls the parent's handler for a `t.event` prop. |
 | `queries`, `stores` | What the component declares under these names. |
-| `form`, `tasks`, `ref` _(Unreleased)_ | See [Forms](#forms-form-unreleased), [Requests per Row](#requests-per-row-tasks-unreleased) and [Libraries, Timers and Sockets](#libraries-timers-and-sockets-connect-unreleased). |
+| `form`, `tasks`, `ref` | See [Forms](#forms-form), [Requests per Row](#requests-per-row-tasks) and [Libraries, Timers and Sockets](#libraries-timers-and-sockets-connect). |
 
 ### Talk to a Parent
 
@@ -172,9 +172,7 @@ export const HabitDetailPage = component("HabitDetailPage", {
 - `queries.<alias>` in `view` exposes the reactive `QueryResult` (`.match({ idle?, loading, error, ready })`, `retry`, and `refetch`).
 - `invoke.run` binds one read or write endpoint directly or via `.from(({ props, ctx, event }) => ...)`.
 
-## Forms (`form`) _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+## Forms (`form`)
 
 `form` keeps what the user types, checks it against the schema of the event named in `submit`, and sends the parsed values as that event. The request stays in `invoke`, so saving and failing are states like any other.
 
@@ -231,9 +229,7 @@ export const ProfileForm = component("ProfileForm", {
 - Submitting invalid values shows the errors, moves focus to the first invalid field and sends nothing.
 - When a `<select>` gets its options from data, mark the current one with `selected` on the `<option>`. A value set before the options exist has no effect in the browser.
 
-## Requests per Row (`tasks`) _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+## Requests per Row (`tasks`)
 
 A machine is in one state at a time, which does not fit a list where any row can be deleted while others are still pending. `tasks` runs a request beside the current state when its event is sent.
 
@@ -278,9 +274,7 @@ export const Todos = component("Todos", {
 - `tasks.<event>.pending(key?)` and `tasks.<event>.error(key?)` report the progress. Leave out the key to ask about all of them.
 - An event that has a task cannot also start a transition (`POLYPH415`).
 
-## Libraries, Timers and Sockets (`connect`) _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+## Libraries, Timers and Sockets (`connect`)
 
 `view` is pure, so code that touches the outside world goes in `connect`. It runs once the component is in the page and must return a function that undoes what it did.
 
@@ -364,12 +358,12 @@ app.unmount();
 | `stores` | Stores to include in `snapshot()` and `log()` even while no component uses them. |
 | `queryCache` | Cache to use instead of the default one. |
 | `router` | Router to include in `snapshot()`. `<Router>` does this by itself. |
-| `maxTraceLength` _(Unreleased)_ | Events to keep per kind. |
+| `maxTraceLength` | Events to keep per kind. |
 
 The returned app also has `container`, `send(event, payload?)` for the root component, and `introspect()` and `replay(events)`, described in [Debugging](/docs/guides/debugging).
 
 - `app.flush()` waits for the pending microtask DOM update batch to complete.
-- _(Unreleased)_ `app.log()` keeps the latest 500 events of each kind. Pass `maxTraceLength` to `mount` to change the limit.
+- `app.log()` keeps the latest 500 events of each kind. Pass `maxTraceLength` to `mount` to change the limit.
 - Set `verify: true` in development or tests to run `POLYPH_VERIFY` and `contract.never` checks after every flush.
 - `POLYPH_VERIFY` checks that `<Each>` keys are unique and all expected DOM nodes remain connected in order.
 
@@ -407,7 +401,7 @@ export const Counter = component("Counter", {
 });
 ```
 
-- `mocks`: Pass a list of `mock(endpoint, value)`, `mock.error(endpoint, message)` and `mock.pending(endpoint)` _(Unreleased; use a `Map` keyed by endpoint in published versions)_. Endpoints are references, never URL strings (`POLYPH550`), and values validate against `endpoint.returns`.
+- `mocks`: Pass a list of `mock(endpoint, value)`, `mock.error(endpoint, message)` and `mock.pending(endpoint)`. Endpoints are references, never URL strings (`POLYPH550`), and values validate against `endpoint.returns`.
 - `expect`: Closed vocabulary supporting `state`, `ctx`, `emitted`, and `a11y`.
 - `contract.never`: Array of `(snap) => boolean` predicates checked during `verify()` and state-machine event fuzzing in [`polyph test`](/docs/cli).
 

@@ -25,7 +25,7 @@ export const appRoutes = routes({
 });
 ```
 
-- _(Unreleased)_ `title` sets the document title. It is a string or a function of `{ params, search }`. The deepest matched route that has one wins, and without one the page keeps the title from your HTML.
+- `title` sets the document title. It is a string or a function of `{ params, search }`. The deepest matched route that has one wins, and without one the page keeps the title from your HTML.
 - `notFound` is required in every `routes()` table (`POLYPH730`).
 - `params` validates dynamic path segments with `t` or any Standard Schema v1 validator.
 - When several routes match a URL, a fixed segment wins over a param, so `/todos/new` beats `/todos/:id`.
@@ -38,7 +38,7 @@ export const appRoutes = routes({
 | `search` | Schema of the query string. |
 | `guard` | Decides whether the page may be shown. |
 | `children` | Routes shown inside this one. |
-| `title` _(Unreleased)_ | Document title. |
+| `title` | Document title. |
 
 ## Start the Router
 
@@ -112,7 +112,7 @@ export const DoneLink = component("DoneLink", {
 - Text from the URL is converted to what the schema asks for, so `?page=2` arrives as the number `2`.
 - Give search fields a `t.default`, so that the bare URL is valid.
 - Changing only the search updates the props of the page without mounting it again. Changing a param of its own path mounts a new one.
-- _(Unreleased)_ Array fields read repeated keys: `?tag=a&tag=b` becomes `["a", "b"]`.
+- Array fields read repeated keys: `?tag=a&tag=b` becomes `["a", "b"]`.
 
 ## Nest Routes in a Layout
 
@@ -161,7 +161,7 @@ export const appRoutes = routes({
 });
 ```
 
-_(Unreleased)_ A layout stays mounted while its child routes, their params, or the search params change. It remounts when its own path params change.
+A layout stays mounted while its child routes, their params, or the search params change. It remounts when its own path params change.
 
 ## Guards
 
@@ -173,7 +173,7 @@ _(Unreleased)_ A layout stays mounted while its child routes, their params, or t
 | `redirect("login")` or `redirect("todo", { id: "1" })` | The router goes to that route instead. |
 | `false` | The router stays where it is, or shows `notFound` if this is the first page. |
 
-It receives `{ params, search, stores, to, redirect }`. Guards that redirect to each other are an error (`POLYPH720`). _(Unreleased)_ Guards are synchronous, and one that returns a promise throws.
+It receives `{ params, search, stores, to, redirect }`. Guards that redirect to each other are an error (`POLYPH720`). Guards are synchronous, and one that returns a promise throws.
 
 A guard runs when navigating, not when a store changes. To leave a page on sign-out, use `redirect` on a state. Guards only decide what the browser shows; your server must still check who may read the data.
 
@@ -202,9 +202,7 @@ export const HomeLink = component("HomeLink", {
 
 A page should take its params from `props`, which keeps it testable on its own.
 
-## Load Pages on Demand _(Unreleased)_
-
-> Available on `main`; not yet included in the latest published release.
+## Load Pages on Demand
 
 Wrap a route's `component` in `lazy` to put its code in its own bundle, which loads when the page is first shown.
 

@@ -49,9 +49,9 @@ description: What each POLYPH code means, with code that reports it and code tha
 
 # Diagnostics
 
-\`polyph check\` reports these codes, and \`polyph explain POLYPH406\` _(Unreleased)_ prints one of them in the terminal.
+\`polyph check\` reports these codes, and \`polyph explain POLYPH406\` prints one of them in the terminal.
 
-A fix marked \`safe\` can be applied as it is, which is what \`polyph check --fix\` _(Unreleased)_ does. A \`hint\` shows the shape of the change and needs editing.`;
+A fix marked \`safe\` can be applied as it is, which is what \`polyph check --fix\` does. A \`hint\` shows the shape of the change and needs editing.`;
 
   function reportedCodes(code: string, options = { strict: true }): string[] {
     const { diagnostics } = checkCode(code, path.join(import.meta.dirname, "Example.polyph.tsx"), options);

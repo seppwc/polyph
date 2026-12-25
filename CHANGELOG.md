@@ -1,5 +1,49 @@
 # Changelog
 
+## v0.3.0 (2026-12-25)
+
+### Features
+
+- feat(core): add lazy pages, route titles and keepPrevious queries (`0503e18`)
+- feat(cli): add check --fix, explain, test --suggest, mcp and a richer digest (`e26bfd3`)
+- feat(cli): accept mock lists and select inputs in examples (`63ed5f9`)
+- feat(compiler): check task events and deprecate query in view (`d9f3c0d`)
+- feat(core): add form, tasks, connect and mock (`41ca175`)
+- feat(core): ship JSX types and a base tsconfig (`454b5f1`)
+- feat(machine): type transition targets and add transition effects (`3ef202d`)
+- feat(schema): add constraints, enum, literal, record, nullable and email (`8c623ca`)
+- feat(schema): coerce repeated string values into array fields (`b3b5578`)
+
+### Bug Fixes
+
+- fix(cli): run tests in CommonJS projects and name elements as they read (`1a4dbab`)
+- fix(machine): keep literals returned by assign (`e829542`)
+- fix(compiler): keep view values live and check the state graph (`c13d8d2`)
+- fix(cli): make polyph test match what users and the app do (`dc94e86`)
+- fix(compiler): register HMR components where they are declared (`2288cd0`)
+- fix(core): keep layouts mounted and list rows up to date (`440abd6`)
+- fix(router): keep the URL in step with the matched route (`3ddab4f`)
+- fix(query): undo only the failed write when optimistic updates overlap (`322847a`)
+- fix(machine): run each transition to completion (`93a0d2b`)
+
+### Refactors
+
+- refactor(examples): title the todo routes and load the edit page on demand (`727cd61`)
+- refactor(examples): use form, tasks, queries and mock (`a2e3f4e`)
+
+### Documentation
+
+- docs: add a tutorial, guides and an API overview, and expand the reference (`7dc9bc8`)
+- docs: cover forms, tasks, connect, lazy pages and the new commands (`aea4845`)
+- docs: add branch naming rule to agent guide (#28) (`dacfd22`)
+- docs: describe unreleased runtime and test runner behavior (`8640e57`)
+- docs: remove unreleased note on docs (`81d4ad4`)
+
+### Maintenance
+
+- chore(benchmark): declare events so the Polyph arm runs again (`71cdc16`)
+- ci: type-check all packages (`57d4fce`)
+
 ## v0.2.0 (2026-12-24)
 
 ### Features

@@ -29,18 +29,16 @@ type TodoInput = t.input<typeof Todo>;
 - **Composites**: `t.array(schema)`, `t.object(shape)`, `t.union(...schemas)`
 - **Modifiers**: `t.optional(schema)`, `t.default(schema, defaultValue)`
 - **Events**: `t.event(payloadSchema?)`
-- _(Unreleased)_ **Exact values**: `t.enum(["open", "done"])`, `t.literal("open")`
-- _(Unreleased)_ **More shapes**: `t.record(schema)`, `t.nullable(schema)`, `t.email()`
+- **Exact values**: `t.enum(["open", "done"])`, `t.literal("open")`
+- **More shapes**: `t.record(schema)`, `t.nullable(schema)`, `t.email()`
 
 `t.number()` accepts finite numbers only. `t.int()` accepts integers only. `t.date()` accepts valid `Date` instances.
 
 `t.object(shape)` strips unknown keys and omits absent `t.optional` keys from the output object.
 
-### Constraints _(Unreleased)_
+### Constraints
 
-> Available on `main`; not yet included in the latest published release.
-
-`t.string`, `t.number`, `t.int` and `t.array` take `min` and `max`, and `t.string` also takes `pattern`. `min` and `max` limit the value of numbers and the length of strings and arrays. `message` replaces the default error text, which a [form](/docs/core/components#forms-form-unreleased) shows to the user.
+`t.string`, `t.number`, `t.int` and `t.array` take `min` and `max`, and `t.string` also takes `pattern`. `min` and `max` limit the value of numbers and the length of strings and arrays. `message` replaces the default error text, which a [form](/docs/core/components#forms-form) shows to the user.
 
 ```ts
 const Signup = t.object({
