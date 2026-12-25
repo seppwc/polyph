@@ -27,8 +27,8 @@ The following APIs are cut from MVP to enforce Principle 1:
 
 - SSR, streaming, and resumability.
 - Server functions and RPC (D17).
-- Whole-program query hoisting (`POLYPH420`, `POLYPH520`).
-- `@polyph/ui` primitives (`Button`, `Field`, `Alert`, `Skeleton`), styling tokens, and `form` helper.
+- Whole-program query hoisting.
+- `@polyph/ui` primitives (`Button`, `Field`, `Alert`, `Skeleton`) and styling tokens.
 
 ### Unified Spelling
 
@@ -38,10 +38,10 @@ Polyph uses `ctx` (never `context`) in all machine definitions, store definition
 
 ## 2. Schema Builder (`t`) and Standard Schema
 
-`@polyph/core` exports `t` for runtime validation, static TypeScript inference, and compiler AST inspection.
+`polyph` exports `t` for runtime validation, static TypeScript inference, and compiler AST inspection.
 
 ```ts
-import { t } from "@polyph/core";
+import { t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -57,6 +57,8 @@ type Todo = t.infer<typeof Todo>;
 
 - Primitives: `t.string()`, `t.number()`, `t.int()`, `t.boolean()`, `t.date()`
 - Composites: `t.array(schema)`, `t.object(shape)`, `t.union(...schemas)`
+- Exact values and shapes: `t.enum(values)`, `t.literal(value)`, `t.record(schema)`, `t.nullable(schema)`, `t.email()`
+- Constraints: `min`, `max` and `message` on `t.string`, `t.number`, `t.int` and `t.array`, and `pattern` on `t.string`
 - Modifiers: `t.optional(schema)`, `t.default(schema, value)`
 - Events: `t.event(payloadSchema?)` (used in component `props` for child-to-parent communication; see D29)
 
@@ -115,7 +117,8 @@ Every stateful component and store uses a declarative statechart with plain, ser
 
 ### Rules
 
-- **Object-only transitions.** Every transition is an object `{ to?, guard?, assign? }`.
+- **Object-only transitions.** Every transition is an object `{ to?, guard?, assign?, effect? }`. `effect` runs after the new state is set.
+- **Typed state names.** `initial` and `to` MUST name a state in `states` (`POLYPH412`).
 - **Unified callback signature.** `guard`, `assign`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
 - **`env` shape:** `{ props, event, error, stores, queries }`.
   - In `onDone`, `env.event` holds the resolved value from `invoke.run`.
@@ -135,13 +138,14 @@ Every stateful component and store uses a declarative statechart with plain, ser
 `component(name, def)` defines a UI component with a run-once `view` and fine-grained signal bindings.
 
 ```tsx
-import { component, t } from "@polyph/core";
+import { component, t } from "polyph";
 
 export const Counter = component("Counter", {
   props: {
     initialCount: t.default(t.int(), 0),
     onChanged: t.event(t.int()),
   },
+  events: { inc: null },
   initial: "ready",
   ctx: (props) => ({ count: props.initialCount }),
   states: {
@@ -172,6 +176,12 @@ export const Counter = component("Counter", {
   The parent binds an event handler such as `() => send("parentEvent")` to that prop.
   Arbitrary callback props are not part of the MVP pattern.
 
+### Forms, Tasks and Connections
+
+- **`form: { submit, initial?, resetOn? }`:** Fields come from the object schema of the `submit` event. A valid submit sends that event with the parsed values; an invalid one shows errors and sends nothing.
+- **`tasks: { event: { run, key? } }`:** Runs a request beside the current state when the event is sent, one at a time per key. Such an event MUST NOT also appear in `on` (`POLYPH415`).
+- **`connect`:** Runs after mounting, for DOM libraries, timers and sockets, and MUST return a function that undoes it.
+
 ### Built-in Control Components
 
 - **`<Each items={array} key={(item) => item.id}>`:** Renders a keyed list. Missing `key` is a compile error (`POLYPH610`).
@@ -186,7 +196,7 @@ Server state lives in the query cache, never in machine `ctx` (`POLYPH408`).
 ### Defining Endpoints
 
 ```ts
-import { query, t } from "@polyph/core";
+import { query, t } from "polyph";
 
 export const listTodos = query.read({
   args: t.object({ filter: t.optional(t.string()) }),
@@ -217,9 +227,10 @@ export const createTodo = query.write({
 ### Rules
 
 - Raw `fetch` is allowed only inside `query` `run` (`POLYPH405`).
-- `query(readEndpoint, args)` is called in `view` and returns `{ status: "idle" | "loading" | "error" | "ready", data, error, retry, refetch }`.
+- `queries.<alias>` in `view` is `{ status: "idle" | "loading" | "error" | "ready", data, error, isPrevious, retry, refetch }`. Calling `query(readEndpoint, args)` in `view` is deprecated (`POLYPH520`).
+- `.from(select, { keepPrevious: true })` keeps the previous data, with `isPrevious: true`, while data for new args loads.
 - `queries` accepts `query.read` endpoints only (`POLYPH511`), listed bare when `args` is omitted or bound with `.from(({ props, ctx }) => ...)` (`POLYPH512`). Returning `null` skips the query with status `"idle"`.
-- Passing a `write` endpoint to `query()` or `queries` fails at compile time (`POLYPH511`) and runtime.
+- Passing a `write` endpoint to `queries` fails at compile time (`POLYPH511`) and runtime.
 - Consumers MUST use exhaustive `.match({ idle?, loading, error, ready })` (`POLYPH510`, `POLYPH540`).
 - `write` and `read` endpoints run inside `component` `invoke.run` via bare endpoints (when `args` is omitted) or `endpoint.from(({ props, ctx, event }) => ...)` (`null` is not allowed in `invoke.run`, `POLYPH512`). Calling `endpoint.run()` inside a component is a compile error (`POLYPH402`).
 - `invalidates` refreshes matching cached `read` queries when a `write` succeeds.
@@ -232,7 +243,7 @@ export const createTodo = query.write({
 `store(name, def)` creates an app-scoped state machine using the same syntax as `machine`.
 
 ```ts
-import { store, t } from "@polyph/core";
+import { store, t } from "polyph";
 
 export const SessionStore = store("Session", {
   initial: "guest",
@@ -281,8 +292,8 @@ export const SessionStore = store("Session", {
 The router uses one explicit typed route table.
 
 ```tsx
-import { routes, route, Link, Outlet } from "@polyph/router";
-import { t } from "@polyph/core";
+import { routes, route, Link, Outlet } from "polyph";
+import { t } from "polyph";
 
 export const appRoutes = routes({
   home: route("/", {
@@ -307,6 +318,8 @@ export const appRoutes = routes({
 ### Rules
 
 - `notFound` is required (`POLYPH730`).
+- `title` (a string or a function of `{ params, search }`) sets the document title; the deepest matched route that has one wins.
+- `lazy(load, { loading?, error? })` as `component` loads a page when it is first shown.
 - `<Link to={appRoutes.detail({ id: "1" })} />` requires typed route helpers. Raw URL strings or invalid params fail (`POLYPH310`).
 - Nested routes use `children` and render via `<Outlet />`. A layout stays mounted while its child routes, their params, or the search params change; it remounts when its own path params change.
 - Guards are synchronous. A guard that returns a promise throws.
@@ -319,7 +332,7 @@ export const appRoutes = routes({
 ## 8. Introspection, Testing, and Contracts
 
 ```ts
-import { mount } from "@polyph/core";
+import { mount } from "polyph";
 
 const app = mount(<TodoListPage />);
 const snap = app.snapshot(); // { component, state, ctx, a11y, query, stores, route }
@@ -331,7 +344,7 @@ app.replay(events);
 
 Components may define `examples` and `contract`:
 
-- `mocks`: keyed by endpoint reference (`new Map` or object helper), never raw URL strings (`POLYPH550`).
+- `mocks`: a list of `mock(endpoint, value)`, `mock.error(endpoint, message)` and `mock.pending(endpoint)`, or a `Map` keyed by endpoint. Never raw URL strings (`POLYPH550`).
 - `expect`: closed vocabulary `{ state?, ctx?, emitted?, a11y? }`.
 - `contract`: `{ never: Array<(snap) => boolean> }` checked at runtime and during `polyph test` fuzzing.
 
@@ -352,6 +365,7 @@ Every compiler diagnostic emits a structured JSON object:
   message: string;
   why: string;
   fix?: {
+    kind: "safe" | "hint"; // only "safe" can be applied unedited
     description: string;
     replacement: string;
     span?: { start: number; end: number; line: number; column: number };
@@ -375,12 +389,20 @@ Every compiler diagnostic emits a structured JSON object:
 | `POLYPH408` | Query result assigned into machine `ctx`                                                   |
 | `POLYPH410` | `invoke` block missing required `onError` transition                                       |
 | `POLYPH411` | Event used in `on` or `send(...)` is not declared in `events`                              |
+| `POLYPH412` | Transition or `initial` names a state that does not exist                                  |
+| `POLYPH413` | State that no transition leads to                                                          |
+| `POLYPH414` | Declared event that no state or task handles                                               |
+| `POLYPH415` | Event has both a task and a transition                                                     |
+| `POLYPH420` | Value in `view` that never updates                                                         |
 | `POLYPH510` | Unhandled query status in `.match(...)`                                                    |
-| `POLYPH511` | `write` endpoint passed to `query(...)`                                                    |
+| `POLYPH511` | `write` endpoint passed to `queries`                                                       |
+| `POLYPH512` | `null` args or a missing `.from(...)` binding                                              |
+| `POLYPH520` | `query(endpoint, args)` in `view` (deprecated)                                             |
 | `POLYPH540` | Query status coverage check in `polyph test` / `polyph check --strict`                     |
 | `POLYPH550` | String key used in `examples` endpoint `mocks`                                             |
 | `POLYPH560` | React/XState habit detected (hooks, callback-prop calls, `.map()` JSX, `cond`, `services`) |
 | `POLYPH610` | `<Each>` missing required `key` prop                                                       |
+| `POLYPH620` | Control or image without an accessible name                                                |
 | `POLYPH710` | Store mirrors query results                                                                |
 | `POLYPH720` | Route guard redirect loop detected                                                         |
 | `POLYPH730` | `routes(...)` missing required `notFound` route                                            |
@@ -412,7 +434,7 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 | D9  | Required `onError` on every `invoke` (`POLYPH410`)             | Prevents silent unhandled async failures in AI-generated UIs.                           |
 | D10 | Thin `t` schema builder + Standard Schema v1                   | Fast TS inference, static AST metadata, and external schema interop.                    |
 | D11 | `query.read` / `query.write` split                     | Separates cached queries from state-mutating writes (`POLYPH511`).                      |
-| D12 | Exhaustive `query(...).match({ loading, error, ready })`       | Guarantees every async state is rendered (`POLYPH510`, `POLYPH540`).                    |
+| D12 | Exhaustive `.match({ loading, error, ready })`                 | Guarantees every async state is rendered (`POLYPH510`, `POLYPH540`).                    |
 | D13 | Ban query results in machine `ctx` (`POLYPH408`, `POLYPH710`)  | Keeps server cache as the single source of truth.                                       |
 | D14 | Declarative `optimistic: { query, args, apply }` on `write`    | Standardizes optimistic updates with automatic `onError` rollback.                      |
 | D15 | `store(name, def)` uses the same `machine` idiom               | Zero new concepts for app-level state; supports `persist` and `stores`.                 |
@@ -423,10 +445,10 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 | D20 | Run-once `view` with internal fine-grained signal graph        | Avoids React re-render/hook rules while deferring static-path codegen.                  |
 | D21 | Require `key` on `<Each>` (`POLYPH610`)                        | Ensures stable DOM reconciliation and predictable list state.                           |
 | D22 | `<Boundary>` for render errors and loading states              | Explicit fault containment in the component tree.                                       |
-| D23 | Single-file TS Compiler API pass in MVP                        | Fast incremental Vite feedback; defer whole-program hoisting (`POLYPH420`/`POLYPH520`). |
+| D23 | Single-file TS Compiler API pass in MVP                        | Fast incremental Vite feedback; defer whole-program hoisting.               |
 | D24 | Structured `POLYPHxxx` diagnostics with `why` and `fix`        | Lets coding agents self-correct in one iteration.                                       |
 | D25 | `POLYPH560` React/XState habit detector                        | Catches `useEffect`, `setState`, `cond`, `services` immediately.                        |
-| D26 | `mount()`, `snapshot()`, `log()`, `replay()` in `@polyph/core` | Deterministic headless testing and bug reproduction.                                    |
+| D26 | `mount()`, `snapshot()`, `log()`, `replay()` in `polyph` | Deterministic headless testing and bug reproduction.                                    |
 | D27 | Built-in component `examples` with closed `expect` keys        | Co-locates verifiable behavior specs with components.                                   |
 | D28 | Runtime `contract.never` + event fuzzing in `polyph test`      | Finds invalid state/DOM invariants automatically.                                       |
 | D29 | Child-to-parent communication via `t.event(payload)` props     | Replaces arbitrary callback props with typed `emit(name, payload)`.                     |
@@ -440,7 +462,7 @@ Seeded from the pre-compiler LLM authorability experiment (`docs/research/llm-au
 
 ```tsx
 // TodoList.polyph.tsx
-import { component, Each, query, t } from "@polyph/core";
+import { component, Each, query, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -459,9 +481,9 @@ export const listTodos = query.read({
 });
 
 export const TodoList = component("TodoList", {
-  view: () => {
-    const todos = query(listTodos, {});
-    return todos.match({
+  queries: { todos: listTodos.from(() => ({})) },
+  view: ({ queries }) =>
+    queries.todos.match({
       loading: () => <p>Loading todos...</p>,
       error: (err, retry) => (
         <div>
@@ -476,8 +498,7 @@ export const TodoList = component("TodoList", {
           </Each>
         </ul>
       ),
-    });
-  },
+    }),
 });
 ```
 
@@ -485,7 +506,7 @@ export const TodoList = component("TodoList", {
 
 ```tsx
 // TodoDetail.polyph.tsx
-import { component, query, t } from "@polyph/core";
+import { component, query, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -507,9 +528,9 @@ export const TodoDetail = component("TodoDetail", {
   props: {
     id: t.string(),
   },
-  view: ({ props }) => {
-    const todo = query(getTodo, { id: props.id });
-    return todo.match({
+  queries: { todo: getTodo.from(({ props }) => ({ id: props.id })) },
+  view: ({ queries }) =>
+    queries.todo.match({
       loading: () => <p>Loading...</p>,
       error: (err, retry) => (
         <div>
@@ -523,8 +544,7 @@ export const TodoDetail = component("TodoDetail", {
           <p>{item.notes}</p>
         </article>
       ),
-    });
-  },
+    }),
 });
 ```
 
@@ -532,7 +552,7 @@ export const TodoDetail = component("TodoDetail", {
 
 ```tsx
 // EditTodoForm.polyph.tsx
-import { component, query, t } from "@polyph/core";
+import { component, query, t } from "polyph";
 
 const Todo = t.object({
   id: t.string(),
@@ -558,6 +578,7 @@ export const EditTodoForm = component("EditTodoForm", {
     todo: Todo,
     onSaved: t.event(Todo),
   },
+  events: { changeTitle: t.string(), submit: null },
   initial: "editing",
   ctx: (props) => ({
     title: props.todo.title,
@@ -577,8 +598,10 @@ export const EditTodoForm = component("EditTodoForm", {
     },
     saving: {
       invoke: {
-        run: (ctx, env) =>
-          updateTodo.run({ id: env.props.todo.id, title: ctx.title }),
+        run: updateTodo.from(({ props, ctx }) => ({
+          id: props.todo.id,
+          title: ctx.title,
+        })),
         onDone: {
           to: "saved",
         },
@@ -598,6 +621,7 @@ export const EditTodoForm = component("EditTodoForm", {
       }}
     >
       <input
+        aria-label="Title"
         value={ctx.title}
         disabled={state === "saving"}
         onInput={(e) => send("changeTitle", e.currentTarget.value)}
@@ -625,7 +649,7 @@ export const EditTodoForm = component("EditTodoForm", {
 
 ```tsx
 // DeleteTodoButton.polyph.tsx
-import { component, query, t } from "@polyph/core";
+import { component, query, t } from "polyph";
 import { listTodos } from "./TodoList.polyph";
 
 export const deleteTodo = query.write({
@@ -648,6 +672,7 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
   props: {
     id: t.string(),
   },
+  events: { remove: null },
   initial: "idle",
   ctx: { error: null as string | null },
   states: {
@@ -658,7 +683,7 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
     },
     deleting: {
       invoke: {
-        run: (_, env) => deleteTodo.run({ id: env.props.id }),
+        run: deleteTodo.from(({ props }) => ({ id: props.id })),
         onDone: { to: "idle", assign: () => ({ error: null }) },
         onError: {
           to: "idle",
@@ -667,7 +692,7 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
       },
     },
   },
-  view: ({ state, ctx, on }) => (
+  view: ({ state, ctx, send }) => (
     <div>
       <button disabled={state === "deleting"} onClick={() => send("remove")}>
         {state === "deleting" ? "Deleting..." : "Delete"}
@@ -682,7 +707,7 @@ export const DeleteTodoButton = component("DeleteTodoButton", {
 
 ```tsx
 // OnboardingWizard.polyph.tsx
-import { component, query, t } from "@polyph/core";
+import { component, query, t } from "polyph";
 
 export const submitProfile = query.write({
   args: t.object({ name: t.string(), role: t.string() }),
@@ -699,6 +724,7 @@ export const submitProfile = query.write({
 });
 
 export const OnboardingWizard = component("OnboardingWizard", {
+  events: { setName: t.string(), next: null, setRole: t.string(), back: null, submit: null },
   initial: "step1",
   ctx: { name: "", role: "", error: null as string | null },
   states: {
@@ -720,7 +746,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
     },
     submitting: {
       invoke: {
-        run: (ctx) => submitProfile.run({ name: ctx.name, role: ctx.role }),
+        run: submitProfile.from(({ ctx }) => ({ name: ctx.name, role: ctx.role })),
         onDone: { to: "done" },
         onError: {
           to: "step2",
@@ -735,6 +761,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
       {state === "step1" && (
         <div>
           <input
+            aria-label="Name"
             value={ctx.name}
             onInput={(e) => send("setName", e.currentTarget.value)}
           />
@@ -746,6 +773,7 @@ export const OnboardingWizard = component("OnboardingWizard", {
       {state === "step2" && (
         <div>
           <input
+            aria-label="Role"
             value={ctx.role}
             onInput={(e) => send("setRole", e.currentTarget.value)}
           />
@@ -767,13 +795,14 @@ export const OnboardingWizard = component("OnboardingWizard", {
 
 ```tsx
 // SearchBox.polyph.tsx
-import { component, t } from "@polyph/core";
+import { component, t } from "polyph";
 
 export const SearchBox = component("SearchBox", {
   props: {
     initialQuery: t.default(t.string(), ""),
     onSearch: t.event(t.string()),
   },
+  events: { type: t.string(), clear: null },
   initial: "idle",
   ctx: (props) => ({ text: props.initialQuery }),
   states: {
@@ -809,6 +838,7 @@ export const SearchBox = component("SearchBox", {
     <div>
       <input
         type="search"
+        aria-label="Search"
         value={ctx.text}
         placeholder="Search..."
         onInput={(e) => {

@@ -5,7 +5,7 @@ File extension: `*.polyph.tsx`. Always use `ctx` (never `context`).
 ## 1. Schemas (`t`)
 
 ```ts
-import { t } from "@polyph/core";
+import { t } from "polyph";
 // Primitives: t.string(), t.number(), t.int(), t.boolean(), t.date()
 // Composites: t.array(s), t.object(shape), t.union(...s)
 // Modifiers: t.optional(s), t.default(s, val)
@@ -43,11 +43,10 @@ export const saveItem = query.write({
 });
 ```
 
-In `view`, call `query(readEndpoint, args)` and handle all three states with `.match(...)`:
+Declare the endpoint in `queries: { items: listItems.from(({ ctx }) => ({ page: ctx.page })) }` and handle all three states in `view`:
 
 ```tsx
-const res = query(listItems, { page: ctx.page });
-return res.match({
+queries.items.match({
   loading: () => <p>Loading...</p>,
   error: (err, retry) => <button onClick={retry}>Retry: {err.message}</button>,
   ready: (data) => (
@@ -58,7 +57,7 @@ return res.match({
 });
 ```
 
-Rules: Never pass `query.write` to `query()`. Never store `query()` results in `ctx` or `store`.
+Rules: Never put `query.write` in `queries`. Never store query results in `ctx` or `store`.
 
 ## 3. Components and State Machines (`component`)
 

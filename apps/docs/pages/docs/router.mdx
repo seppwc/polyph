@@ -25,12 +25,62 @@ export const appRoutes = routes({
 });
 ```
 
+- _(Unreleased)_ `title` sets the document title. It is a string or a function of `{ params, search }`. The deepest matched route that has one wins, and without one the page keeps the title from your HTML.
 - `notFound` is required in every `routes()` table (`POLYPH730`).
 - `params` validates dynamic path segments with `t` or any Standard Schema v1 validator.
 - Route guards cannot form redirect loops (`POLYPH720`).
 - _(Unreleased)_ Guards are synchronous. A guard that returns a promise throws.
 - _(Unreleased)_ A layout route stays mounted while its child routes, their params, or the search params change. It remounts when its own path params change.
 - _(Unreleased)_ Array fields in `search` read repeated keys: `?tag=a&tag=b` becomes `["a", "b"]`.
+
+## Load Pages on Demand _(Unreleased)_
+
+> Available on `main`; not yet included in the latest published release.
+
+Wrap a route's `component` in `lazy` to put its code in its own bundle, which loads when the page is first shown.
+
+```tsx
+import { lazy, route, routes, t } from "polyph";
+
+export const appRoutes = routes({
+  home: route("/", { title: "Todos", component: HomePage }),
+  todoDetail: route("/todos/:id", {
+    params: t.object({ id: t.string() }),
+    title: ({ params }) => `Todo ${params.id}`,
+    component: lazy(
+      () => import("./TodoDetailPage.polyph").then((page) => page.TodoDetailPage),
+      {
+        loading: () => <p role="status">Loading page</p>,
+        error: (error, retry) => (
+          <button type="button" onClick={retry}>
+            {error.message}. Try again
+          </button>
+        ),
+      },
+    ),
+  }),
+  notFound: route("*", { title: "Not found", component: NotFoundPage }),
+});
+```
+
+Without `error`, a failed load goes to the nearest [`<Boundary>`](/docs/core/components#error-and-loading-boundaries-with-boundary).
+
+## Pages That Link to Their Own Route Table
+
+A page that redirects through the table that lists it makes TypeScript infer the two from each other, and it gives up with "implicitly has type 'any'". Name the return type of `redirect` to break the cycle:
+
+```tsx
+import { component, type RedirectTarget } from "polyph";
+import { appRoutes } from "./routes";
+
+export const LoginPage = component("LoginPage", {
+  initial: "authenticated",
+  states: {
+    authenticated: { redirect: (): RedirectTarget => appRoutes.home() },
+  },
+  view: () => <h1>Sign in</h1>,
+});
+```
 
 ## Navigate with `<Link>` and State `redirect`
 

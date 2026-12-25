@@ -27,6 +27,19 @@ export default defineConfig({
 - The plugin checks `*.polyph.tsx` files with `@polyph/compiler` before transforming JSX to fine-grained DOM code.
 - Any `POLYPHxxx` error stops the build and prints the diagnostic with its `why` and `fix` fields.
 
+## Configure TypeScript _(Unreleased)_
+
+> Available on `main`; not yet included in the latest published release.
+
+Extend the preset in `tsconfig.json`. It turns on strict mode and gives JSX Polyph's element types, so `tsc --noEmit` checks attributes and handlers such as `e.currentTarget.value`.
+
+```json
+{
+  "extends": "polyph/tsconfig.json",
+  "include": ["src"]
+}
+```
+
 ## Create Your First Component
 
 Run `polyph new Counter` to scaffold `Counter.polyph.tsx`, or create it manually:
@@ -83,6 +96,8 @@ Generate a compact, version-pinned API digest for coding agents with `polyph dig
 ```bash
 pnpm exec polyph digest
 ```
+
+_(Unreleased)_ `polyph digest --write` saves it as `llms.txt` and adds a section about it to `AGENTS.md`, where coding agents look first. `polyph mcp` serves the same commands to agents as tools. See [CLI](/docs/cli#connect-an-agent-polyph-mcp-unreleased).
 
 ## Next Steps
 
