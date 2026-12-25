@@ -1,8 +1,17 @@
 import type { StandardSchemaV1 } from "../standard-schema/spec";
-import { array, object, union } from "./composites";
+import { array, object, record, union } from "./composites";
 import { event } from "./event";
-import { defaultSchema, optional } from "./modifiers";
-import { boolean, date, int, number, string } from "./primitives";
+import { defaultSchema, nullable, optional } from "./modifiers";
+import {
+  boolean,
+  date,
+  email,
+  enumOf,
+  int,
+  literal,
+  number,
+  string,
+} from "./primitives";
 
 export type {
   AnyTSchema,
@@ -13,14 +22,19 @@ export type {
 
 export const t = {
   string,
+  email,
   number,
   int,
   boolean,
   date,
+  enum: enumOf,
+  literal,
   array,
   object,
+  record,
   union,
   optional,
+  nullable,
   default: defaultSchema,
   event,
 } as const;

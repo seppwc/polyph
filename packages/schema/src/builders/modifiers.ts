@@ -24,6 +24,26 @@ export function optional<S extends AnyTSchema>(
   );
 }
 
+/** Accepts null as well, which is how JSON usually says "no value". */
+export function nullable<S extends AnyTSchema>(
+  inner: S,
+): TSchema<
+  StandardSchemaV1.InferInput<S> | null,
+  StandardSchemaV1.InferOutput<S> | null,
+  { readonly kind: "nullable"; readonly inner: S["ast"] }
+> {
+  return createSchema(
+    { kind: "nullable", inner: inner.ast },
+    (value) =>
+      value === null ? { value: null } : inner["~standard"].validate(value),
+    {
+      coerceString: inner.coerceString,
+      coerceStringList: inner.coerceStringList,
+      coerceRecord: inner.coerceRecord,
+    },
+  );
+}
+
 export function defaultSchema<S extends AnyTSchema>(
   inner: S,
   defaultValue: NoInfer<StandardSchemaV1.InferOutput<S>>,

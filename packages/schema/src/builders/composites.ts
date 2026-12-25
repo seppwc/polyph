@@ -1,5 +1,6 @@
 import { createObjectRecordCoercer } from "../coercion/string-coercion";
 import type { StandardSchemaV1 } from "../standard-schema/spec";
+import { checkLength, type ArrayConstraints } from "./constraints";
 import {
   createSchema,
   type AnyTSchema,
@@ -38,17 +39,30 @@ type ObjectInput<Shape extends Record<string, AnyTSchema>> = Prettify<
 
 export function array<S extends AnyTSchema>(
   element: S,
+  constraints: ArrayConstraints = {},
 ): TSchema<
   Array<StandardSchemaV1.InferInput<S>>,
   Array<StandardSchemaV1.InferOutput<S>>,
-  { readonly kind: "array"; readonly element: S["ast"] }
+  {
+    readonly kind: "array";
+    readonly element: S["ast"];
+    readonly min?: number;
+    readonly max?: number;
+  }
 > {
-  return createSchema({ kind: "array", element: element.ast }, (value) => {
+  const { min, max } = constraints;
+  const ast = {
+    kind: "array",
+    element: element.ast,
+    ...(min !== undefined ? { min } : {}),
+    ...(max !== undefined ? { max } : {}),
+  } as const;
+  return createSchema(ast, (value) => {
     if (!Array.isArray(value)) {
       return { issues: [{ message: "Expected array" }] };
     }
     const out: Array<StandardSchemaV1.InferOutput<S>> = [];
-    const issues: StandardSchemaV1.Issue[] = [];
+    const issues = checkLength(value.length, constraints);
 
     for (let i = 0; i < value.length; i++) {
       const res = element["~standard"].validate(value[i]);
@@ -128,6 +142,34 @@ export function object<Shape extends Record<string, AnyTSchema>>(
       coerceRecord: createObjectRecordCoercer(shape),
     },
   );
+}
+
+/** An object with any keys, such as counts by name: `t.record(t.int())`. */
+export function record<S extends AnyTSchema>(
+  valueSchema: S,
+): TSchema<
+  Record<string, StandardSchemaV1.InferInput<S>>,
+  Record<string, StandardSchemaV1.InferOutput<S>>,
+  { readonly kind: "record"; readonly value: S["ast"] }
+> {
+  return createSchema({ kind: "record", value: valueSchema.ast }, (value) => {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+      return { issues: [{ message: "Expected object" }] };
+    }
+    const entries: Array<[string, StandardSchemaV1.InferOutput<S>]> = [];
+    const issues: StandardSchemaV1.Issue[] = [];
+    for (const [key, item] of Object.entries(value)) {
+      const result = valueSchema["~standard"].validate(item);
+      if (result.issues) {
+        for (const { message, path = [] } of result.issues) {
+          issues.push({ message, path: [key, ...path] });
+        }
+      } else {
+        entries.push([key, result.value]);
+      }
+    }
+    return issues.length > 0 ? { issues } : { value: Object.fromEntries(entries) };
+  });
 }
 
 export function union<
