@@ -245,6 +245,11 @@ export interface MachineDefinition<
   readonly states: States;
 }
 
+export interface CompletedTransition {
+  readonly event: string;
+  readonly payload: unknown;
+}
+
 export interface MachineOptions<
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
@@ -255,6 +260,8 @@ export interface MachineOptions<
   readonly stores?: Stores;
   readonly runEndpoint?: InvokeEndpointRunner<Ctx, Props>;
   readonly onTrace?: (event: TraceEvent<any, any>) => void;
+  /** Called once a transition has completed, before any queued event runs. */
+  readonly onTransition?: (transition: CompletedTransition) => void;
   readonly maxTraceLength?: number;
   readonly clock?: () => number;
 }

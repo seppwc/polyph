@@ -1,5 +1,6 @@
 export type {
   AllEventsPayload,
+  CompletedTransition,
   EventPayloadSchema,
   EventSendArgs,
   EventsSchemaMap,
@@ -24,6 +25,7 @@ export type {
   StateConfig,
   TransitionConfig,
 } from "./contracts/types";
+export { normalizeError } from "./runtime/context";
 export { machine, StateMachineRuntime } from "./runtime/machine";
 export {
   TraceLog,

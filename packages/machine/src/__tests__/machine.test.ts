@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "@polyph/schema";
-import { machine, type TraceEvent } from "../index";
+import { machine, type MachineInstance, type TraceEvent } from "../index";
 
 describe("@polyph/machine", () => {
   afterEach(() => {
@@ -747,7 +747,7 @@ describe("@polyph/machine", () => {
       },
     });
 
-    act(m);
+    act(m as unknown as Parameters<typeof act>[0]);
 
     expect(m.trace()[1]).toMatchObject(expectedEvent);
   });
@@ -887,7 +887,7 @@ describe("@polyph/machine", () => {
     expect(m.send("cancel")).toBe(true);
   });
 
-  it("skips runtime event payload validation when NODE_ENV is production", () => {
+  it("accepts invalid event payloads when NODE_ENV is production", () => {
     const prevEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = "production";
     try {
@@ -907,6 +907,159 @@ describe("@polyph/machine", () => {
     } finally {
       process.env.NODE_ENV = prevEnv;
     }
+  });
+
+  it("queues an event sent mid-transition until the transition completes", () => {
+    vi.useFakeTimers();
+    const m = machine(
+      {
+        initial: "a",
+        ctx: {},
+        events: { next: null },
+        states: {
+          a: { on: { next: { to: "b" } } },
+          b: {
+            on: { next: { to: "c" } },
+            after: { 10: { to: "stale" } },
+          },
+          c: {},
+          stale: {},
+        },
+      },
+      {
+        onTrace: (ev) => {
+          if (ev.type === "transition" && ev.to === "b") m.send("next");
+        },
+      },
+    );
+
+    m.send("next");
+    vi.advanceTimersByTime(10);
+
+    expect(m.state).toBe("c");
+    vi.useRealTimers();
+  });
+
+  it("applies an event sent from exit to the state being entered", () => {
+    const m: MachineInstance<Record<string, never>, string, { go: null; next: null }> =
+      machine({
+        initial: "a",
+        ctx: {},
+        events: { go: null, next: null },
+        states: {
+          a: { on: { go: { to: "b" } }, exit: () => void m.send("next") },
+          b: { on: { next: { to: "c" } } },
+          c: {},
+        },
+      });
+
+    m.send("go");
+
+    expect(m.state).toBe("c");
+  });
+
+  it("runs queued events even when the transition that queued them throws", () => {
+    const m = machine(
+      {
+        initial: "a",
+        ctx: { count: 0 },
+        events: { go: null, inc: null },
+        states: {
+          a: { on: { go: { to: "b" } } },
+          b: {
+            enter: () => {
+              throw new Error("enter failed");
+            },
+            on: { inc: { assign: (ctx) => ({ count: ctx.count + 1 }) } },
+          },
+        },
+      },
+      {
+        onTrace: (ev) => {
+          if (ev.type === "transition" && ev.to === "b" && ev.event === "go") {
+            m.send("inc");
+          }
+        },
+      },
+    );
+
+    expect(() => m.send("go")).toThrow("enter failed");
+
+    expect(m.ctx.count).toBe(1);
+    expect(m.send("inc")).toBe(true);
+  });
+
+  it.each(["assign", "exit"] as const)(
+    "keeps the current state's timers when %s throws",
+    (callback) => {
+      vi.useFakeTimers();
+      const fail = () => {
+        throw new Error("callback failed");
+      };
+      const m = machine({
+        initial: "a",
+        ctx: {},
+        events: { go: null },
+        states: {
+          a: {
+            exit: callback === "exit" ? fail : undefined,
+            on: { go: { to: "b", assign: callback === "assign" ? fail : undefined } },
+            after: { 10: { assign: () => ({ ticked: true }) } },
+          },
+          b: {},
+        },
+      });
+
+      expect(() => m.send("go")).toThrow("callback failed");
+      vi.advanceTimersByTime(10);
+
+      expect(m.state).toBe("a");
+      expect(m.ctx).toEqual({ ticked: true });
+      vi.useRealTimers();
+    },
+  );
+
+  it("applies event payload defaults when NODE_ENV is production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    const m = machine({
+      initial: "idle",
+      ctx: { amount: 0 },
+      events: { add: t.default(t.number(), 5) },
+      states: {
+        idle: { on: { add: { assign: (_, env) => ({ amount: env.event }) } } },
+      },
+    });
+
+    m.send("add");
+
+    expect(m.ctx.amount).toBe(5);
+    vi.unstubAllEnvs();
+  });
+
+  it("reports completed transitions to onTransition in order", () => {
+    const completed: string[] = [];
+    const m = machine(
+      {
+        initial: "a",
+        ctx: {},
+        events: { go: null, next: null },
+        states: {
+          a: { on: { go: { to: "b" } } },
+          b: { on: { next: { to: "c" } } },
+          c: {},
+        },
+      },
+      {
+        onTransition: ({ event }) => {
+          completed.push(`${event}:${m.state}`);
+          if (event === "go") m.send("next");
+        },
+      },
+    );
+
+    m.send("go");
+
+    expect(completed).toEqual(["go:b", "next:c"]);
   });
 
   async function flushMicrotasks(): Promise<void> {
