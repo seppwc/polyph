@@ -1,11 +1,13 @@
+import type { KeepLiterals } from "../contracts/types";
+
 export function mergeCtx<Ctx extends Record<string, unknown>>(
   prev: Ctx,
-  partial: Partial<Ctx> | void | null,
+  partial: Partial<Ctx> | KeepLiterals | void | null,
 ): Ctx {
   if (!partial || typeof partial !== "object") {
     return prev;
   }
-  const keys = Object.keys(partial) as Array<keyof Ctx>;
+  const keys = Object.keys(partial) as Array<keyof Ctx & string>;
   let changed = false;
   for (const key of keys) {
     if (!Object.is(prev[key], partial[key])) {
