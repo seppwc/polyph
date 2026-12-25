@@ -12,6 +12,7 @@
   "router": "Router",
   "testing": "Testing",
   "compiler": "Compiler",
+  "diagnostics": "Diagnostics",
   "cli": "CLI",
   "benchmark": "Benchmark"
 }

@@ -20,7 +20,7 @@ Polyph is a TypeScript frontend framework built for AI to write.
 | Package | Purpose |
 | --- | --- |
 | `polyph` (`packages/core`) | Component runtime, stores (`store`, `<Scope>`), fine-grained DOM renderer (`<Each>`, `<Boundary>`, `mount`), and unified exports |
-| `@polyph/cli` | `polyph` CLI for `polyph check`, `polyph test`, `polyph digest`, and `polyph new` |
+| `@polyph/cli` | `polyph` CLI for `polyph check`, `polyph test`, `polyph digest`, and `polyph new`, plus `polyph explain` and `polyph mcp` _(Unreleased)_ |
 | `@polyph/compiler` | TypeScript Compiler API diagnostics (`POLYPHxxx`) and JSX-to-DOM Vite plugin |
 | `@polyph/machine` | Declarative statechart runtime (`machine`) with `ctx`, `invoke`, `after`, and `trace` |
 | `@polyph/query` | Typed API definitions (`query.read`, `query.write`) and query cache |
@@ -35,6 +35,7 @@ export const Counter = component("Counter", {
   props: {
     initialCount: t.default(t.int(), 0),
   },
+  events: { inc: null },
   initial: "ready",
   ctx: (props) => ({ count: props.initialCount }),
   states: {

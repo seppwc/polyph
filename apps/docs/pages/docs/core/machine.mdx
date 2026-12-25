@@ -41,14 +41,35 @@ const counter = machine({
 });
 ```
 
-Every transition is an object `{ to?, guard?, assign? }`.
+Every transition is an object `{ to?, guard?, assign?, effect? }`.
 
 - Omit `to` for an internal transition that updates `ctx` without exiting the current state.
 - Set `to` for an external transition that runs `exit`, updates `ctx`, and runs `enter`.
+- _(Unreleased)_ `to` and `initial` are typed as the names in `states`, so a typo fails the type check as well as `polyph check` (`POLYPH412`).
+- _(Unreleased)_ `polyph check` warns about states that nothing leads to (`POLYPH413`) and events that no state handles (`POLYPH414`).
+
+## Act on One Transition with `effect` _(Unreleased)_
+
+> Available on `main`; not yet included in the latest published release.
+
+`effect` runs once the new state is set, with the event that caused the transition. Use it for something that belongs to that transition, such as telling the parent about a result. `enter` runs for every way into a state and does not know which event it was.
+
+```ts
+saving: {
+  invoke: {
+    run: saveItem.from(({ ctx }) => ({ title: ctx.title })),
+    onDone: {
+      to: "saved",
+      effect: (_, { event, props }) => props.onSaved?.(event),
+    },
+    onError: { to: "editing" },
+  },
+},
+```
 
 ## Unified `(ctx, env)` Signature
 
-`guard`, `assign`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
+`guard`, `assign`, `effect`, `enter`, `exit`, and `invoke.run` all receive `(ctx, env)`.
 
 `env` has five fields: `{ props, event, error, stores, queries }`.
 
