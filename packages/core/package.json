@@ -18,6 +18,7 @@
   "type": "module",
   "files": [
     "dist",
+    "tsconfig.app.json",
     "README.md"
   ],
   "exports": {
@@ -44,7 +45,20 @@
       },
       "types": "./dist/dom.d.ts",
       "default": "./dist/dom.mjs"
-    }
+    },
+    "./jsx-runtime": {
+      "require": {
+        "types": "./dist/jsx-runtime.d.cts",
+        "default": "./dist/jsx-runtime.cjs"
+      },
+      "import": {
+        "types": "./dist/jsx-runtime.d.mts",
+        "default": "./dist/jsx-runtime.mjs"
+      },
+      "types": "./dist/jsx-runtime.d.ts",
+      "default": "./dist/jsx-runtime.mjs"
+    },
+    "./tsconfig.json": "./tsconfig.app.json"
   },
   "main": "./dist/index.cjs",
   "module": "./dist/index.mjs",
