@@ -436,6 +436,7 @@ export class StateMachineRuntime<
       this.currentCtx,
     );
 
+    transition.effect?.(this.currentCtx, env);
     if (isExternal) {
       this.enterState(targetState, env);
     }
@@ -449,21 +450,27 @@ export class StateMachineRuntime<
 export function machine<
   Ctx extends Record<string, unknown>,
   Events extends EventsSchemaMap = Record<string, never>,
-  States extends Record<
-    string,
-    StateConfig<NoInfer<Ctx>, string, Props, Stores, NoInfer<Events>>
-  > = Record<
-    string,
-    StateConfig<NoInfer<Ctx>, string, any, any, NoInfer<Events>>
-  >,
+  StateName extends string = string,
   Props = Record<string, unknown>,
   Stores = Record<string, any>,
 >(
-  def: MachineDefinition<Ctx, States, Props, Stores, Events>,
+  def: MachineDefinition<
+    Ctx,
+    Record<
+      StateName,
+      StateConfig<
+        NoInfer<Ctx>,
+        NoInfer<StateName>,
+        Props,
+        Stores,
+        NoInfer<Events>
+      >
+    >,
+    Props,
+    Stores,
+    Events
+  >,
   options: MachineOptions<Props, Stores, Ctx> = {},
-): MachineInstance<Ctx, keyof States & string, Events> {
-  return new StateMachineRuntime<Ctx, States, Props, Stores, Events>(
-    def,
-    options,
-  );
+): MachineInstance<Ctx, StateName, Events> {
+  return new StateMachineRuntime(def, options);
 }

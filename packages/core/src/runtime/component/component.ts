@@ -1,5 +1,5 @@
 import { onCleanup, untrack, useContext, type JSX } from "solid-js";
-import type { EventsSchemaMap, StateConfig } from "@polyph/machine";
+import type { EventsSchemaMap } from "@polyph/machine";
 import { getDefaultQueryCache } from "@polyph/query";
 import {
   MountRegistryContext,
@@ -40,28 +40,10 @@ export function component<
   Q extends QueriesMap<InferOutputProps<P>, NoInfer<Ctx>>,
   Ctx extends Record<string, unknown>,
   Events extends EventsSchemaMap = Record<string, never>,
-  States extends Record<
-    string,
-    StateConfig<
-      NoInfer<Ctx>,
-      string,
-      InferOutputProps<P>,
-      InferStores<U>,
-      NoInfer<Events>
-    >
-  > = Record<
-    string,
-    StateConfig<
-      NoInfer<Ctx>,
-      string,
-      InferOutputProps<P>,
-      InferStores<U>,
-      NoInfer<Events>
-    >
-  >,
+  StateName extends string = string,
 >(
   name: string,
-  def: StatefulComponentDef<P, Ctx, States, U, Q, Events>,
+  def: StatefulComponentDef<P, Ctx, StateName, U, Q, Events>,
 ): PolyphComponent<P, Events>;
 
 export function component<
@@ -82,29 +64,11 @@ export function component<
   Q extends QueriesMap<any, any> = Record<string, never>,
   Ctx extends Record<string, unknown> = Record<string, unknown>,
   Events extends EventsSchemaMap = Record<string, never>,
-  States extends Record<
-    string,
-    StateConfig<
-      NoInfer<Ctx>,
-      string,
-      InferOutputProps<P>,
-      InferStores<U>,
-      NoInfer<Events>
-    >
-  > = Record<
-    string,
-    StateConfig<
-      Ctx,
-      string,
-      InferOutputProps<P>,
-      InferStores<U>,
-      Events
-    >
-  >,
+  StateName extends string = string,
 >(
   name: string,
   def:
-    | StatefulComponentDef<P, Ctx, States, U, Q, Events>
+    | StatefulComponentDef<P, Ctx, StateName, U, Q, Events>
     | StatelessComponentDef<P, U, Q>,
 ): PolyphComponent<P, Events> {
   const ComponentFn = (rawProps: InferInputProps<P>): JSX.Element => {

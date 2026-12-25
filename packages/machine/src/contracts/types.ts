@@ -140,6 +140,14 @@ export interface TransitionConfig<
     ctx: Ctx,
     env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
   ) => Partial<Ctx> | void;
+  /**
+   * Runs once the new state and ctx are set, before the target's `enter`. Use
+   * it to hand a typed result on, such as sending it to a store.
+   */
+  readonly effect?: (
+    ctx: Ctx,
+    env: MachineEnv<Props, EventPayload, ErrorValue, Stores>,
+  ) => void;
 }
 
 export interface InvokeConfig<
@@ -239,7 +247,7 @@ export interface MachineDefinition<
   Stores = Record<string, any>,
   Events extends EventsSchemaMap = EventsSchemaMap,
 > {
-  readonly initial: keyof States & string;
+  readonly initial: NoInfer<keyof States & string>;
   readonly ctx: Ctx | ((props: Props) => Ctx);
   readonly events?: Events;
   readonly states: States;
