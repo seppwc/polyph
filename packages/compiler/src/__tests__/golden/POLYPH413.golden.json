@@ -1,0 +1,42 @@
+[
+  {
+    "code": "POLYPH413",
+    "severity": "warning",
+    "file": "POLYPH413.invalid.polyph.tsx",
+    "span": {
+      "start": 178,
+      "end": 184,
+      "line": 8,
+      "column": 5
+    },
+    "message": "State \"orphan\" can never be entered.",
+    "why": "No transition from \"idle\" leads to \"orphan\", so its behavior never runs.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add a transition to \"orphan\", or remove the state.",
+      "replacement": "{ to: \"orphan\" }",
+      "target": "orphan"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph413"
+  },
+  {
+    "code": "POLYPH413",
+    "severity": "warning",
+    "file": "POLYPH413.invalid.polyph.tsx",
+    "span": {
+      "start": 231,
+      "end": 242,
+      "line": 9,
+      "column": 5
+    },
+    "message": "State \"afterOrphan\" can never be entered.",
+    "why": "No transition from \"idle\" leads to \"afterOrphan\", so its behavior never runs.",
+    "fix": {
+      "kind": "hint",
+      "description": "Add a transition to \"afterOrphan\", or remove the state.",
+      "replacement": "{ to: \"afterOrphan\" }",
+      "target": "afterOrphan"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph413"
+  }
+]

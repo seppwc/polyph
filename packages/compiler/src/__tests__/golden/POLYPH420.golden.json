@@ -1,0 +1,162 @@
+[
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 184,
+      "end": 207,
+      "line": 7,
+      "column": 10
+    },
+    "message": "Values collected with ...rest in view never update.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Name each value you need instead of using ...rest.",
+      "replacement": "({ ctx, state, send }) => ...",
+      "target": "{ ctx, state, ...rest }"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 242,
+      "end": 281,
+      "line": 9,
+      "column": 5
+    },
+    "message": "This \"if\" in view runs once and never updates.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Return from every branch, or use a conditional expression in a const or in JSX.",
+      "replacement": "const label = state === \"saving\" ? \"Saving...\" : \"Save\";",
+      "target": "if (state === \"idle\") label = \"Saving\";"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 290,
+      "end": 311,
+      "line": 10,
+      "column": 9
+    },
+    "message": "\"total\" is set once in view and never updates.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Compute \"total\" in a single const.",
+      "replacement": "const total = ...;",
+      "target": "total = ctx.count * 2"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 317,
+      "end": 335,
+      "line": 11,
+      "column": 5
+    },
+    "message": "\"total\" is set once in view and never updates.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Compute \"total\" in a single const.",
+      "replacement": "const total = ...;",
+      "target": "total = ctx.count;"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 346,
+      "end": 372,
+      "line": 12,
+      "column": 11
+    },
+    "message": "Values collected with ...rest in view never update.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Name each value you need instead of using ...rest.",
+      "replacement": "const { first, second } = ctx;",
+      "target": "{ count, ...others } = ctx"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 378,
+      "end": 434,
+      "line": 13,
+      "column": 5
+    },
+    "message": "This \"switch\" in view runs once and never updates.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Use a conditional expression in the returned JSX.",
+      "replacement": "state === \"loading\" ? <Loading /> : <Ready />",
+      "target": "switch (state) {\n      case \"idle\":\n        break;\n    }"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 439,
+      "end": 487,
+      "line": 17,
+      "column": 5
+    },
+    "message": "This \"for\" in view runs once and never updates.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Derive the list in a const and render it with <Each>.",
+      "replacement": "const visible = ctx.items.filter((item) => ...);",
+      "target": "for (const item of ctx.items) console.log(item);"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  },
+  {
+    "code": "POLYPH420",
+    "severity": "error",
+    "file": "POLYPH420.invalid.polyph.tsx",
+    "span": {
+      "start": 588,
+      "end": 607,
+      "line": 21,
+      "column": 15
+    },
+    "message": "\"title\" is set once in view and never updates.",
+    "why": "view runs once. The compiler keeps const values, returned conditions and early returns live, but not this.",
+    "fix": {
+      "kind": "hint",
+      "description": "Compute \"title\" in a single const.",
+      "replacement": "const title = ...;",
+      "target": "title = item.trim()"
+    },
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph420"
+  }
+]

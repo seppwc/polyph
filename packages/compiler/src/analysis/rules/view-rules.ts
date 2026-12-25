@@ -23,6 +23,7 @@ export const eachKeyPropRule: DiagnosticRule = {
           message: '<Each> is missing required "key" prop.',
           why: "List rendering requires an explicit key extractor for stable DOM reconciliation.",
           fix: {
+            kind: "hint",
             description: "Add key={(item) => item.id} to <Each>.",
             replacement: "<Each items={items} key={(item) => item.id}>",
             target: node.getText(ctx.sourceFile),
@@ -53,6 +54,7 @@ export const sendInJsxRule: DiagnosticRule = {
           '"send(...)" cannot be evaluated outside an event-handler body.',
         why: "Calling send() directly during view setup fires immediately instead of on user interaction.",
         fix: {
+          kind: "safe",
           description:
             'Wrap send(...) in an arrow function, e.g. () => send("event").',
           replacement,

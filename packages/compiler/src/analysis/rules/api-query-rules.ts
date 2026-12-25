@@ -50,6 +50,7 @@ export const rawFetchRule: DiagnosticRule = {
         message: 'Raw "fetch" is only allowed inside query.read or query.write run.',
         why: "Network requests must live in query.read or query.write so caching, invalidation, and mocking work deterministically.",
         fix: {
+          kind: "hint",
           description:
             "Move fetch into query.read({ run }) or query.write({ run }).",
           replacement:
@@ -86,6 +87,7 @@ export const queryWriteEndpointRule: DiagnosticRule = {
             message: "Cannot pass a query.write endpoint to query().",
             why: "query() only accepts query.read endpoints; write endpoints must run inside machine invoke.run.",
             fix: {
+              kind: "hint",
               description:
                 "Use a query.read endpoint in query(), or bind the write endpoint in invoke.run.",
               replacement:
@@ -131,6 +133,7 @@ export const queryWriteEndpointRule: DiagnosticRule = {
             message: "Component queries only accept query.read endpoints.",
             why: "queries is for declarative reads only; write endpoints must run inside machine invoke.run.",
             fix: {
+              kind: "hint",
               description:
                 "Use a query.read endpoint in queries, or move the write endpoint to invoke.run.",
               replacement:
@@ -171,6 +174,7 @@ export const endpointBindingRule: DiagnosticRule = {
               message: "null is not allowed in invoke.run.",
               why: "Returning null skips a read in queries (status idle), but invoke.run always executes an endpoint.",
               fix: {
+                kind: "hint",
                 description: "Return endpoint args without null in invoke.run.",
                 replacement: "endpoint.from(({ props, ctx, event }) => ({ ... }))",
                 target: selector.getText(ctx.sourceFile),
@@ -196,6 +200,7 @@ export const endpointBindingRule: DiagnosticRule = {
           message: `Endpoint "${valExpr.getText(ctx.sourceFile)}" has args and must be bound with .from() in ${location}.`,
           why: "Only endpoints with no args can be listed bare; endpoints with args must use .from() to bind args from props, ctx, or event.",
           fix: {
+            kind: "hint",
             description: "Bind endpoint arguments using .from().",
             replacement: `${valExpr.getText(ctx.sourceFile)}.from(({ props, ctx }) => ({ ... }))`,
             target: valExpr.getText(ctx.sourceFile),
@@ -272,6 +277,7 @@ export const exhaustiveQueryMatchRule: DiagnosticRule = {
             message: `Incomplete query .match(): missing ${missing.join(", ")}.`,
             why: "All query consumers must exhaustively handle loading, error, and ready states.",
             fix: {
+              kind: "hint",
               description: `Add missing handler(s): ${missing.join(", ")}.`,
               replacement:
                 "{ loading: () => ..., error: (err, retry) => ..., ready: (data) => ... }",

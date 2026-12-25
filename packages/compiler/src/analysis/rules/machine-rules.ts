@@ -17,7 +17,8 @@ import {
   hasObjectProperty,
   isAssignmentOperator,
 } from "../ast/ts-ast";
-import type { DiagnosticRule } from "./types";
+import { suggestName } from "../suggest-name";
+import type { DiagnosticRule, DiagnosticSpec } from "./types";
 
 const MUTATING_ARRAY_METHODS = new Set([
   "push",
@@ -72,6 +73,7 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
               ? "Components bind endpoints declaratively in queries or invoke.run using bare endpoints or endpoint.from(...)."
               : "Side effects and API calls must run in machine invoke blocks so loading, cancellation, and error states are tracked.",
             fix: {
+              kind: "hint",
               description: inComponent
                 ? "Pass the endpoint directly or via endpoint.from(...) to invoke.run or component queries."
                 : "Move the API call into a state's invoke: { run, onDone, onError } block.",
@@ -100,6 +102,7 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
           message: '"nav.go()" cannot be called inside view.',
           why: "view must be pure; use <Link to={...} /> for user navigation or state.redirect for post-transition redirects.",
           fix: {
+            kind: "hint",
             description:
               "Use <Link to={...} /> in view or state.redirect on a machine state.",
             replacement: "<Link to={...} />",
@@ -116,6 +119,7 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
             '"nav.go()" is not supported in machine callbacks; use "redirect" on the state instead.',
           why: "Polyph uses declarative state.redirect instead of imperative nav.go() calls.",
           fix: {
+            kind: "hint",
             description:
               "Replace env.nav.go(...) with a declarative redirect on the state.",
             replacement: "redirect: () => appRoutes.home()",
@@ -145,6 +149,7 @@ export const sideEffectOrApiOutsideInvokeRule: DiagnosticRule = {
           message: `Side effect "${callee.getText(ctx.sourceFile)}()" is forbidden inside view.`,
           why: "view must be pure and run-once; move side effects into machine invoke or enter.",
             fix: {
+              kind: "hint",
               description:
                 "Move the side effect into a machine invoke or enter callback.",
               replacement:
@@ -184,6 +189,7 @@ export const immutableCtxRule: DiagnosticRule = {
           message: `Direct mutation of "${root}" is forbidden.`,
           why: "Machine ctx and stores must be updated immutably via transition assign callbacks.",
           fix: {
+            kind: "hint",
             description: "Return a partial ctx update from an assign callback.",
             replacement: "assign: (ctx) => ({ ... })",
             target: node.getText(ctx.sourceFile),
@@ -206,6 +212,7 @@ export const immutableCtxRule: DiagnosticRule = {
           message: `Direct mutation of "${root}" is forbidden.`,
           why: "Machine ctx and stores must be updated immutably via transition assign callbacks.",
           fix: {
+            kind: "hint",
             description: "Return a partial ctx update from an assign callback.",
             replacement: "assign: (ctx) => ({ ... })",
             target: node.getText(ctx.sourceFile),
@@ -224,6 +231,7 @@ export const immutableCtxRule: DiagnosticRule = {
           message: `Direct deletion on "${root}" is forbidden.`,
           why: "Machine ctx and stores must be updated immutably via transition assign callbacks.",
           fix: {
+            kind: "hint",
             description: "Return a partial ctx update from an assign callback.",
             replacement: "assign: (ctx) => ({ ... })",
             target: node.getText(ctx.sourceFile),
@@ -246,6 +254,7 @@ export const immutableCtxRule: DiagnosticRule = {
           message: `Direct mutation of "${root}" via ".${node.expression.name.text}()" is forbidden.`,
           why: "Machine ctx and stores must be updated immutably via transition assign callbacks.",
           fix: {
+            kind: "hint",
             description:
               "Return a new array in a partial ctx update from an assign callback.",
             replacement: "assign: (ctx) => ({ ... })",
@@ -275,6 +284,7 @@ export const invokeOnErrorRule: DiagnosticRule = {
         message: 'invoke block is missing required "onError" transition.',
         why: "Every async invoke must explicitly handle errors to prevent silent failures.",
         fix: {
+          kind: "hint",
           description: "Add an onError transition object.",
           replacement:
             "onError: { to: ..., assign: (_, env) => ({ error: env.error.message }) }",
@@ -319,6 +329,35 @@ function collectDeclaredEvents(
     declared.add(sym.getName());
   }
   return declared;
+}
+
+function describeUndeclaredEvent(
+  eventName: string,
+  declaredEvents: ReadonlySet<string>,
+  problem: string,
+  target: string,
+): Pick<DiagnosticSpec, "message" | "fix"> {
+  const suggestion = suggestName(eventName, declaredEvents);
+  if (!suggestion) {
+    return {
+      message: `Event "${eventName}" ${problem}.`,
+      fix: {
+        kind: "hint",
+        description: `Declare "${eventName}" in the events map with a payload schema, or null if it has none.`,
+        replacement: `events: { ${eventName}: null }`,
+        target,
+      },
+    };
+  }
+  return {
+    message: `Event "${eventName}" ${problem}; did you mean "${suggestion}"?`,
+    fix: {
+      kind: "safe",
+      description: `Change "${eventName}" to "${suggestion}".`,
+      replacement: target.replace(eventName, suggestion),
+      target,
+    },
+  };
 }
 
 function getViewObjectParamName(viewExpr: ts.Expression): string | undefined {
@@ -396,13 +435,13 @@ export const undeclaredEventRule: DiagnosticRule = {
             ctx.report(targetNode, {
               code: "POLYPH411",
               severity: "error",
-              message: `Event "${eventName}" in "on" is not declared in "events".`,
+              ...describeUndeclaredEvent(
+                eventName,
+                declaredEvents,
+                `in "on" is not declared in "events"`,
+                targetNode.getText(ctx.sourceFile),
+              ),
               why: "Every event handled by a machine, store, or component must be declared in its events map with a payload schema or null.",
-              fix: {
-                description: `Declare "${eventName}" in the events map.`,
-                replacement: `events: { ${eventName}: null }`,
-                target: targetNode.getText(ctx.sourceFile),
-              },
             });
           }
         }
@@ -444,13 +483,13 @@ export const undeclaredEventRule: DiagnosticRule = {
                 ctx.report(firstArg, {
                   code: "POLYPH411",
                   severity: "error",
-                  message: `Event "${firstArg.text}" sent from view is not declared in "events".`,
+                  ...describeUndeclaredEvent(
+                    firstArg.text,
+                    declaredEvents,
+                    `sent from view is not declared in "events"`,
+                    firstArg.getText(ctx.sourceFile),
+                  ),
                   why: "Every event sent from view must be declared in the component's events map.",
-                  fix: {
-                    description: `Declare "${firstArg.text}" in the events map.`,
-                    replacement: `events: { ${firstArg.text}: null }`,
-                    target: firstArg.getText(ctx.sourceFile),
-                  },
                 });
               }
             }

@@ -53,6 +53,7 @@ function checkObjectLiteralForQueryValues(
         message: spec.message,
         why: spec.why,
         fix: {
+          kind: "hint",
           description:
             "Read the query directly in view with query(endpoint, args).match(...).",
           replacement: "const data = query(endpoint, args);",

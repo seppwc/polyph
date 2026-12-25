@@ -12,10 +12,11 @@
     "message": "Incomplete query .match(): missing error.",
     "why": "All query consumers must exhaustively handle loading, error, and ready states.",
     "fix": {
+      "kind": "hint",
       "description": "Add missing handler(s): error.",
       "replacement": "{ loading: () => ..., error: (err, retry) => ..., ready: (data) => ... }",
       "target": "{\n      loading: () => <p>Loading</p>,\n      ready: (val) => <p>{val}</p>,\n    }"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph510"
   }
 ]

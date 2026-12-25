@@ -12,29 +12,31 @@
     "message": "Event \"save\" in \"on\" is not declared in \"events\".",
     "why": "Every event handled by a machine, store, or component must be declared in its events map with a payload schema or null.",
     "fix": {
-      "description": "Declare \"save\" in the events map.",
+      "kind": "hint",
+      "description": "Declare \"save\" in the events map with a payload schema, or null if it has none.",
       "replacement": "events: { save: null }",
       "target": "save"
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph411"
   },
   {
     "code": "POLYPH411",
     "severity": "error",
     "file": "POLYPH411.invalid.polyph.tsx",
     "span": {
-      "start": 300,
-      "end": 309,
-      "line": 16,
+      "start": 320,
+      "end": 329,
+      "line": 17,
       "column": 33
     },
     "message": "Event \"unknown\" sent from view is not declared in \"events\".",
     "why": "Every event sent from view must be declared in the component's events map.",
     "fix": {
-      "description": "Declare \"unknown\" in the events map.",
+      "kind": "hint",
+      "description": "Declare \"unknown\" in the events map with a payload schema, or null if it has none.",
       "replacement": "events: { unknown: null }",
       "target": "\"unknown\""
     },
-    "docRef": "https://github.com/seppwc/polyph/blob/main/docs/spec/mvp.md#9-compiler-diagnostics-polyphxxx"
+    "docRef": "https://seppwc.github.io/polyph/docs/diagnostics#polyph411"
   }
 ]

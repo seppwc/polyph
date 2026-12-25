@@ -56,51 +56,78 @@ export const exampleMocksRule: DiagnosticRule = {
           code: "POLYPH550",
           severity: "error",
           message:
-            'Example "mocks" must be a Map keyed by endpoint reference, not an object literal or string key.',
-          why: "Endpoint-keyed Maps prevent raw URL string drift and allow mock validation against endpoint.returns schemas.",
+            'Example "mocks" must be a list of mock(endpoint, value), not an object literal.',
+          why: "Mocks tied to an endpoint prevent raw URL string drift and are validated against its returns schema.",
           fix: {
-            description: "Use new Map([[endpointRef, mockValue]]) for example mocks.",
-            replacement: "new Map([[myEndpoint, ...]])",
+            kind: "hint",
+            description: "List a mock(endpoint, value) for each endpoint.",
+            replacement: "[mock(myEndpoint, ...)]",
             target: mocks.getText(ctx.sourceFile),
           },
         });
         continue;
       }
 
-      if (
-        ts.isNewExpression(mocks) &&
-        ts.isIdentifier(mocks.expression) &&
-        mocks.expression.text === "Map" &&
-        mocks.arguments &&
-        mocks.arguments.length >= 1
-      ) {
-        const entriesArg = unwrapParens(mocks.arguments[0]!);
-        if (!ts.isArrayLiteralExpression(entriesArg)) continue;
-        for (const entry of entriesArg.elements) {
-          const pair = unwrapParens(entry);
-          if (!ts.isArrayLiteralExpression(pair) || pair.elements.length < 1) {
-            continue;
-          }
-          const keyNode = pair.elements[0]!;
-          if (isStringKeyNode(keyNode)) {
-            ctx.report(keyNode, {
-              code: "POLYPH550",
-              severity: "error",
-              message:
-                'String key used in example "mocks"; keys must be query endpoint references.',
-              why: "Endpoint-keyed Maps prevent raw URL string drift and allow mock validation against endpoint.returns schemas.",
-              fix: {
-                description: "Replace the string key with the query endpoint variable.",
-                replacement: "myEndpoint",
-                target: keyNode.getText(ctx.sourceFile),
-              },
-            });
-          }
-        }
+      for (const { endpoint } of readMockEntries(mocks)) {
+        if (!isStringKeyNode(endpoint)) continue;
+        ctx.report(endpoint, {
+          code: "POLYPH550",
+          severity: "error",
+          message:
+            'String key used in example "mocks"; keys must be query endpoint references.',
+          why: "Mocks tied to an endpoint prevent raw URL string drift and are validated against its returns schema.",
+          fix: {
+            kind: "hint",
+            description: "Replace the string key with the query endpoint variable.",
+            replacement: "myEndpoint",
+            target: endpoint.getText(ctx.sourceFile),
+          },
+        });
       }
     }
   },
 };
+
+type MockOutcome = "ready" | "error" | "pending";
+
+interface MockEntryNode {
+  readonly endpoint: ts.Expression;
+  readonly outcome: MockOutcome;
+}
+
+/** Reads `[mock(endpoint, value)]` and `new Map([[endpoint, value]])`. */
+function readMockEntries(mocks: ts.Expression): MockEntryNode[] {
+  const entries =
+    ts.isNewExpression(mocks) && mocks.arguments?.[0]
+      ? unwrapParens(mocks.arguments[0])
+      : mocks;
+  if (!ts.isArrayLiteralExpression(entries)) return [];
+  return entries.elements.flatMap((element) => {
+    const entry = unwrapParens(element);
+    if (ts.isArrayLiteralExpression(entry)) {
+      return toMockEntry(entry.elements[0], entry.elements[1]);
+    }
+    if (!ts.isCallExpression(entry)) return [];
+    const [endpoint, value] = entry.arguments;
+    if (ts.isPropertyAccessExpression(entry.expression)) {
+      const helper = entry.expression.name.text;
+      return helper === "error" || helper === "pending"
+        ? toMockEntry(endpoint, undefined, helper)
+        : [];
+    }
+    return toMockEntry(endpoint, value);
+  });
+}
+
+function toMockEntry(
+  endpoint: ts.Expression | undefined,
+  value: ts.Expression | undefined,
+  outcome: MockOutcome = value && expressionCanThrowOrReject(value)
+    ? "error"
+    : "ready",
+): MockEntryNode[] {
+  return endpoint ? [{ endpoint: unwrapParens(endpoint), outcome }] : [];
+}
 
 function collectQueriedEndpoints(viewNode: ts.Node): string[] {
   const endpoints = new Set<string>();
@@ -235,32 +262,10 @@ export const queryStatusCoverageRule: DiagnosticRule = {
           const mocksExpr = getPropertyValue(exampleObj, "mocks");
           if (!mocksExpr) continue;
           const mocks = unwrapParens(mocksExpr);
-          if (
-            !ts.isNewExpression(mocks) ||
-            !ts.isIdentifier(mocks.expression) ||
-            mocks.expression.text !== "Map" ||
-            !mocks.arguments ||
-            mocks.arguments.length < 1
-          ) {
-            continue;
-          }
-          const entriesArg = unwrapParens(mocks.arguments[0]!);
-          if (!ts.isArrayLiteralExpression(entriesArg)) continue;
-          for (const entry of entriesArg.elements) {
-            const pair = unwrapParens(entry);
-            if (!ts.isArrayLiteralExpression(pair) || pair.elements.length < 2) {
-              continue;
-            }
-            const keyNode = unwrapParens(pair.elements[0]!);
-            const valNode = unwrapParens(pair.elements[1]!);
-            if (!ts.isIdentifier(keyNode)) continue;
-            const status = coverage.get(keyNode.text);
-            if (!status) continue;
-            if (expressionCanThrowOrReject(valNode)) {
-              status.error = true;
-            } else {
-              status.ready = true;
-            }
+          for (const { endpoint, outcome } of readMockEntries(mocks)) {
+            if (!ts.isIdentifier(endpoint) || outcome === "pending") continue;
+            const status = coverage.get(endpoint.text);
+            if (status) status[outcome] = true;
           }
         }
       }
@@ -277,8 +282,15 @@ export const queryStatusCoverageRule: DiagnosticRule = {
           message: `Query "${ep}" is missing example coverage for status: ${missing.join(", ")}.`,
           why: "Component examples must cover both ready and error query states so all .match() branches are verified.",
           fix: {
+            kind: "hint",
             description: `Add component examples mocking "${ep}" for: ${missing.join(", ")}.`,
-            replacement: `examples: [{ name: "${ep} ${missing[0]}", mocks: new Map([[${ep}, ...]]), expect: { ... } }]`,
+            replacement: missing
+              .map((status) =>
+                status === "error"
+                  ? `mocks: [mock.error(${ep}, "...")]`
+                  : `mocks: [mock(${ep}, ...)]`,
+              )
+              .join(" and "),
           },
         });
       }
