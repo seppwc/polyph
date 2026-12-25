@@ -1,4 +1,5 @@
 import type { AnyStandardSchema, StandardSchemaV1 } from "@polyph/schema";
+import type { RoutePattern } from "./route-pattern";
 
 export const ROUTE_REF_BRAND: unique symbol = Symbol.for("polyph.routeRef");
 export const ROUTE_DEF_BRAND: unique symbol = Symbol.for("polyph.routeDef");
@@ -161,6 +162,7 @@ export type RouteTableInput = Record<string, RouteDefinition<any, any, any, any,
 export interface CompiledRouteNode {
   readonly name: string;
   readonly fullPattern: string;
+  readonly routePattern: RoutePattern;
   readonly definition: RouteDefinition<any, any, any, any, any>;
   readonly parent: CompiledRouteNode | null;
   readonly children: ReadonlyArray<CompiledRouteNode>;

@@ -40,6 +40,7 @@ function compileRouteNode(
   const node: CompiledRouteNode = {
     name,
     fullPattern,
+    routePattern: new RoutePattern(fullPattern),
     definition: def,
     parent,
     children,
@@ -54,7 +55,7 @@ function compileRouteNode(
     for (const [childKey, childDef] of Object.entries(def.config.children)) {
       const childNode = compileRouteNode(
         `${name}.${childKey}`,
-        childDef,
+        childDef as RouteDefinition<any, any, any, any, any>,
         node,
         nodes,
         byName,
@@ -82,8 +83,7 @@ export function buildRouteRefForNode(
     rawSearchInput,
   );
 
-  const routePattern = new RoutePattern(node.fullPattern);
-  const pathname = routePattern.format(validatedParams);
+  const pathname = node.routePattern.format(validatedParams);
   const searchStr = buildSearchString(validatedSearch);
   const path = `${pathname}${searchStr}`;
 
@@ -97,7 +97,7 @@ export function buildRouteRefForNode(
 }
 
 function createRouteHelper(node: CompiledRouteNode): any {
-  const fn = (input?: Record<string, unknown>): RouteRef =>
+  const fn: Record<string, any> = (input?: Record<string, unknown>): RouteRef =>
     buildRouteRefForNode(node, input);
 
   for (const childNode of node.children) {

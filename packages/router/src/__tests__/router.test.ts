@@ -511,6 +511,81 @@ describe("@polyph/router", () => {
       expect(router.current.name).toBe("home");
     });
 
+    it.each([
+      { outcome: "redirects", result: "login", expectedPath: "/login" },
+      { outcome: "blocks", result: false, expectedPath: "/" },
+    ] as const)(
+      "keeps the URL and match in sync when a guard $outcome Back",
+      ({ result, expectedPath }) => {
+        let signedIn = true;
+        const appRoutes = routes({
+          home: route("/", { component: HomePage }),
+          login: route("/login", { component: LoginPage }),
+          secret: route("/secret", {
+            component: TodoDetail,
+            guard: ({ redirect }) =>
+              signedIn || (result === "login" ? redirect("login") : result),
+          }),
+          notFound: route("*", { component: NotFoundPage }),
+        });
+        const history = createMemoryHistory("/secret");
+        const router = createRouter(appRoutes, { history });
+        router.navigate(appRoutes.home());
+
+        signedIn = false;
+        router.back();
+
+        expect(router.current.path).toBe(expectedPath);
+        expect(history.location).toBe(expectedPath);
+      },
+    );
+
+    it("throws when a guard returns a promise", () => {
+      const appRoutes = routes({
+        secret: route("/secret", {
+          component: TodoDetail,
+          guard: (async () => false) as unknown as () => boolean,
+        }),
+        notFound: route("*", { component: NotFoundPage }),
+      });
+
+      expect(() => createRouter(appRoutes, { initialPath: "/secret" })).toThrow(
+        'Guard for route "secret" returned a Promise',
+      );
+    });
+
+    it("falls back to notFound for a malformed percent-encoded param", () => {
+      const appRoutes = routes({
+        item: route("/item/:id", {
+          params: t.object({ id: t.string() }),
+          component: TodoDetail,
+        }),
+        notFound: route("*", { component: NotFoundPage }),
+      });
+
+      const router = createRouter(appRoutes, { initialPath: "/item/%E0%A4%A" });
+
+      expect(router.current.name).toBe("notFound");
+    });
+
+    it.each([[[]], [["a"]], [["a,b", "c"]]])(
+      "round-trips the array search param %j",
+      (tags) => {
+        const appRoutes = routes({
+          list: route("/list", {
+            search: t.object({ tags: t.array(t.string()) }),
+            component: TodoDetail,
+          }),
+          notFound: route("*", { component: NotFoundPage }),
+        });
+        const { path } = appRoutes.list({ search: { tags } });
+
+        const router = createRouter(appRoutes, { initialPath: path });
+
+        expect(router.current.search).toEqual({ tags });
+      },
+    );
+
     it("restores the previous route on router.back()", () => {
       const appRoutes = routes({
         home: route("/", { component: HomePage }),

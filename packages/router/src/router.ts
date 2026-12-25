@@ -26,6 +26,12 @@ export interface RouterOptions {
   readonly onTrace?: (event: TraceEvent<RouterStoreCtx, RouterStoreState>) => void;
 }
 
+/**
+ * How a navigation updates the history. `"traversed"` means the history already
+ * moved (Back or Forward), so its entry only changes if a guard overrides it.
+ */
+type HistoryMode = "push" | "replace" | "traversed";
+
 export interface NavigateOptions {
   readonly replace?: boolean;
 }
@@ -148,7 +154,7 @@ export function createRouter<T extends RouteTable<any>>(
 
   function commitMatch(
     nextMatch: RouteMatch,
-    historyMode: "push" | "replace" | "none",
+    historyMode: HistoryMode,
   ): RouteMatch {
     if (historyMode === "push") {
       history.push(nextMatch.path);
@@ -162,7 +168,7 @@ export function createRouter<T extends RouteTable<any>>(
 
   function navigateInternal(
     rawUrl: string,
-    historyMode: "push" | "replace" | "none",
+    historyMode: HistoryMode,
   ): RouteMatch {
     if (routerStore.stopped) return routerStore.current;
     const fromPath = routerStore.current.path;
@@ -180,6 +186,9 @@ export function createRouter<T extends RouteTable<any>>(
         reason: "guard",
         timestamp: clock(),
       });
+      if (historyMode === "traversed") {
+        history.replace(fromPath);
+      }
       return routerStore.current;
     }
     if (resolution.redirected) {
@@ -198,11 +207,16 @@ export function createRouter<T extends RouteTable<any>>(
       name: resolution.match.name,
       timestamp: clock(),
     });
-    return commitMatch(resolution.match, historyMode);
+    const overridesTraversal =
+      historyMode === "traversed" && resolution.redirected;
+    return commitMatch(
+      resolution.match,
+      overridesTraversal ? "replace" : historyMode,
+    );
   }
 
   unlistenHistory = history.listen((nextPath) => {
-    navigateInternal(nextPath, "none");
+    navigateInternal(nextPath, "traversed");
   });
 
   const navigate = (

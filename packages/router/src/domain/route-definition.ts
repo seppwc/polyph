@@ -15,7 +15,9 @@ export function route<
 >(
   path: string,
   config: RouteConfig<TComponent, TParams, TSearch, TChildren, TStores>,
-): RouteDefinition<TComponent, TParams, TSearch, TChildren, TStores> {
+): NoInfer<
+  RouteDefinition<TComponent, TParams, TSearch, TChildren, TStores>
+> {
   if (!path || typeof path !== "string") {
     throw new Error("route(path, config) requires a non-empty path string.");
   }
