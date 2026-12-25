@@ -1,3 +1,4 @@
+import type { RawStringRecord } from "../coercion/string-coercion";
 import type { StandardSchemaV1 } from "../standard-schema/spec";
 import {
   createSyncSchemaParsers,
@@ -38,8 +39,11 @@ export interface TSchema<
   readonly ast: Ast;
   readonly "~standard": SyncStandardSchemaProps<Input, Output>;
   readonly coerceString?: ((raw: string) => unknown) | undefined;
+  readonly coerceStringList?:
+    | ((raw: ReadonlyArray<string>) => unknown)
+    | undefined;
   readonly coerceRecord?:
-    | ((raw: Readonly<Record<string, string>>) => Record<string, unknown>)
+    | ((raw: RawStringRecord) => Record<string, unknown>)
     | undefined;
 }
 
@@ -47,8 +51,11 @@ export type AnyTSchema = TSchema<any, any, any>;
 
 export interface SchemaCoercers {
   readonly coerceString?: ((raw: string) => unknown) | undefined;
+  readonly coerceStringList?:
+    | ((raw: ReadonlyArray<string>) => unknown)
+    | undefined;
   readonly coerceRecord?:
-    | ((raw: Readonly<Record<string, string>>) => Record<string, unknown>)
+    | ((raw: RawStringRecord) => Record<string, unknown>)
     | undefined;
 }
 
@@ -69,6 +76,9 @@ export function createSchema<Input, Output, Ast extends SchemaAst>(
     safeParse,
     parse,
     ...(coercers.coerceString ? { coerceString: coercers.coerceString } : {}),
+    ...(coercers.coerceStringList
+      ? { coerceStringList: coercers.coerceStringList }
+      : {}),
     ...(coercers.coerceRecord ? { coerceRecord: coercers.coerceRecord } : {}),
   };
 }
