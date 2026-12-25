@@ -1,4 +1,4 @@
-import { createSignal, onCleanup, useContext, type JSX } from "solid-js";
+import { createRenderEffect, createSignal, onCleanup, useContext, type JSX } from "solid-js";
 import type { RouteMatch, RouterInstance } from "@polyph/router";
 import { scheduleUpdate } from "../../runtime/mount/scheduler";
 import { MountRegistryContext } from "../../runtime/registry/registry";
@@ -22,7 +22,13 @@ export function Router(props: RouterProps): JSX.Element {
     });
   });
 
+  const initialTitle = document.title;
+  createRenderEffect(() => {
+    document.title = match().title ?? initialTitle;
+  });
+
   onCleanup(() => {
+    document.title = initialTitle;
     unsub();
     unregisterRouter?.();
   });

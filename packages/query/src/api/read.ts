@@ -7,6 +7,7 @@ import {
 import type {
   BoundReadEndpoint,
   EndpointBindingSelector,
+  ReadBindingOptions,
   ReadEndpoint,
   ReadEndpointConfig,
   ReadEndpointNoArgsConfig,
@@ -83,6 +84,7 @@ export function read<
     runParsed,
     from<TProps = any, TCtx = any, TEvent = any, TResult = any>(
       selector: EndpointBindingSelector<TProps, TCtx, TEvent, TResult>,
+      options?: ReadBindingOptions,
     ): BoundReadEndpoint<
       any,
       any,
@@ -96,6 +98,7 @@ export function read<
         kind: "bound-read",
         endpoint,
         select: selector,
+        ...(options ? { options } : {}),
       };
     },
   } as ReadEndpoint<any, any, StandardSchemaV1.InferOutput<ReturnsSchema>>;

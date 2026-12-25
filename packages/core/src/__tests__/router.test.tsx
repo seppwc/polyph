@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  Boundary,
   Link,
   Outlet,
   Router,
   component,
   createRouter,
+  lazy,
   route,
   routes,
   store,
@@ -453,6 +455,123 @@ describe("Typed Router JSX primitives (<Router>, <Link>, <Outlet>)", () => {
     expect(textOf(app, "page")).toBe("About");
     expect(app.snapshot().route?.name).toBe("about");
   });
+
+  it("titles the page after the deepest route that has a title", async () => {
+    document.title = "My app";
+    const Page = component("Page", { view: () => <p>Page</p> });
+    const Layout = component("Layout", { view: () => <Outlet /> });
+    const appRoutes = routes({
+      home: route("/", { component: Page }),
+      todos: route("/todos", {
+        title: "Todos",
+        component: Layout,
+        children: {
+          list: route("/", { component: Page }),
+          detail: route("/:id", {
+            params: t.object({ id: t.string() }),
+            title: ({ params }) => `Todo ${params.id}`,
+            component: Page,
+          }),
+        },
+      }),
+      notFound: route("*", { component: FallbackNotFound, title: "Not found" }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/todos/7" });
+    const app = trackApp(mount(() => <Router router={router} />));
+    const titles = [document.title];
+
+    for (const path of ["/todos", "/nowhere", "/"]) {
+      router.replayPath!(path);
+      await app.flush();
+      titles.push(document.title);
+    }
+
+    expect(titles).toEqual(["Todo 7", "Todos", "Not found", "My app"]);
+  });
+
+  it("loads a lazy page once, when it is first shown", async () => {
+    let loadCount = 0;
+    const Page = component("Page", {
+      props: { id: t.string() },
+      view: ({ props }) => <p data-testid="page">{props.id}</p>,
+    });
+    const appRoutes = routes({
+      home: route("/", { component: FallbackNotFound }),
+      page: route("/:id", {
+        params: t.object({ id: t.string() }),
+        component: lazy(
+          async () => {
+            loadCount += 1;
+            await settle();
+            return Page;
+          },
+          { loading: () => <p data-testid="page">Loading</p> },
+        ),
+      }),
+      notFound: route("*", { component: FallbackNotFound }),
+    });
+    const router = createRouter(appRoutes, { initialPath: "/" });
+    const app = trackApp(mount(() => <Router router={router} />));
+    const counts = [loadCount];
+
+    router.navigate(appRoutes.page({ id: "1" }));
+    await app.flush();
+    const whileLoading = textOf(app, "page");
+    await settle();
+    await settle();
+    const afterLoading = textOf(app, "page");
+    router.navigate(appRoutes.page({ id: "2" }));
+    await app.flush();
+    counts.push(loadCount);
+
+    expect([whileLoading, afterLoading, textOf(app, "page")]).toEqual([
+      "Loading",
+      "1",
+      "2",
+    ]);
+    expect(counts).toEqual([0, 1]);
+  });
+
+  it("offers to load a lazy page again after a failure", async () => {
+    const attempts = [
+      () => Promise.reject(new Error("Offline")),
+      () => Promise.resolve(FallbackNotFound),
+    ];
+    const Page = lazy(() => attempts.shift()!(), {
+      error: (error, retry) => (
+        <button data-testid="page" onClick={retry}>
+          {error.message}
+        </button>
+      ),
+    });
+    const app = trackApp(mount(() => <Page />));
+    await settle();
+    const afterFailure = textOf(app, "page");
+
+    app.container.querySelector("button")!.click();
+    await settle();
+
+    expect([afterFailure, textOf(app, "page")]).toEqual(["Offline", "Not Found"]);
+  });
+
+  it("sends a failed load to the nearest boundary without an error view", async () => {
+    const Page = lazy(() => Promise.reject(new Error("Offline")));
+    const app = trackApp(
+      mount(() => (
+        <Boundary fallback={(error) => <p data-testid="page">{error.message}</p>}>
+          <Page />
+        </Boundary>
+      )),
+    );
+
+    await settle();
+
+    expect(textOf(app, "page")).toBe("Offline");
+  });
+
+  function settle(): Promise<void> {
+    return new Promise((resolve) => setTimeout(resolve, 0));
+  }
 
   function trackApp(app: MountedApp): MountedApp {
     mountedApps.push(app);
