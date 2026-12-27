@@ -6,6 +6,9 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "@polyph/cli#test": {
+      "dependsOn": ["build"]
+    },
     "test:watch": {
       "outputMode": "hash-only",
       "cache": false
