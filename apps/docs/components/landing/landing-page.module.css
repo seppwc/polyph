@@ -59,9 +59,12 @@
 }
 
 .heroMark {
-  width: 4.5rem;
+  position: absolute;
+  z-index: -1;
+  top: calc(3rem + 3vw);
+  right: 0.5rem;
+  width: 22vw;
   height: auto;
-  margin: 0 0 1.75rem 0.5rem;
   overflow: visible;
   transform: rotate(12deg);
 }
@@ -69,12 +72,9 @@
 /* Beside the headline, ending above the lead, which is wider than the headline. */
 @media (min-width: 640px) {
   .heroMark {
-    position: absolute;
-    z-index: -1;
     top: clamp(2.75rem, 6vw, 4.5rem);
     right: 1rem;
     width: 14vw;
-    margin: 0;
   }
 }
 
@@ -92,7 +92,7 @@
   stroke: var(--lp-highlight);
   stroke-width: 4;
   transform: translate(var(--echo-x), var(--echo-y));
-  animation: fan-out 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  animation: fan-out 2400ms 200ms cubic-bezier(0.3, 0, 0.2, 1) backwards;
 }
 
 .heroMarkNearEcho {
@@ -135,6 +135,14 @@
   letter-spacing: -0.04em;
   max-width: 15ch;
   text-wrap: balance;
+}
+
+/* Four short lines on phones, which leaves room for the mark beside them. */
+@media (max-width: 639px) {
+  .headline {
+    max-width: 5.5em;
+    font-size: clamp(2rem, 10vw, 3.5rem);
+  }
 }
 
 .headlineHighlight {
