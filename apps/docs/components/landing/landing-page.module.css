@@ -107,6 +107,10 @@
   transform: rotate(var(--mark-tilt));
 }
 
+.heroMarkFade {
+  z-index: -1;
+}
+
 @media (min-width: 640px) {
   .masthead {
     font-size: clamp(2.4rem, 7.2vw, 5rem);

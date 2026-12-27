@@ -47,3 +47,55 @@ export function HeroMark() {
     </svg>
   );
 }
+
+/**
+ * A copy of the symbol that fades out to the left. It lies under `HeroMark` and
+ * shows only through the notch that the headline cuts out of it. The fade runs
+ * across the stem, whose left and right edges are at x 108 and x 170.
+ */
+export function HeroMarkFade() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      className={`${styles.heroMark} ${styles.heroMarkFade}`}
+      viewBox="90 60 236 285"
+      fill="none"
+      aria-hidden="true"
+    >
+      <defs>
+        <linearGradient
+          id="polyph-hero-fade-gradient"
+          x1="118"
+          y1="0"
+          x2="146"
+          y2="0"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#fff" stopOpacity="0" />
+          <stop offset="1" stopColor="#fff" />
+        </linearGradient>
+        <mask
+          id="polyph-hero-fade-mask"
+          maskUnits="userSpaceOnUse"
+          x="90"
+          y="60"
+          width="236"
+          height="285"
+        >
+          <rect
+            x="90"
+            y="60"
+            width="236"
+            height="285"
+            fill="url(#polyph-hero-fade-gradient)"
+          />
+        </mask>
+      </defs>
+      <path
+        d={LOGO_MARK_PATH}
+        fill="url(#polyph-hero-mark-gradient)"
+        mask="url(#polyph-hero-fade-mask)"
+      />
+    </svg>
+  );
+}

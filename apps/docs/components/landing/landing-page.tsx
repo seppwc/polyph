@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { MachineDemo } from "../machine-demo";
-import { HeroMark } from "./hero-mark";
+import { HeroMark, HeroMarkFade } from "./hero-mark";
 import { InstallCommand } from "./install-command";
 import styles from "./landing-page.module.css";
 
@@ -145,6 +145,7 @@ export function LandingPage() {
     <main className={styles.page}>
       <header className={styles.hero}>
         <div className={styles.masthead}>
+          <HeroMarkFade />
           <div className={styles.heroArt} aria-hidden="true">
             <HeroMark />
             <div className={`${styles.headline} ${styles.cutout}`}>
