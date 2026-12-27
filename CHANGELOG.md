@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.5.0 (2026-12-27)
+
+### Features
+
+- feat: use SolidJS libraries without Vite settings (#36) (`d496d8d`)
+
+### Bug Fixes
+
+- fix(cli): run each command once when installed with npm (#35) (`5bda7f8`)
+- fix(core): show form errors after a click instead of during it (#34) (`28e0048`)
+
+### Documentation
+
+- docs: describe 0.4.0 as the published version (#33) (`49de2b0`)
+
 ## v0.4.0 (2026-12-27)
 
 ### Features
