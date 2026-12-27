@@ -1,0 +1,186 @@
+import { UnreleasedNote } from "../../../components/unreleased-note";
+
+# Sign-Up Form
+
+You will build a form that checks what people type, saves it, and says what went wrong when saving fails.
+
+<UnreleasedNote />
+
+Start from a project set up as in [Getting Started](/docs/getting-started).
+
+## 1. Describe What You Accept
+
+The schema is the single source for the types, the checks and the error messages:
+
+```ts filename="src/accounts.api.ts"
+import { query, t } from "polyph";
+
+export const NewAccount = t.object({
+  email: t.email(),
+  password: t.string({ min: 8, message: "Use at least 8 characters" }),
+  plan: t.enum(["free", "team"]),
+});
+
+export const createAccount = query.write({
+  args: NewAccount,
+  returns: t.object({ id: t.string() }),
+  run: async (account) => {
+    const response = await fetch("/api/accounts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(account),
+    });
+    if (!response.ok) throw new Error("Could not create the account");
+    return response.json();
+  },
+});
+```
+
+## 2. Name the States
+
+Before you write any markup, list what the form can be doing: `editing`, `saving` or `saved`. Then say what moves it from one to the next.
+
+- `form.submit` names the event that a valid form sends. Its fields come from that event's schema.
+- `invoke` runs the request while the form is `saving`. Both outcomes are required, so a failed request cannot be forgotten.
+- `saving` does not handle `signUp`, so a second click does nothing.
+
+```tsx filename="src/SignUpForm.polyph.tsx"
+import { component, mock } from "polyph";
+import { createAccount, NewAccount } from "./accounts.api";
+
+export const SignUpForm = component("SignUpForm", {
+  events: { signUp: NewAccount },
+  form: {
+    submit: "signUp",
+    initial: { email: "", password: "", plan: "free" },
+  },
+  initial: "editing",
+  ctx: { error: null as string | null },
+  states: {
+    editing: {
+      on: { signUp: { to: "saving", assign: () => ({ error: null }) } },
+    },
+    saving: {
+      invoke: {
+        run: createAccount.from(({ event }) => event),
+        onDone: { to: "saved" },
+        onError: {
+          to: "editing",
+          assign: (_, { error }) => ({ error: error.message }),
+        },
+      },
+    },
+    saved: {},
+  },
+  view: ({ ctx, form, state }) => (
+    <main>
+      <h1>Create an account</h1>
+      {state === "saved" ? (
+        <p role="status" aria-label="Account created">
+          Account created
+        </p>
+      ) : (
+        <form {...form.props}>
+          <label>
+            Email
+            <input type="email" aria-label="Email" {...form.field("email")} />
+          </label>
+          <p {...form.errorProps("email")} />
+          <label>
+            Password
+            <input
+              type="password"
+              aria-label="Password"
+              {...form.field("password")}
+            />
+          </label>
+          <p {...form.errorProps("password")} />
+          <label>
+            Plan
+            <select aria-label="Plan" {...form.field("plan")}>
+              <option value="free">Free</option>
+              <option value="team">Team</option>
+            </select>
+          </label>
+          {ctx.error ? (
+            <p role="alert" aria-label={ctx.error}>
+              {ctx.error}
+            </p>
+          ) : null}
+          <button disabled={state === "saving"}>Create account</button>
+        </form>
+      )}
+    </main>
+  ),
+  examples: [
+    {
+      name: "creates an account",
+      mocks: [mock(createAccount, { id: "1" })],
+      steps: [
+        { input: { role: "textbox", name: "Email" }, value: "ada@example.com" },
+        { input: { name: "Password" }, value: "analytical" },
+        { click: { role: "button", name: "Create account" } },
+      ],
+      expect: {
+        state: "saved",
+        a11y: [{ role: "status", name: "Account created" }],
+      },
+    },
+    {
+      name: "explains a short password and sends nothing",
+      steps: [
+        { input: { role: "textbox", name: "Email" }, value: "ada@example.com" },
+        { input: { name: "Password" }, value: "short" },
+        { click: { role: "button", name: "Create account" } },
+      ],
+      expect: {
+        state: "editing",
+        a11y: [{ role: "alert", name: "Use at least 8 characters" }],
+      },
+    },
+    {
+      name: "shows why saving failed",
+      mocks: [mock.error(createAccount, "Could not create the account")],
+      steps: [
+        { input: { role: "textbox", name: "Email" }, value: "ada@example.com" },
+        { input: { name: "Password" }, value: "analytical" },
+        { click: { role: "button", name: "Create account" } },
+      ],
+      expect: {
+        state: "editing",
+        a11y: [{ role: "alert", name: "Could not create the account" }],
+      },
+    },
+  ],
+});
+```
+
+A message appears when someone leaves a field with a value that does not fit. Pressing Enter with invalid values shows all messages, moves focus to the first field that needs attention, and sends nothing. You did not write any of that.
+
+## 3. Show It
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { SignUpForm } from "./SignUpForm.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => SignUpForm({}), { target });
+```
+
+## 4. Check It
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/
+```
+
+The three examples cover the three ways out of the form: saved, stopped by a rule, and refused by the server. None of them needs a running backend.
+
+To see the form itself, run `pnpm exec vite`. Without a server behind `/api/accounts`, a valid form ends in the error message, which is the third example.
+
+## Where to Go Next
+
+- Fill in an existing record: `initial` in `form` also takes a function of `props`. See [Forms](/docs/core/components#forms-form).
+- Split a long form into steps: [Multi-Step Checkout](/docs/tutorials/checkout-steps).

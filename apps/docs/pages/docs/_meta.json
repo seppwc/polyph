@@ -7,7 +7,11 @@
   },
   "why-polyph": "Why Polyph",
   "getting-started": "Getting Started",
-  "tutorial": "Tutorial",
+  "tutorials": "Tutorials",
+  "tutorial": {
+    "title": "Tutorial",
+    "display": "hidden"
+  },
   "core": "Core",
   "stores": "Stores",
   "router": "Router",

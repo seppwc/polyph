@@ -1,0 +1,278 @@
+import { UnreleasedNote } from "../../../components/unreleased-note";
+
+# Sign-In and Protected Pages
+
+You will build an account page that only signed-in people can open, a sign-in page that leads to it, and a session that survives a reload.
+
+<UnreleasedNote />
+
+Start from a project set up as in [Getting Started](/docs/getting-started).
+
+> A guard decides what the browser shows. It does not protect data. Your server must check every request itself.
+
+## 1. Keep the Session in a Store
+
+A store holds what several pages share. `persist` saves the listed values in the browser.
+
+```ts filename="src/session.ts"
+import { store, t } from "polyph";
+
+export function createSessionStore() {
+  return store("Session", {
+    initial: "ready",
+    ctx: { name: null as string | null },
+    persist: ["name"],
+    events: { signedIn: t.string(), signedOut: null },
+    states: {
+      ready: {
+        on: {
+          signedIn: { assign: (_, { event }) => ({ name: event }) },
+          signedOut: { assign: () => ({ name: null }) },
+        },
+      },
+    },
+  });
+}
+
+export const SessionStore = createSessionStore();
+```
+
+After a reload a store starts in its `initial` state with the saved `ctx`. That is why this one has a single state and answers "is someone signed in?" with `ctx.name`.
+
+This example stores a name. Keep real credentials in a cookie that scripts cannot read.
+
+## 2. Build the Sign-In Page
+
+When the request succeeds, `effect` tells the store, and the `done` state leaves the page with `redirect`.
+
+```ts filename="src/session.api.ts"
+import { query, t } from "polyph";
+
+export const Credentials = t.object({
+  name: t.string({ min: 1, message: "Enter your name" }),
+  password: t.string({ min: 1, message: "Enter your password" }),
+});
+
+export const signIn = query.write({
+  args: Credentials,
+  returns: t.object({ name: t.string() }),
+  run: async ({ name, password }) => {
+    if (password !== "open sesame") throw new Error("Wrong password");
+    return { name };
+  },
+});
+```
+
+```tsx filename="src/SignInPage.polyph.tsx"
+import { component, mock, type RedirectTarget } from "polyph";
+import { appRoutes } from "./routes";
+import { createSessionStore, SessionStore } from "./session";
+import { Credentials, signIn } from "./session.api";
+
+export const SignInPage = component("SignInPage", {
+  stores: { session: SessionStore },
+  events: { submit: Credentials },
+  form: { submit: "submit" },
+  initial: "editing",
+  ctx: { error: null as string | null },
+  states: {
+    editing: {
+      on: { submit: { to: "checking", assign: () => ({ error: null }) } },
+    },
+    checking: {
+      invoke: {
+        run: signIn.from(({ event }) => event),
+        onDone: {
+          to: "done",
+          effect: (_, { event, stores }) =>
+            stores.session.send("signedIn", event.name),
+        },
+        onError: {
+          to: "editing",
+          assign: (_, { error }) => ({ error: error.message }),
+        },
+      },
+    },
+    done: { redirect: (): RedirectTarget => appRoutes.account() },
+  },
+  view: ({ ctx, form, state }) => (
+    <main>
+      <h1>Sign in</h1>
+      <form {...form.props}>
+        <label>
+          Name
+          <input aria-label="Name" {...form.field("name")} />
+        </label>
+        <p {...form.errorProps("name")} />
+        <label>
+          Password
+          <input
+            type="password"
+            aria-label="Password"
+            {...form.field("password")}
+          />
+        </label>
+        <p {...form.errorProps("password")} />
+        {ctx.error ? (
+          <p role="alert" aria-label={ctx.error}>
+            {ctx.error}
+          </p>
+        ) : null}
+        <button disabled={state === "checking"}>Sign in</button>
+      </form>
+    </main>
+  ),
+  examples: [
+    {
+      name: "signs in",
+      stores: [createSessionStore()],
+      mocks: [mock(signIn, { name: "Ada" })],
+      steps: [
+        { input: { role: "textbox", name: "Name" }, value: "Ada" },
+        { input: { name: "Password" }, value: "open sesame" },
+        { click: { role: "button", name: "Sign in" } },
+      ],
+      expect: { state: "done" },
+    },
+    {
+      name: "says when the password is wrong",
+      stores: [createSessionStore()],
+      mocks: [mock.error(signIn, "Wrong password")],
+      steps: [
+        { input: { role: "textbox", name: "Name" }, value: "Ada" },
+        { input: { name: "Password" }, value: "guess" },
+        { click: { role: "button", name: "Sign in" } },
+      ],
+      expect: {
+        state: "editing",
+        a11y: [{ role: "alert", name: "Wrong password" }],
+      },
+    },
+  ],
+});
+```
+
+The return type `RedirectTarget` is needed because the page and the route table refer to each other.
+
+## 3. Build the Account Page
+
+Signing out works the same way: clear the store, then move to a state that redirects.
+
+```tsx filename="src/AccountPage.polyph.tsx"
+import { component, type RedirectTarget } from "polyph";
+import { appRoutes } from "./routes";
+import { createSessionStore, SessionStore } from "./session";
+
+export const AccountPage = component("AccountPage", {
+  stores: { session: SessionStore },
+  events: { signOut: null },
+  initial: "open",
+  states: {
+    open: {
+      on: {
+        signOut: {
+          to: "left",
+          effect: (_, { stores }) => stores.session.send("signedOut"),
+        },
+      },
+    },
+    left: { redirect: (): RedirectTarget => appRoutes.signIn() },
+  },
+  view: ({ send, stores }) => (
+    <main>
+      <h1>Your account</h1>
+      <p>Signed in as {stores.session.ctx.name}</p>
+      <button type="button" onClick={() => send("signOut")}>
+        Sign out
+      </button>
+    </main>
+  ),
+  examples: [
+    {
+      name: "signs out",
+      stores: [createSessionStore()],
+      steps: [{ click: { role: "button", name: "Sign out" } }],
+      expect: { state: "left" },
+    },
+  ],
+});
+```
+
+## 4. Guard the Route
+
+`guard` runs before a page is shown. It returns `true` to let the visitor in, or `redirect` to send them elsewhere.
+
+```ts filename="src/routes.ts"
+import { route, routes } from "polyph";
+import { AccountPage } from "./AccountPage.polyph";
+import { NotFoundPage } from "./NotFoundPage.polyph";
+import { SignInPage } from "./SignInPage.polyph";
+
+export const appRoutes = routes({
+  account: route("/", {
+    title: "Your account",
+    component: AccountPage,
+    guard: ({ stores, redirect }) =>
+      stores.session.ctx.name ? true : redirect("signIn"),
+  }),
+  signIn: route("/sign-in", { title: "Sign in", component: SignInPage }),
+  notFound: route("*", { title: "Not found", component: NotFoundPage }),
+});
+```
+
+```tsx filename="src/NotFoundPage.polyph.tsx"
+import { component } from "polyph";
+
+export const NotFoundPage = component("NotFoundPage", {
+  view: () => <h1>Page not found</h1>,
+});
+```
+
+Guards see only the stores that you give to the router. Pass a function, so that they read the current values:
+
+```tsx filename="src/App.polyph.tsx"
+import { component, createRouter, Router } from "polyph";
+import { appRoutes } from "./routes";
+import { createSessionStore, SessionStore } from "./session";
+
+export const App = component("App", {
+  stores: { session: SessionStore },
+  view: ({ stores }) => {
+    const router = createRouter(appRoutes, {
+      stores: () => ({ session: stores.session.snapshot() }),
+    });
+    return <Router router={router} />;
+  },
+  examples: [
+    {
+      name: "sends a visitor who is not signed in to the sign-in page",
+      stores: [createSessionStore()],
+      expect: { a11y: [{ role: "heading", name: "Sign in", level: 1 }] },
+    },
+  ],
+});
+```
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { App } from "./App.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => App({}), { target });
+```
+
+## 5. Try It
+
+Run `pnpm exec vite` and open the address it prints. You land on the sign-in page. Enter any name and the password `open sesame`. Reload, and you are still signed in. Sign out, and `/` leads back to the sign-in page.
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/
+```
+
+## Where to Go Next
+
+- Protect several pages at once: put them in `children` of one guarded route. See [Nest Routes in a Layout](/docs/router#nest-routes-in-a-layout).
+- Clear other stores on sign-out: [Cross-Store Event Subscriptions](/docs/stores#cross-store-event-subscriptions).

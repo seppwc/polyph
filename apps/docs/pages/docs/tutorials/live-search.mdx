@@ -1,0 +1,176 @@
+import { UnreleasedNote } from "../../../components/unreleased-note";
+
+# Search as You Type
+
+You will build a search box that waits for a pause in typing, keeps the old results on screen while new ones load, and never shows results for an outdated search.
+
+<UnreleasedNote />
+
+Start from a project set up as in [Getting Started](/docs/getting-started).
+
+## 1. Add the Endpoint
+
+This one searches a list in memory, after a short delay, so that you can follow along without a backend.
+
+```ts filename="src/cities.api.ts"
+import { query, t } from "polyph";
+
+const RESPONSE_DELAY_MS = 400;
+const cities = ["Lagos", "Lima", "Lisbon", "London", "Oslo", "Osaka", "Paris"];
+
+export const searchCities = query.read({
+  args: t.object({ term: t.string() }),
+  returns: t.array(t.string()),
+  run: async ({ term }) => {
+    await new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS));
+    return cities.filter((city) =>
+      city.toLowerCase().includes(term.toLowerCase()),
+    );
+  },
+});
+```
+
+## 2. Wait for a Pause
+
+Keep two values: `text` is what the box shows, and `term` is what you search for. The machine copies one to the other when typing stops.
+
+- Each keystroke enters `typing` again, which starts its `after` timer from zero.
+- When 250 milliseconds pass without a keystroke, the timer moves to `idle` and sets `term`.
+- `initialTerm` lets a parent open the search with a term already in place. The examples use it to reach the results without waiting for the timer.
+- The query reads `term`, so it runs once per pause. While `term` is empty it returns `null`, which skips the request.
+
+```tsx filename="src/CitySearch.polyph.tsx"
+import { component, Each, mock, t } from "polyph";
+import { searchCities } from "./cities.api";
+
+export const CitySearch = component("CitySearch", {
+  props: { initialTerm: t.default(t.string(), "") },
+  events: { type: t.string() },
+  initial: "idle",
+  ctx: (props) => ({ text: props.initialTerm, term: props.initialTerm }),
+  states: {
+    idle: {
+      on: {
+        type: { to: "typing", assign: (_, { event }) => ({ text: event }) },
+      },
+    },
+    typing: {
+      on: {
+        type: { to: "typing", assign: (_, { event }) => ({ text: event }) },
+      },
+      after: {
+        250: { to: "idle", assign: (ctx) => ({ term: ctx.text.trim() }) },
+      },
+    },
+  },
+  queries: {
+    cities: searchCities.from(
+      ({ ctx }) => (ctx.term === "" ? null : { term: ctx.term }),
+      { keepPrevious: true },
+    ),
+  },
+  view: ({ ctx, queries, send }) => (
+    <main>
+      <h1>Find a city</h1>
+      <input
+        type="search"
+        aria-label="City"
+        value={ctx.text}
+        onInput={(event) => send("type", event.currentTarget.value)}
+      />
+      <section aria-label="Results" aria-busy={queries.cities.isPrevious}>
+        {queries.cities.match({
+          idle: () => <p>Type a name to start.</p>,
+          loading: () => (
+            <p role="status" aria-label="Searching">
+              Searching
+            </p>
+          ),
+          error: (error, retry) => (
+            <button type="button" onClick={retry}>
+              {error.message}. Try again
+            </button>
+          ),
+          ready: (cities) =>
+            cities.length === 0 ? (
+              <p role="status" aria-label="No matches">
+                No matches
+              </p>
+            ) : (
+              <ul>
+                <Each items={cities} key={(city) => city}>
+                  {(city) => <li>{city}</li>}
+                </Each>
+              </ul>
+            ),
+        })}
+      </section>
+    </main>
+  ),
+  examples: [
+    {
+      name: "asks for a name before searching",
+      expect: { state: "idle", ctx: { term: "" } },
+    },
+    {
+      name: "waits for a pause before searching",
+      steps: [{ input: { name: "City" }, value: "lis" }],
+      expect: { state: "typing", ctx: { text: "lis", term: "" } },
+    },
+    {
+      name: "lists the matches",
+      props: { initialTerm: "lis" },
+      mocks: [mock(searchCities, ["Lisbon"])],
+      expect: { a11y: [{ role: "listitem", name: "Lisbon" }] },
+    },
+    {
+      name: "says when nothing matches",
+      props: { initialTerm: "zzz" },
+      mocks: [mock(searchCities, [])],
+      expect: { a11y: [{ role: "status", name: "No matches" }] },
+    },
+    {
+      name: "shows that it is searching",
+      props: { initialTerm: "lis" },
+      mocks: [mock.pending(searchCities)],
+      expect: { a11y: [{ role: "status", name: "Searching" }] },
+    },
+    {
+      name: "offers to try again when searching fails",
+      props: { initialTerm: "lis" },
+      mocks: [mock.error(searchCities, "Offline")],
+      expect: { a11y: [{ role: "button", name: "Offline. Try again" }] },
+    },
+  ],
+});
+```
+
+`keepPrevious` is what stops the list from flashing. While a new search runs, `match` still gives you the old results and `isPrevious` is `true`, which the example passes on as `aria-busy`.
+
+Outdated answers need no code. Each `term` has its own entry in the cache, and the view always reads the entry for the current one.
+
+## 3. Show It
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { CitySearch } from "./CitySearch.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => CitySearch({}), { target });
+```
+
+Run `pnpm exec vite` and type `li`. Then continue to `lis`: Lima and Lisbon stay visible until the shorter list arrives.
+
+## 4. Check It
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/
+```
+
+## Where to Go Next
+
+- Keep the search in the URL, so that it can be shared: [Params and Search](/docs/router#params-and-search).
+- Page through long results: [Pagination and Filters](/docs/core/query#pagination-and-filters-with-keepprevious).
