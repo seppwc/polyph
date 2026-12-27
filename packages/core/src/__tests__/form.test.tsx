@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { component, flushSync, mount, t, type MountedApp } from "../index";
 
 const SignUp = t.object({
@@ -57,6 +57,44 @@ describe("form", () => {
     expect(message("email").textContent).toBe("Enter a valid email address");
     expect(field("email").getAttribute("aria-invalid")).toBe("true");
     expect(field("email").getAttribute("aria-describedby")).toBe(message("email").id);
+  });
+
+  it("keeps the layout still while a button is being clicked", async () => {
+    app = mountSignUp();
+    type("email", "ada");
+
+    press(app.container.querySelector("button")!);
+    field("email").dispatchEvent(new Event("blur"));
+    flushSync();
+    const whilePressed = message("email").hidden;
+    release();
+
+    expect(whilePressed).toBe(true);
+    await vi.waitFor(() => expect(message("email").hidden).toBe(false));
+  });
+
+  it("shows the error at once when a select is opened, which may never report the release", () => {
+    app = mountSignUp();
+    type("email", "ada");
+
+    press(field("plan"));
+    field("email").dispatchEvent(new Event("blur"));
+    flushSync();
+
+    expect(message("email").hidden).toBe(false);
+  });
+
+  it("shows no error when the click resets the form", async () => {
+    app = mountSignUp();
+    type("email", "ada");
+
+    press(app.container.querySelector("button")!);
+    field("email").dispatchEvent(new Event("blur"));
+    type("email", "");
+    release();
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(message("email").hidden).toBe(true);
   });
 
   it("says that an empty field is required", () => {
@@ -144,6 +182,10 @@ describe("form", () => {
           <input aria-label="Age" {...form.field("age")} />
           <p {...form.errorProps("age")} />
           <input aria-label="Referrer" {...form.field("referrer")} />
+          <select aria-label="Plan" {...form.field("plan")}>
+            <option>free</option>
+            <option>pro</option>
+          </select>
           <input type="checkbox" aria-label="Terms" {...form.field("terms")} />
           <button>Sign up</button>
         </form>
@@ -168,6 +210,14 @@ describe("form", () => {
     field(name).value = value;
     field(name).dispatchEvent(new Event("input", { bubbles: true }));
     flushSync();
+  }
+
+  function press(element: Element): void {
+    element.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+  }
+
+  function release(): void {
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
   }
 
   function submit(): void {
