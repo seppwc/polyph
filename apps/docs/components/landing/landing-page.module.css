@@ -60,6 +60,8 @@
 
 /* Sets the headline size, so that the mark can be placed relative to the text in em. */
 .masthead {
+  --mark-tilt: 12deg;
+
   position: relative;
   font-size: clamp(2rem, 10vw, 3.5rem);
 }
@@ -75,16 +77,21 @@
 }
 
 /* The filter in hero-mark.tsx removes everything drawn in this blue. */
+/* Slanted by the tilt of the mark, so that the cuts run parallel to its stem. */
 .cutout {
   position: relative;
+  transform: skewX(calc(-1 * var(--mark-tilt)));
 }
 
-/* The shadows widen each block without changing where the lines wrap. */
+/*
+ * The shadows widen each block without changing where the lines wrap. They are
+ * wide enough to keep the slanted ends clear of the text.
+ */
 .cutoutLines {
   background: #0000ff;
   box-shadow:
-    -0.14em 0 #0000ff,
-    0.14em 0 #0000ff;
+    -0.34em 0 #0000ff,
+    0.34em 0 #0000ff;
   color: #0000ff;
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -97,7 +104,7 @@
   width: 3.4em;
   height: auto;
   overflow: visible;
-  transform: rotate(12deg);
+  transform: rotate(var(--mark-tilt));
 }
 
 @media (min-width: 640px) {
@@ -107,7 +114,7 @@
 
   .heroMark {
     top: -0.6em;
-    left: 8.2em;
+    left: 8.7em;
     width: 3.5em;
   }
 
