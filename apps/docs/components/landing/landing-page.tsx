@@ -1,6 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { MachineDemo } from "../machine-demo";
+import { HeroMark } from "./hero-mark";
 import { InstallCommand } from "./install-command";
 import styles from "./landing-page.module.css";
 
@@ -133,6 +134,7 @@ export function LandingPage() {
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
+        <HeroMark />
         <h1 className={styles.headline}>
           Built for <span className={styles.headlineHighlight}>AI</span> to
           write. Built for you to{" "}

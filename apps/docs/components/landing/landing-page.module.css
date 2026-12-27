@@ -50,7 +50,78 @@
 }
 
 .hero {
+  position: relative;
+  isolation: isolate;
   padding: clamp(3rem, 8vw, 6rem) 0 2.5rem;
+}
+
+.heroMark {
+  width: 4.5rem;
+  height: auto;
+  margin: 0 0 1.75rem 0.5rem;
+  overflow: visible;
+  transform: rotate(12deg);
+}
+
+/* Beside the headline, ending above the lead, which is wider than the headline. */
+@media (min-width: 640px) {
+  .heroMark {
+    position: absolute;
+    z-index: -1;
+    top: clamp(2.75rem, 6vw, 4.5rem);
+    right: 1rem;
+    width: 14vw;
+    margin: 0;
+  }
+}
+
+/* Wide enough for the mark to stand next to the lead as well. */
+@media (min-width: 1100px) {
+  .heroMark {
+    right: 0.5rem;
+    width: min(20vw, 17.5rem);
+  }
+}
+
+.heroMarkNearEcho,
+.heroMarkMiddleEcho,
+.heroMarkFarEcho {
+  stroke: var(--lp-accent);
+  stroke-width: 2;
+  transform: translate(var(--echo-x), var(--echo-y));
+  animation: fan-out 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+
+.heroMarkNearEcho {
+  --echo-x: 12px;
+  --echo-y: -12px;
+  opacity: 0.6;
+}
+
+.heroMarkMiddleEcho {
+  --echo-x: 24px;
+  --echo-y: -24px;
+  opacity: 0.35;
+}
+
+.heroMarkFarEcho {
+  --echo-x: 36px;
+  --echo-y: -36px;
+  opacity: 0.18;
+}
+
+@keyframes fan-out {
+  from {
+    transform: translate(0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .heroMarkNearEcho,
+  .heroMarkMiddleEcho,
+  .heroMarkFarEcho {
+    animation: none;
+  }
 }
 
 .headline {
