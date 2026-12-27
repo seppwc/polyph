@@ -95,19 +95,19 @@
 .heroMarkNearEcho {
   --echo-x: 12px;
   --echo-y: -12px;
-  opacity: 0.6;
+  opacity: 0.9;
 }
 
 .heroMarkMiddleEcho {
   --echo-x: 24px;
   --echo-y: -24px;
-  opacity: 0.35;
+  opacity: 0.4;
 }
 
 .heroMarkFarEcho {
   --echo-x: 36px;
   --echo-y: -36px;
-  opacity: 0.18;
+  opacity: 0.12;
 }
 
 @keyframes fan-out {
