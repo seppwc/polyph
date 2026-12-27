@@ -20,6 +20,7 @@ import { HeroEditor } from "../../components/hero-editor";
 - **One way to do each thing:** Polyph removes redundant patterns so generated code stays uniform and predictable.
 - **Compile-time guardrails:** `@polyph/compiler` catches React habits, XState v4 habits, direct state mutations, missing error handlers, and impure views before runtime.
 - **Self-healing diagnostics:** Every `POLYPHxxx` error emits a `why` explanation and a machine-readable `fix` payload so coding agents recover in one pass.
+- **SolidJS ecosystem:** Polyph renders with SolidJS, so [Solid component libraries](/docs/guides/solid-libraries) such as Kobalte and Ark UI work inside a `view`.
 - **Deterministic runtime:** Finite statecharts, serializable `ctx`, `snapshot()`, `log()`, `replay()`, and `polyph test` fuzzing make every bug reproducible.
 
 ## Explore the Documentation
@@ -33,5 +34,5 @@ import { HeroEditor } from "../../components/hero-editor";
 - [Compiler (`/docs/compiler`)](/docs/compiler) — Vite plugin, structured diagnostics, and the `POLYPHxxx` rule reference.
 - [Diagnostics (`/docs/diagnostics`)](/docs/diagnostics) — Every `POLYPHxxx` code with an example.
 - [CLI (`/docs/cli`)](/docs/cli) — Terminal and CI workflows with `polyph check`, `polyph test`, `polyph digest`, and `polyph new`.
-- [Guides (`/docs/guides`)](/docs/guides/coming-from-react) — Coming from React, coding agents, debugging, and upgrading.
+- [Guides (`/docs/guides`)](/docs/guides/coming-from-react) — Coming from React, SolidJS libraries, coding agents, debugging, and upgrading.
 - [API Overview (`/docs/api`)](/docs/api) — Every export, with a link to its description.

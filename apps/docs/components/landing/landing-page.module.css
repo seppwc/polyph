@@ -200,6 +200,10 @@
   overflow-wrap: anywhere;
 }
 
+.afterPanel {
+  margin-top: 1.25rem;
+}
+
 .failure {
   font-weight: 700;
   color: #fca5a5;

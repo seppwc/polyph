@@ -14,6 +14,16 @@ const FORGOTTEN_ERROR_CODE = `saving: {
   },
 },`;
 
+const SOLID_COMPONENT_CODE = `import { Switch } from "@kobalte/core/switch";
+
+<Switch checked={ctx.hasAlerts} onChange={(isOn) => send("setAlerts", isOn)}>
+  <Switch.Input />
+  <Switch.Control>
+    <Switch.Thumb />
+  </Switch.Control>
+  <Switch.Label>Alerts</Switch.Label>
+</Switch>`;
+
 const COUNTEREXAMPLE_STEPS = [
   { event: "next", state: "delivery" },
   { event: "next", state: "review" },
@@ -218,6 +228,25 @@ export function LandingPage() {
       </section>
 
       <section className={styles.section}>
+        <h2>Bring your SolidJS components</h2>
+        <p className={styles.sectionLead}>
+          Polyph renders with SolidJS, so you do not start from an empty shelf.
+          Use accessible dialogs, switches and sliders from Kobalte or Ark UI,
+          and icons from Lucide. They draw the interface, and your states decide
+          what it does.
+        </p>
+        <figure className={styles.panel}>
+          <figcaption>Settings.polyph.tsx</figcaption>
+          <pre>{SOLID_COMPONENT_CODE}</pre>
+        </figure>
+        <p className={styles.afterPanel}>
+          <Link href="/docs/guides/solid-libraries">
+            Use a SolidJS library in Polyph
+          </Link>
+        </p>
+      </section>
+
+      <section className={styles.section}>
         <h2>Three commands close the loop</h2>
         <p className={styles.sectionLead}>
           An agent can write a component, check it and correct it without a
@@ -250,8 +279,8 @@ export function LandingPage() {
             server rendering.
           </li>
           <li>
-            <strong>There is no component library,</strong> and React components
-            do not work in it.
+            <strong>React components do not work in it,</strong> and neither do
+            libraries made for Solid 2.
           </li>
           <li>
             <strong>It needs Vite 5 or 6.</strong>

@@ -1,0 +1,114 @@
+import { Callout } from "nextra/components";
+
+# Using SolidJS Libraries
+
+Polyph renders with [SolidJS](https://www.solidjs.com) underneath, so components from Solid libraries work inside a Polyph `view`. You can take accessible dialogs, switches and icons from the Solid ecosystem and keep your behavior in Polyph states.
+
+These libraries were checked with Polyph 0.3.0: [Kobalte](https://kobalte.dev) 0.13, [Ark UI](https://ark-ui.com) 5 and [Lucide](https://lucide.dev) icons.
+
+<Callout type="warning">
+  Polyph 0.3.0 is on `main` but not yet on npm. With the published 0.2.0 the
+  components below work in the browser, but `polyph test` cannot find the switch
+  by its label, so the "turns alerts on" example fails.
+</Callout>
+
+## 1. Install Solid 1 and a Library
+
+Polyph uses Solid 1. Libraries made for Solid 2, such as Kobalte 2, do not fit, so pin the versions:
+
+```bash
+pnpm add solid-js@1 @kobalte/core@0.13 lucide-solid@0
+```
+
+## 2. Configure Vite
+
+```ts filename="vite.config.ts"
+import { defineConfig } from "vite";
+import { polyph } from "@polyph/compiler/vite";
+
+export default defineConfig({
+  plugins: [polyph()],
+  optimizeDeps: {
+    include: ["polyph", "polyph/dom", "solid-js", "solid-js/web", "solid-js/store"],
+  },
+  ssr: {
+    noExternal: ["@kobalte/core", "lucide-solid"],
+  },
+});
+```
+
+- `optimizeDeps` makes Polyph and the libraries share one copy of Solid during development. Without it, the console warns about multiple instances.
+- `ssr.noExternal` lets `polyph test` load the browser version of each library. List every Solid library you use by name.
+
+## 3. Use the Components
+
+Import them like any other component. Pass values from `ctx`, and call `send` in their handlers:
+
+```tsx filename="src/Settings.polyph.tsx"
+import { Dialog } from "@kobalte/core/dialog";
+import { Switch } from "@kobalte/core/switch";
+import { Bell } from "lucide-solid";
+import { component, t } from "polyph";
+
+export const Settings = component("Settings", {
+  events: { setAlerts: t.boolean(), setOpen: t.boolean() },
+  initial: "ready",
+  ctx: { hasAlerts: false, isOpen: false },
+  states: {
+    ready: {
+      on: {
+        setAlerts: { assign: (_, { event }) => ({ hasAlerts: event }) },
+        setOpen: { assign: (_, { event }) => ({ isOpen: event }) },
+      },
+    },
+  },
+  view: ({ ctx, send }) => (
+    <main>
+      <Bell aria-hidden="true" />
+      <Switch
+        checked={ctx.hasAlerts}
+        onChange={(isOn) => send("setAlerts", isOn)}
+      >
+        <Switch.Input />
+        <Switch.Control>
+          <Switch.Thumb />
+        </Switch.Control>
+        <Switch.Label>Alerts</Switch.Label>
+      </Switch>
+      <Dialog
+        open={ctx.isOpen}
+        onOpenChange={(isOpen) => send("setOpen", isOpen)}
+      >
+        <Dialog.Trigger>Delete account</Dialog.Trigger>
+        <Dialog.Portal>
+          <Dialog.Overlay />
+          <Dialog.Content>
+            <Dialog.Title>Delete your account?</Dialog.Title>
+            <Dialog.CloseButton>Keep it</Dialog.CloseButton>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog>
+    </main>
+  ),
+  examples: [
+    {
+      name: "turns alerts on",
+      steps: [{ click: { role: "switch", name: "Alerts" } }],
+      expect: { state: "ready", ctx: { hasAlerts: true } },
+    },
+    {
+      name: "opens the dialog",
+      steps: [{ click: { role: "button", name: "Delete account" } }],
+      expect: { state: "ready", ctx: { isOpen: true } },
+    },
+  ],
+});
+```
+
+Kobalte moves focus into the dialog, keeps it there and closes on Escape. Polyph decides what being open means, and both show up in `snapshot()` and `polyph test`. These components come without styles, so add your own.
+
+## What Does Not Work
+
+- **Libraries for Solid 2.** Check that `solid-js` version 1 satisfies the library's peer dependency.
+- **Copy-and-paste kits.** Polyph compiles `*.polyph.tsx` files only, so Solid source files that you copy into your project are not compiled. Use libraries that you install.
+- **React libraries.** For a library that works on plain DOM elements, use [`connect`](/docs/core/components#libraries-timers-and-sockets-connect).

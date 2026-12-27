@@ -13,6 +13,7 @@ Polyph is a TypeScript frontend framework built for AI to write.
 - **One way to do each thing:** Polyph uses one canonical pattern for state, data fetching, schemas, and views.
 - **Machine-first state:** Every stateful component uses a finite statechart with serializable `ctx`.
 - **Fine-grained DOM rendering:** `view` runs once per component instance over a `solid-js` and `dom-expressions` signal graph.
+- **SolidJS ecosystem:** Component libraries made for Solid 1, such as Kobalte and Ark UI, work inside a `view`. See [Using SolidJS Libraries](./apps/docs/pages/docs/guides/solid-libraries.mdx).
 - **Compiler-checked rules:** Strict single-file diagnostics (`POLYPHxxx`) include structured reasons and fixes.
 
 ## Packages
