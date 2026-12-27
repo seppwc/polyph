@@ -24,6 +24,28 @@ const SOLID_COMPONENT_CODE = `import { Switch } from "@kobalte/core/switch";
   <Switch.Label>Alerts</Switch.Label>
 </Switch>`;
 
+const MCP_CONFIG = `{
+  "mcpServers": {
+    "polyph": {
+      "command": "pnpm",
+      "args": ["exec", "polyph", "mcp"]
+    }
+  }
+}`;
+
+const RUNNING_APP_EXCERPT = `"component": "Checkout",
+"state": "delivery",
+"ctx": {
+  "address": "12 Rue Cler",
+  "express": false,
+  "error": null
+},
+"a11y": [
+  …
+  { "role": "button", "name": "Back" },
+  { "role": "button", "name": "Continue to review" }
+]`;
+
 const COUNTEREXAMPLE_STEPS = [
   { event: "next", state: "delivery" },
   { event: "next", state: "review" },
@@ -259,6 +281,31 @@ export function LandingPage() {
         <p>
           <Link href="/docs/guides/coding-agents">
             Set up your coding agent
+          </Link>
+        </p>
+      </section>
+
+      <section className={styles.section}>
+        <h2>Your agent sees the app you have open</h2>
+        <p className={styles.sectionLead}>
+          Polyph comes with an MCP server. Through it, your agent reads the page
+          in your browser during development: its state, its data and the buttons
+          on screen, without a screenshot. It can also check, test and look up
+          errors with the same tools you use.
+        </p>
+        <div className={styles.pair}>
+          <figure className={styles.panel}>
+            <figcaption>Your agent&apos;s MCP settings</figcaption>
+            <pre>{MCP_CONFIG}</pre>
+          </figure>
+          <figure className={styles.panel}>
+            <figcaption>What polyph_app returns, shortened</figcaption>
+            <pre>{RUNNING_APP_EXCERPT}</pre>
+          </figure>
+        </div>
+        <p className={styles.afterPanel}>
+          <Link href="/docs/cli#connect-an-agent-polyph-mcp">
+            Connect your agent
           </Link>
         </p>
       </section>
