@@ -6,7 +6,7 @@
   --lp-accent: #8a5f00;
   /* For large text and decoration only: too light for small text. */
   --lp-highlight: #e6a100;
-  --lp-frost: rgba(244, 244, 244, 0.7);
+  --lp-frost: 244 244 244;
   --lp-frost-edge: rgba(255, 255, 255, 0.9);
 
   position: relative;
@@ -25,7 +25,7 @@
   --lp-surface: #18181c;
   --lp-accent: #ffb040;
   --lp-highlight: #ffb040;
-  --lp-frost: rgba(17, 17, 17, 0.65);
+  --lp-frost: 17 17 17;
   --lp-frost-edge: rgba(255, 255, 255, 0.25);
 }
 
@@ -87,6 +87,9 @@
  * the other end behind the text.
  */
 .frostedPane {
+  /* Clearer on phones, where the glass covers more of a smaller mark. */
+  --frost-opacity: 0.45;
+  --frost-blur: 0.07em;
   position: absolute;
   z-index: -1;
   top: -0.1em;
@@ -97,9 +100,9 @@
   border-left: 0;
   /* A wide sweep that echoes the bowl of the mark, and a tight corner below it. */
   border-radius: 0 0.7em 0.18em 0;
-  background: var(--lp-frost);
-  -webkit-backdrop-filter: blur(0.13em);
-  backdrop-filter: blur(0.13em);
+  background: rgb(var(--lp-frost) / var(--frost-opacity));
+  -webkit-backdrop-filter: blur(var(--frost-blur));
+  backdrop-filter: blur(var(--frost-blur));
   -webkit-mask-image: linear-gradient(to right, transparent, #000 40%);
   mask-image: linear-gradient(to right, transparent, #000 40%);
   transform: skewX(calc(-1 * var(--mark-tilt)));
@@ -117,6 +120,8 @@
   }
 
   .frostedPane {
+    --frost-opacity: 0.7;
+    --frost-blur: 0.13em;
     left: 6.6em;
     width: 2.97em;
     height: 2.3em;
