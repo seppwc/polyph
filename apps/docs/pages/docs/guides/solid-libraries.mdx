@@ -2,7 +2,7 @@
 
 Polyph renders with [SolidJS](https://www.solidjs.com) underneath, so components from Solid libraries work inside a Polyph `view`. You can take accessible dialogs, switches and icons from the Solid ecosystem and keep your behavior in Polyph states.
 
-These libraries were checked with Polyph 0.4.0: [Kobalte](https://kobalte.dev) 0.13, [Ark UI](https://ark-ui.com) 5 and [Lucide](https://lucide.dev) icons.
+These libraries were checked with Polyph 0.5.0: [Kobalte](https://kobalte.dev) 0.13, [Ark UI](https://ark-ui.com) 5 and [Lucide](https://lucide.dev) icons.
 
 ## 1. Install Solid 1 and a Library
 
@@ -12,9 +12,9 @@ Polyph uses Solid 1. Libraries made for Solid 2, such as Kobalte 2, do not fit, 
 pnpm add solid-js@1 @kobalte/core@0.13 lucide-solid@0
 ```
 
-## 2. Configure Vite _(0.4.0)_
+## 2. Configure Vite
 
-> The next release does this for you: with only `polyph()` in `plugins`, it finds the Solid libraries in your `package.json`. This is on `main` and not yet released.
+`polyph()` is all you need. It finds the Solid libraries in your `package.json` and sets up Vite and `polyph test` for them:
 
 ```ts filename="vite.config.ts"
 import { defineConfig } from "vite";
@@ -22,17 +22,10 @@ import { polyph } from "@polyph/compiler/vite";
 
 export default defineConfig({
   plugins: [polyph()],
-  optimizeDeps: {
-    include: ["polyph", "polyph/dom", "solid-js", "solid-js/web", "solid-js/store"],
-  },
-  ssr: {
-    noExternal: ["@kobalte/core", "lucide-solid"],
-  },
 });
 ```
 
-- `optimizeDeps` makes Polyph and the libraries share one copy of Solid during development. Without it, the console warns about multiple instances.
-- `ssr.noExternal` lets `polyph test` load the browser version of each library. List every Solid library you use by name.
+Before 0.5.0 you had to list the libraries under `ssr.noExternal` and the Solid packages under `optimizeDeps.include`. You can remove those settings.
 
 ## 3. Use the Components
 
