@@ -15,6 +15,7 @@ import { VIRTUAL_HMR_ID, wrapComponentsForHmr } from "./codegen/hmr";
 import { compileCode } from "./core/compile";
 import { formatDiagnostic } from "./core/format";
 import { isPolyphFile, PolyphCompileError } from "./core/types";
+import { findSolidLibraries, isInstalled } from "./solid-libraries";
 
 export interface PolyphViteOptions {
   readonly include?: RegExp | ((id: string) => boolean);
@@ -151,6 +152,15 @@ function readJsonBody(req: IncomingMessage): Promise<unknown> {
   });
 }
 
+/** What Polyph and Solid libraries must share one copy of during development. */
+const SHARED_WITH_SOLID_LIBRARIES = [
+  "polyph",
+  "polyph/dom",
+  "solid-js",
+  "solid-js/web",
+  "solid-js/store",
+];
+
 const RESOLVED_VIRTUAL_HMR_ID = "\0virtual:polyph-hmr";
 
 const HMR_RUNTIME_CODE = `import { createMemo, createSignal, untrack } from "solid-js";
@@ -215,6 +225,21 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
   return {
     name: "polyph",
     enforce: "pre",
+    config(userConfig) {
+      const root = userConfig.root ?? process.cwd();
+      const libraries = findSolidLibraries(root);
+      if (libraries.length === 0) return;
+
+      const canPrebundle =
+        !userConfig.optimizeDeps?.noDiscovery && isInstalled(root, "solid-js");
+      return {
+        // `polyph test` would otherwise get their server builds, which render nothing.
+        ssr: { noExternal: libraries },
+        ...(canPrebundle && {
+          optimizeDeps: { include: SHARED_WITH_SOLID_LIBRARIES },
+        }),
+      };
+    },
     configResolved(config) {
       isDevServer = config.command === "serve";
       rootDir = config.root;
