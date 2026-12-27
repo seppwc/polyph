@@ -134,7 +134,8 @@ export function LandingPage() {
     <main className={styles.page}>
       <header className={styles.hero}>
         <h1 className={styles.headline}>
-          Built for AI to write. Built for you to{" "}
+          Built for <span className={styles.headlineHighlight}>AI</span> to
+          write. Built for you to{" "}
           <span className={styles.headlineHighlight}>trust</span>.
         </h1>
         <p className={styles.lead}>
