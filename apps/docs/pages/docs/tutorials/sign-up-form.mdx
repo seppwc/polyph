@@ -168,13 +168,13 @@ mount(() => SignUpForm({}), { target });
 ## 4. Check It
 
 ```bash
-pnpm exec polyph check src/ --strict
-pnpm exec polyph test src/
+npx polyph check src/ --strict
+npx polyph test src/
 ```
 
 The three examples cover the three ways out of the form: saved, stopped by a rule, and refused by the server. None of them needs a running backend.
 
-To see the form itself, run `pnpm exec vite`. Without a server behind `/api/accounts`, a valid form ends in the error message, which is the third example.
+To see the form itself, run `npx vite`. Without a server behind `/api/accounts`, a valid form ends in the error message, which is the third example.
 
 ## Where to Go Next
 

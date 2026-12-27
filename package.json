@@ -4,7 +4,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "turbo run test --filter='./packages/*'",
+    "test": "turbo run test --filter='./packages/*' --filter=docs",
     "test:watch": "turbo run test:watch",
     "build": "turbo run build",
     "dev": "turbo run dev",

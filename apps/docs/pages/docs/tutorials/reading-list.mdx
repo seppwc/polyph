@@ -390,13 +390,13 @@ mount(() => App({}), { target });
 </html>
 ```
 
-Run `pnpm exec vite` and open the address it prints. Add a book without a title to see the error, then add one with a title.
+Run `npx vite` and open the address it prints. Add a book without a title to see the error, then add one with a title.
 
 ## 7. Check It
 
 ```bash
-pnpm exec polyph check src/ --strict
-pnpm exec polyph test src/ --suggest
+npx polyph check src/ --strict
+npx polyph test src/ --suggest
 ```
 
 `check` reads the code, and `test` runs the examples. `--suggest` also lists transitions that no example goes through. Here it finds none for `AddBook`, except adding a second book after the first.

@@ -12,8 +12,8 @@ This guide sets up a Polyph project with `polyph`, `@polyph/compiler`, and Vite.
 Install the runtime, compiler, and CLI packages in your project.
 
 ```bash
-pnpm add polyph
-pnpm add -D @polyph/cli @polyph/compiler vite@6 typescript@5
+npm install polyph
+npm install -D @polyph/cli @polyph/compiler vite@6 typescript@5
 ```
 
 ## Configure Vite
@@ -113,21 +113,21 @@ if (!target) throw new Error('Element "#app" not found');
 mount(() => Counter({}), { target });
 ```
 
-Start it with `pnpm exec vite`. Saving a component replaces it in the open page, starting from its initial state. Stores and cached data are kept.
+Start it with `npx vite`. Saving a component replaces it in the open page, starting from its initial state. Stores and cached data are kept.
 
 ## Run Compiler Checks and Tests
 
 Run `polyph check` and `polyph test` from your terminal to validate `*.polyph.tsx` files and execute co-located `examples`.
 
 ```bash
-pnpm exec polyph check src/ --strict
-pnpm exec polyph test src/ --json
+npx polyph check src/ --strict
+npx polyph test src/ --json
 ```
 
 Generate a compact, version-pinned API digest for coding agents with `polyph digest`:
 
 ```bash
-pnpm exec polyph digest
+npx polyph digest
 ```
 
 `polyph digest --write` saves it as `llms.txt` and adds a section about it to `AGENTS.md`, where coding agents look first. `polyph mcp` serves the same commands to agents as tools. See [CLI](/docs/cli#connect-an-agent-polyph-mcp).

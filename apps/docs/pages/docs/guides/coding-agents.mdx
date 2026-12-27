@@ -5,7 +5,7 @@ Polyph is meant to be written by coding agents. This guide sets one up so that i
 ## 1. Tell the Agent About Polyph
 
 ```bash
-pnpm exec polyph digest --write
+npx polyph digest --write
 ```
 
 This writes `llms.txt`, a short description of the API with one working example per concept and everything your app defines. It also adds a section to `AGENTS.md` that tells the agent to read it and which commands to run. The section sits between `<!-- polyph:start -->` and `<!-- polyph:end -->`; the rest of the file is yours and stays as it is.
@@ -19,7 +19,7 @@ Agents that support the Model Context Protocol can call Polyph directly:
 ```json
 {
   "mcpServers": {
-    "polyph": { "command": "pnpm", "args": ["exec", "polyph", "mcp"] }
+    "polyph": { "command": "npx", "args": ["polyph", "mcp"] }
   }
 }
 ```
@@ -48,7 +48,7 @@ The parts of a component that decide its behavior are data, so you can review th
 ## Keep It Honest in CI
 
 ```bash
-pnpm exec tsc --noEmit
-pnpm exec polyph check src/ --strict
-pnpm exec polyph test src/
+npx tsc --noEmit
+npx polyph check src/ --strict
+npx polyph test src/
 ```
