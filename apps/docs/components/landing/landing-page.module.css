@@ -6,6 +6,8 @@
   --lp-accent: #8a5f00;
   /* For large text and decoration only: too light for small text. */
   --lp-highlight: #e6a100;
+  --lp-frost: rgba(244, 244, 244, 0.6);
+  --lp-frost-edge: rgba(255, 255, 255, 0.9);
 
   position: relative;
   z-index: 2;
@@ -23,6 +25,8 @@
   --lp-surface: #18181c;
   --lp-accent: #ffb040;
   --lp-highlight: #ffb040;
+  --lp-frost: rgba(17, 17, 17, 0.55);
+  --lp-frost-edge: rgba(255, 255, 255, 0.25);
 }
 
 .page a:focus-visible,
@@ -66,39 +70,9 @@
   font-size: clamp(2rem, 10vw, 3.5rem);
 }
 
-/* The mark, with a block cut out of it behind each line of the headline. */
-.heroArt {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  filter: url("#polyph-hero-cutout");
-  pointer-events: none;
-  user-select: none;
-}
-
-/* The filter in hero-mark.tsx removes everything drawn in this blue. */
-/* Slanted by the tilt of the mark, so that the cuts run parallel to its stem. */
-.cutout {
-  position: relative;
-  transform: skewX(calc(-1 * var(--mark-tilt)));
-}
-
-/*
- * The shadows widen each block without changing where the lines wrap. They are
- * wide enough to keep the slanted ends clear of the text.
- */
-.cutoutLines {
-  background: #0000ff;
-  box-shadow:
-    -0.34em 0 #0000ff,
-    0.34em 0 #0000ff;
-  color: #0000ff;
-  -webkit-box-decoration-break: clone;
-  box-decoration-break: clone;
-}
-
 .heroMark {
   position: absolute;
+  z-index: -1;
   top: -0.05em;
   left: 5em;
   width: 3.4em;
@@ -107,8 +81,26 @@
   transform: rotate(var(--mark-tilt));
 }
 
-.heroMarkFade {
+/*
+ * Frosted glass between the mark and the end of the headline line that overlaps
+ * it. Its slanted end runs parallel to the stem of the mark, and the mask hides
+ * the other end behind the text.
+ */
+.frostedPane {
+  position: absolute;
   z-index: -1;
+  top: 1.95em;
+  left: 4em;
+  width: 1.7em;
+  height: 1.2em;
+  border: 1px solid var(--lp-frost-edge);
+  border-left: 0;
+  background: var(--lp-frost);
+  -webkit-backdrop-filter: blur(0.13em);
+  backdrop-filter: blur(0.13em);
+  -webkit-mask-image: linear-gradient(to right, transparent 30%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 30%, #000 70%);
+  transform: skewX(calc(-1 * var(--mark-tilt)));
 }
 
 @media (min-width: 640px) {
@@ -120,6 +112,12 @@
     top: -0.6em;
     left: 8.7em;
     width: 3.5em;
+  }
+
+  .frostedPane {
+    top: 0.93em;
+    left: 7.5em;
+    width: 1.97em;
   }
 
   /* Ends before the mark, which reaches below the headline. */
@@ -188,24 +186,6 @@
 
 .headlineHighlight {
   color: var(--lp-highlight);
-}
-
-/*
- * The words next to the stem of the mark: "you" on phones, "trust" on wider
- * screens. Their blocks cross the whole stem, which makes room for the fade.
- */
-.cutoutLines .besideMark {
-  box-shadow: 0.8em 0 #0000ff;
-}
-
-@media (min-width: 640px) {
-  .cutoutLines .besideMark {
-    box-shadow: 1.1em 0 #0000ff;
-  }
-}
-
-.cutoutLines .headlineHighlight {
-  color: inherit;
 }
 
 .lead {

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { MachineDemo } from "../machine-demo";
-import { HeroMark, HeroMarkFade } from "./hero-mark";
+import { HeroMark } from "./hero-mark";
 import { InstallCommand } from "./install-command";
 import styles from "./landing-page.module.css";
 
@@ -130,36 +130,17 @@ const TUTORIALS = [
   },
 ];
 
-/** Rendered twice: as the heading, and to size the blocks cut out of the mark behind it. */
-function Headline() {
-  return (
-    <>
-      Built for <span className={styles.headlineHighlight}>AI</span> to write.
-      Built for <span className={styles.besideMark}>you</span> to{" "}
-      <span className={`${styles.headlineHighlight} ${styles.besideMark}`}>
-        trust
-      </span>
-      .
-    </>
-  );
-}
-
 export function LandingPage() {
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
         <div className={styles.masthead}>
-          <HeroMarkFade />
-          <div className={styles.heroArt} aria-hidden="true">
-            <HeroMark />
-            <div className={`${styles.headline} ${styles.cutout}`}>
-              <span className={styles.cutoutLines}>
-                <Headline />
-              </span>
-            </div>
-          </div>
+          <HeroMark />
+          <div className={styles.frostedPane} aria-hidden="true" />
           <h1 className={styles.headline}>
-            <Headline />
+            Built for <span className={styles.headlineHighlight}>AI</span> to
+            write. Built for you to{" "}
+            <span className={styles.headlineHighlight}>trust</span>.
           </h1>
         </div>
         <p className={styles.lead}>
