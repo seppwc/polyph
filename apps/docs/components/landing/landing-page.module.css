@@ -98,8 +98,6 @@
   height: 4.3em;
   border: 1px solid var(--lp-frost-edge);
   border-left: 0;
-  /* A wide sweep that echoes the bowl of the mark, and a tight corner below it. */
-  border-radius: 0 0.7em 0.18em 0;
   background: rgb(var(--lp-frost) / var(--frost-opacity));
   -webkit-backdrop-filter: blur(var(--frost-blur));
   backdrop-filter: blur(var(--frost-blur));
