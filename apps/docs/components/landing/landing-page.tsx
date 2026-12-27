@@ -130,7 +130,7 @@ const TUTORIALS = [
   },
 ];
 
-/** Rendered twice: as the heading, and as the shape cut out of the mark behind it. */
+/** Rendered twice: as the heading, and to size the blocks cut out of the mark behind it. */
 function Headline() {
   return (
     <>
@@ -148,7 +148,9 @@ export function LandingPage() {
           <div className={styles.heroArt} aria-hidden="true">
             <HeroMark />
             <div className={`${styles.headline} ${styles.cutout}`}>
-              <Headline />
+              <span className={styles.cutoutLines}>
+                <Headline />
+              </span>
             </div>
           </div>
           <h1 className={styles.headline}>

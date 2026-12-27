@@ -64,7 +64,7 @@
   font-size: clamp(2rem, 10vw, 3.5rem);
 }
 
-/* The mark, with the shape of the headline cut out of it. */
+/* The mark, with a block cut out of it behind each line of the headline. */
 .heroArt {
   position: absolute;
   z-index: -1;
@@ -77,8 +77,17 @@
 /* The filter in hero-mark.tsx removes everything drawn in this blue. */
 .cutout {
   position: relative;
+}
+
+/* The shadows widen each block without changing where the lines wrap. */
+.cutoutLines {
+  background: #0000ff;
+  box-shadow:
+    -0.14em 0 #0000ff,
+    0.14em 0 #0000ff;
   color: #0000ff;
-  -webkit-text-stroke: 0.13em #0000ff;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
 }
 
 .heroMark {
@@ -170,7 +179,7 @@
   color: var(--lp-highlight);
 }
 
-.cutout .headlineHighlight {
+.cutoutLines .headlineHighlight {
   color: inherit;
 }
 

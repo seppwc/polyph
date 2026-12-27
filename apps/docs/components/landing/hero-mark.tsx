@@ -23,7 +23,7 @@ export function HeroMark() {
           <stop stopColor="#FFEC43" />
           <stop offset="1" stopColor="#FFA132" />
         </linearGradient>
-        {/* Finds the solid blue text, grows it by a pixel to cover its soft edge, and cuts it out. */}
+        {/* Finds the solid blue blocks, grows them by a pixel to cover soft edges, and cuts them out. */}
         <filter
           id="polyph-hero-cutout"
           x="-10%"
@@ -34,9 +34,9 @@ export function HeroMark() {
         >
           <feColorMatrix
             values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 4 4 -5.6"
-            result="text"
+            result="blocks"
           />
-          <feMorphology in="text" operator="dilate" radius="1" result="gap" />
+          <feMorphology in="blocks" operator="dilate" radius="1" result="gap" />
           <feComposite in="SourceGraphic" in2="gap" operator="out" />
         </filter>
       </defs>
