@@ -11,6 +11,7 @@ import {
   type AnyStandardSchema,
   type SchemaAst,
 } from "@polyph/schema";
+import { createAfterPress } from "./pointer-press";
 
 type FieldValue = string | number | boolean | null | undefined;
 
@@ -118,6 +119,7 @@ export class FormController {
   readonly setValues: (values: FieldValues) => void;
   private readonly revealed = createSignal<ReadonlySet<string>>(new Set());
   private readonly errors: () => Readonly<Record<string, string>>;
+  private readonly afterPress = createAfterPress();
 
   constructor(
     private readonly eventName: string,
@@ -191,9 +193,7 @@ export class FormController {
             onInput: (event: { currentTarget: { value: string } }) =>
               this.setValues({ [name]: event.currentTarget.value }),
           }),
-      onBlur: () => {
-        if (this.values[name] !== this.initialValues[name]) this.reveal([name]);
-      },
+      onBlur: () => this.afterPress(() => this.revealIfEdited(name)),
       "aria-invalid": error === undefined ? undefined : "true",
       "aria-describedby": error === undefined ? undefined : this.getErrorId(name),
     };
@@ -205,6 +205,10 @@ export class FormController {
 
   getError(name: string): string | undefined {
     return this.revealed[0]().has(name) ? this.errors()[name] : undefined;
+  }
+
+  private revealIfEdited(name: string): void {
+    if (this.values[name] !== this.initialValues[name]) this.reveal([name]);
   }
 
   private reveal(names: ReadonlyArray<string>): void {
