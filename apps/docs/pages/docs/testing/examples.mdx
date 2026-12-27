@@ -44,7 +44,7 @@ export const TodoPanel = component("TodoPanel", {
 - `mock.error(listTodos, "Offline")` fails with that message.
 - `mock.pending(listTodos)` never answers, for `loading` states.
 
-Before 0.3.0, `mocks` took a `Map`, which still works: `new Map([[listTodos, value]])`, with `new Error("Offline")` as the value of a failing endpoint.
+Before 0.4.0, `mocks` took a `Map`, which still works: `new Map([[listTodos, value]])`, with `new Error("Offline")` as the value of a failing endpoint.
 
 `polyph test` validates each mock return value against `endpoint.returns` at runtime.
 
