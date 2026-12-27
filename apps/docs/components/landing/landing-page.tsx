@@ -134,7 +134,8 @@ export function LandingPage() {
     <main className={styles.page}>
       <header className={styles.hero}>
         <h1 className={styles.headline}>
-          Built for AI to write. Built for you to trust.
+          Built for AI to write. Built for you to{" "}
+          <span className={styles.headlineHighlight}>trust</span>.
         </h1>
         <p className={styles.lead}>
           Polyph is a TypeScript frontend framework with one way to do each

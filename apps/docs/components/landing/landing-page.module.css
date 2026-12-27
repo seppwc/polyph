@@ -63,6 +63,10 @@
   text-wrap: balance;
 }
 
+.headlineHighlight {
+  color: var(--lp-accent);
+}
+
 .lead {
   margin: 0 0 2rem;
   font-size: clamp(1.1rem, 2vw, 1.3rem);
