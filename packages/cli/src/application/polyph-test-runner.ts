@@ -148,6 +148,7 @@ export class PolyphTestRunner {
           );
         }
       } finally {
+        await waitForTimers();
         releaseDom();
       }
     } finally {
@@ -322,4 +323,9 @@ export class PolyphTestRunner {
       durationMs: Date.now() - start,
     };
   }
+}
+
+/** Component libraries may finish cleaning up in a timer after they unmount. */
+function waitForTimers(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve));
 }

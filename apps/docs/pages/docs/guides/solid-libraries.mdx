@@ -12,7 +12,9 @@ Polyph uses Solid 1. Libraries made for Solid 2, such as Kobalte 2, do not fit, 
 pnpm add solid-js@1 @kobalte/core@0.13 lucide-solid@0
 ```
 
-## 2. Configure Vite
+## 2. Configure Vite _(0.4.0)_
+
+> The next release does this for you: with only `polyph()` in `plugins`, it finds the Solid libraries in your `package.json`. This is on `main` and not yet released.
 
 ```ts filename="vite.config.ts"
 import { defineConfig } from "vite";
