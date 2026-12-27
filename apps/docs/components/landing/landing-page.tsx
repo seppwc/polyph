@@ -221,10 +221,6 @@ export function LandingPage() {
             </li>
           ))}
         </ul>
-        <p className={styles.releaseNote}>
-          POLYPH412 and POLYPH420 are unreleased: they arrive with version
-          0.3.0, which is not on npm yet.
-        </p>
       </section>
 
       <section className={styles.section}>

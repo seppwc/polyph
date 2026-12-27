@@ -49,6 +49,8 @@
 
 ## v0.3.0 (2026-12-25)
 
+Not published to npm. These changes shipped in v0.4.0.
+
 ### Features
 
 - feat(core): add lazy pages, route titles and keepPrevious queries (`0503e18`)
