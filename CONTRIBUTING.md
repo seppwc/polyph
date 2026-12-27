@@ -55,6 +55,14 @@ Thank you for your interest in contributing to Polyph! Please take a moment to r
 7. You may use AI tools to help generate code, but you remain responsible for understanding, testing, and verifying every submitted change. Do not submit unreviewed, low-quality, or irrelevant generated code.
 8. Do not mass-submit unrelated or low-quality AI-generated pull requests. We treat that behavior as spam and may close the pull requests, block the contributor, and report the GitHub account.
 
+## Releasing
+
+Only the repository owner can release. In GitHub, open **Actions → Release → Run workflow**, keep the `main` branch, and pick `patch`, `minor` or `major`. Tick the dry run option to see the next version and changelog first.
+
+The workflow runs `scripts/release-tag.mjs`, which bumps the packages, updates `CHANGELOG.md`, and pushes the commit and a `v*` tag to `main`. The tag starts the CI workflow, which tests the packages and publishes them to npm.
+
+It needs a `RELEASE_TOKEN` secret in an environment named `release-tag` that only allows the `main` branch. The token is a fine-grained personal access token of the owner with **Contents: Read and write** on this repository.
+
 ## AI-Assisted Contributions
 
 All contributors must follow our [AI Policy](./AI_POLICY.md) when using AI tools to assist contributions.
