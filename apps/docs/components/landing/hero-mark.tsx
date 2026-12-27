@@ -65,13 +65,18 @@ export function HeroMarkFade() {
       <defs>
         <linearGradient
           id="polyph-hero-fade-gradient"
-          x1="118"
+          x1="110"
           y1="0"
-          x2="146"
+          x2="170"
           y2="0"
           gradientUnits="userSpaceOnUse"
         >
+          {/* Eased at both ends, so that the fade has no visible start or stop. */}
           <stop stopColor="#fff" stopOpacity="0" />
+          <stop offset=".2" stopColor="#fff" stopOpacity=".07" />
+          <stop offset=".4" stopColor="#fff" stopOpacity=".3" />
+          <stop offset=".6" stopColor="#fff" stopOpacity=".65" />
+          <stop offset=".8" stopColor="#fff" stopOpacity=".92" />
           <stop offset="1" stopColor="#fff" />
         </linearGradient>
         <mask

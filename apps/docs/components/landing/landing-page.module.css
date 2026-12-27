@@ -190,6 +190,20 @@
   color: var(--lp-highlight);
 }
 
+/*
+ * The words next to the stem of the mark: "you" on phones, "trust" on wider
+ * screens. Their blocks cross the whole stem, which makes room for the fade.
+ */
+.cutoutLines .besideMark {
+  box-shadow: 0.8em 0 #0000ff;
+}
+
+@media (min-width: 640px) {
+  .cutoutLines .besideMark {
+    box-shadow: 1.1em 0 #0000ff;
+  }
+}
+
 .cutoutLines .headlineHighlight {
   color: inherit;
 }

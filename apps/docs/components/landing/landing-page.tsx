@@ -135,7 +135,11 @@ function Headline() {
   return (
     <>
       Built for <span className={styles.headlineHighlight}>AI</span> to write.
-      Built for you to <span className={styles.headlineHighlight}>trust</span>.
+      Built for <span className={styles.besideMark}>you</span> to{" "}
+      <span className={`${styles.headlineHighlight} ${styles.besideMark}`}>
+        trust
+      </span>
+      .
     </>
   );
 }
