@@ -58,31 +58,53 @@
   padding: clamp(3rem, 8vw, 6rem) 0 2.5rem;
 }
 
-.heroMark {
+/* Sets the headline size, so that the mark can be placed relative to the text in em. */
+.masthead {
+  position: relative;
+  font-size: clamp(2rem, 10vw, 3.5rem);
+}
+
+/* The mark, with the shape of the headline cut out of it. */
+.heroArt {
   position: absolute;
   z-index: -1;
-  top: calc(3rem + 3vw);
-  right: 0.5rem;
-  width: 22vw;
+  inset: 0;
+  filter: url("#polyph-hero-cutout");
+  pointer-events: none;
+  user-select: none;
+}
+
+/* The filter in hero-mark.tsx removes everything drawn in this blue. */
+.cutout {
+  position: relative;
+  color: #0000ff;
+  -webkit-text-stroke: 0.13em #0000ff;
+}
+
+.heroMark {
+  position: absolute;
+  top: -0.05em;
+  left: 5em;
+  width: 3.4em;
   height: auto;
   overflow: visible;
   transform: rotate(12deg);
 }
 
-/* Beside the headline, ending above the lead, which is wider than the headline. */
 @media (min-width: 640px) {
-  .heroMark {
-    top: clamp(2.75rem, 6vw, 4.5rem);
-    right: 1rem;
-    width: 14vw;
+  .masthead {
+    font-size: clamp(2.4rem, 7.2vw, 5rem);
   }
-}
 
-/* Wide enough for the mark to stand next to the lead as well. */
-@media (min-width: 1100px) {
   .heroMark {
-    right: 0.5rem;
-    width: min(20vw, 17.5rem);
+    top: -0.6em;
+    left: 8.2em;
+    width: 3.5em;
+  }
+
+  /* Ends before the mark, which reaches below the headline. */
+  .hero .lead {
+    max-width: min(55vw, 38rem);
   }
 }
 
@@ -129,7 +151,7 @@
 
 .headline {
   margin: 0 0 1.5rem;
-  font-size: clamp(2.4rem, 7.2vw, 5rem);
+  font-size: 1em;
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.04em;
@@ -141,12 +163,15 @@
 @media (max-width: 639px) {
   .headline {
     max-width: 5.5em;
-    font-size: clamp(2rem, 10vw, 3.5rem);
   }
 }
 
 .headlineHighlight {
   color: var(--lp-highlight);
+}
+
+.cutout .headlineHighlight {
+  color: inherit;
 }
 
 .lead {

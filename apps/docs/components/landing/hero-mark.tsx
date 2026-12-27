@@ -23,6 +23,22 @@ export function HeroMark() {
           <stop stopColor="#FFEC43" />
           <stop offset="1" stopColor="#FFA132" />
         </linearGradient>
+        {/* Finds the solid blue text, grows it by a pixel to cover its soft edge, and cuts it out. */}
+        <filter
+          id="polyph-hero-cutout"
+          x="-10%"
+          y="-50%"
+          width="120%"
+          height="220%"
+          colorInterpolationFilters="sRGB"
+        >
+          <feColorMatrix
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 4 4 -5.6"
+            result="text"
+          />
+          <feMorphology in="text" operator="dilate" radius="1" result="gap" />
+          <feComposite in="SourceGraphic" in2="gap" operator="out" />
+        </filter>
       </defs>
       <path className={styles.heroMarkFarEcho} d={LOGO_MARK_PATH} />
       <path className={styles.heroMarkMiddleEcho} d={LOGO_MARK_PATH} />

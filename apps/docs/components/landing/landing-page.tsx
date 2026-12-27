@@ -130,16 +130,31 @@ const TUTORIALS = [
   },
 ];
 
+/** Rendered twice: as the heading, and as the shape cut out of the mark behind it. */
+function Headline() {
+  return (
+    <>
+      Built for <span className={styles.headlineHighlight}>AI</span> to write.
+      Built for you to <span className={styles.headlineHighlight}>trust</span>.
+    </>
+  );
+}
+
 export function LandingPage() {
   return (
     <main className={styles.page}>
       <header className={styles.hero}>
-        <HeroMark />
-        <h1 className={styles.headline}>
-          Built for <span className={styles.headlineHighlight}>AI</span> to
-          write. Built for you to{" "}
-          <span className={styles.headlineHighlight}>trust</span>.
-        </h1>
+        <div className={styles.masthead}>
+          <div className={styles.heroArt} aria-hidden="true">
+            <HeroMark />
+            <div className={`${styles.headline} ${styles.cutout}`}>
+              <Headline />
+            </div>
+          </div>
+          <h1 className={styles.headline}>
+            <Headline />
+          </h1>
+        </div>
         <p className={styles.lead}>
           Polyph is a TypeScript frontend framework with one way to do each
           thing. The compiler catches what coding agents tend to forget, and
