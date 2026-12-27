@@ -7,7 +7,10 @@
   },
   "why-polyph": "Why Polyph",
   "getting-started": "Getting Started",
-  "tutorial": "Tutorial",
+  "tutorial": {
+    "title": "Tutorial",
+    "display": "hidden"
+  },
   "core": "Core",
   "stores": "Stores",
   "router": "Router",
@@ -17,5 +20,6 @@
   "diagnostics": "Diagnostics",
   "cli": "CLI",
   "api": "API Overview",
+  "tutorials": "Tutorials",
   "benchmark": "Benchmark"
 }

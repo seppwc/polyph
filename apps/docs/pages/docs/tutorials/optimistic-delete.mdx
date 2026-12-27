@@ -1,0 +1,193 @@
+import { UnreleasedNote } from "../../../components/unreleased-note";
+
+# Instant Delete with Undo on Failure
+
+You will build a list whose rows disappear the moment someone deletes them, and come back with a message if the server refuses.
+
+<UnreleasedNote />
+
+Start from a project set up as in [Getting Started](/docs/getting-started).
+
+## 1. Say What the Result Will Look Like
+
+`optimistic` describes the change you expect. Polyph applies it to the cached list before the request starts, and takes it back if the request fails.
+
+`query` and `args` say which cached list to change. `listNotes` takes no arguments, so `args` returns `undefined`.
+
+In this example the server refuses to delete the first note, so that you can see both outcomes:
+
+```ts filename="src/notes.api.ts"
+import { query, t } from "polyph";
+
+const RESPONSE_DELAY_MS = 800;
+const PINNED_NOTE_ID = "1";
+
+export const Note = t.object({ id: t.string(), title: t.string() });
+
+type NoteRecord = t.infer<typeof Note>;
+
+let notes: NoteRecord[] = [
+  { id: "1", title: "Pinned: house rules" },
+  { id: "2", title: "Buy milk" },
+  { id: "3", title: "Call the plumber" },
+];
+
+export const listNotes = query.read({
+  returns: t.array(Note),
+  run: async () => notes,
+});
+
+export const deleteNote = query.write({
+  args: t.object({ id: t.string() }),
+  returns: t.object({ id: t.string() }),
+  invalidates: [listNotes],
+  optimistic: {
+    query: listNotes,
+    args: () => undefined,
+    apply: (current, { id }) => current.filter((note) => note.id !== id),
+  },
+  run: async ({ id }) => {
+    await new Promise((resolve) => setTimeout(resolve, RESPONSE_DELAY_MS));
+    if (id === PINNED_NOTE_ID) throw new Error("Pinned notes stay");
+    notes = notes.filter((note) => note.id !== id);
+    return { id };
+  },
+});
+```
+
+## 2. Build the List
+
+Someone may delete a second row before the first request is done. That is what `tasks` are for: each one runs beside the others, and `key` says which row it belongs to.
+
+```tsx filename="src/NoteList.polyph.tsx"
+import { component, Each, mock, t } from "polyph";
+import { deleteNote, listNotes } from "./notes.api";
+
+export const NoteList = component("NoteList", {
+  queries: { notes: listNotes },
+  events: { remove: t.string() },
+  initial: "idle",
+  states: { idle: {} },
+  tasks: {
+    remove: {
+      run: deleteNote.from(({ event }) => ({ id: event })),
+      key: (id) => id,
+    },
+  },
+  view: ({ queries, tasks, send }) => (
+    <main>
+      <h1>Notes</h1>
+      {queries.notes.match({
+        loading: () => (
+          <p role="status" aria-label="Loading notes">
+            Loading notes
+          </p>
+        ),
+        error: (error, retry) => (
+          <button type="button" onClick={retry}>
+            {error.message}. Try again
+          </button>
+        ),
+        ready: (notes) => (
+          <ul>
+            <Each items={notes} key={(note) => note.id}>
+              {(note) => (
+                <li>
+                  {note.title}
+                  <button
+                    type="button"
+                    aria-label={`Delete ${note.title}`}
+                    onClick={() => send("remove", note.id)}
+                  >
+                    Delete
+                  </button>
+                  {tasks.remove.error(note.id) ? (
+                    <p
+                      role="alert"
+                      aria-label={tasks.remove.error(note.id)?.message}
+                    >
+                      {tasks.remove.error(note.id)?.message}
+                    </p>
+                  ) : null}
+                </li>
+              )}
+            </Each>
+          </ul>
+        ),
+      })}
+    </main>
+  ),
+  examples: [
+    {
+      name: "removes the row before the server answers",
+      mocks: [
+        mock(listNotes, [
+          { id: "1", title: "Buy milk" },
+          { id: "2", title: "Call the plumber" },
+        ]),
+        mock.pending(deleteNote),
+      ],
+      steps: [{ click: { role: "button", name: "Delete Buy milk" } }],
+      expect: {
+        a11y: [
+          { role: "button", name: "Delete Buy milk", exists: false },
+          { role: "button", name: "Delete Call the plumber" },
+        ],
+      },
+    },
+    {
+      name: "brings the row back with a reason when deleting fails",
+      mocks: [
+        mock(listNotes, [{ id: "1", title: "Buy milk" }]),
+        mock.error(deleteNote, "Pinned notes stay"),
+      ],
+      steps: [{ click: { role: "button", name: "Delete Buy milk" } }],
+      expect: {
+        a11y: [
+          { role: "button", name: "Delete Buy milk" },
+          { role: "alert", name: "Pinned notes stay" },
+        ],
+      },
+    },
+    {
+      name: "shows a loading message",
+      mocks: [mock.pending(listNotes)],
+      expect: { a11y: [{ role: "status", name: "Loading notes" }] },
+    },
+    {
+      name: "offers to try again when the list fails",
+      mocks: [mock.error(listNotes, "Offline")],
+      expect: { a11y: [{ role: "button", name: "Offline. Try again" }] },
+    },
+  ],
+});
+```
+
+The view has no code for removing or restoring a row. It shows the cached list, and the cache does both.
+
+## 3. Show It
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { NoteList } from "./NoteList.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => NoteList({}), { target });
+```
+
+Run `pnpm exec vite`. Delete **Buy milk** and it is gone at once. Delete the pinned note and it returns a moment later, with the reason below it.
+
+## 4. Check It
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/
+```
+
+`mock.pending` never answers, so the first example passes only if the row disappears without waiting for the server.
+
+## When Not to Use It
+
+Skip `optimistic` when a failure is likely or matters a lot, such as a payment. Showing success and then taking it back is worse than a short wait. Disable the button with `tasks.<event>.pending(key)` instead, as the [Reading List App](/docs/tutorials/reading-list) does.

@@ -1,0 +1,252 @@
+import { UnreleasedNote } from "../../../components/unreleased-note";
+
+# Multi-Step Checkout
+
+You will build a checkout with three steps. Nobody can skip one, going back keeps what they entered, and a rule guarantees that an incomplete order is never sent.
+
+<UnreleasedNote />
+
+Start from a project set up as in [Getting Started](/docs/getting-started).
+
+## 1. Add the Endpoint
+
+```ts filename="src/orders.api.ts"
+import { query, t } from "polyph";
+
+export const placeOrder = query.write({
+  args: t.object({ address: t.string({ min: 1 }), express: t.boolean() }),
+  returns: t.object({ id: t.string() }),
+  run: async () => ({ id: "1001" }),
+});
+```
+
+## 2. Make Each Step a State
+
+A step number in a variable can hold any number. A state can only be one of the names you list, and only the events you list lead out of it:
+
+```text
+address --next--> delivery --next--> review --confirm--> placing --> placed
+        <--back--          <--back--        <--failed----
+```
+
+- `guard` on `next` holds people in the address step until they have entered one.
+- `can("next")` asks the same guard, so the button and the rule never disagree.
+- What people enter lives in `ctx`, which stays when the state changes. Going back loses nothing.
+
+```tsx filename="src/Checkout.polyph.tsx"
+import { component, mock, t } from "polyph";
+import { placeOrder } from "./orders.api";
+
+export const Checkout = component("Checkout", {
+  events: {
+    setAddress: t.string(),
+    setExpress: t.boolean(),
+    next: null,
+    back: null,
+    confirm: null,
+  },
+  initial: "address",
+  ctx: { address: "", express: false, error: null as string | null },
+  states: {
+    address: {
+      on: {
+        setAddress: { assign: (_, { event }) => ({ address: event }) },
+        next: { to: "delivery", guard: (ctx) => ctx.address.trim() !== "" },
+      },
+    },
+    delivery: {
+      on: {
+        setExpress: { assign: (_, { event }) => ({ express: event }) },
+        next: { to: "review" },
+        back: { to: "address" },
+      },
+    },
+    review: {
+      on: {
+        confirm: { to: "placing", assign: () => ({ error: null }) },
+        back: { to: "delivery" },
+      },
+    },
+    placing: {
+      invoke: {
+        run: placeOrder.from(({ ctx }) => ({
+          address: ctx.address,
+          express: ctx.express,
+        })),
+        onDone: { to: "placed" },
+        onError: {
+          to: "review",
+          assign: (_, { error }) => ({ error: error.message }),
+        },
+      },
+    },
+    placed: {},
+  },
+  contract: {
+    never: [
+      (snap) => snap.state === "placing" && snap.ctx.address.trim() === "",
+    ],
+  },
+  view: ({ can, ctx, send, state }) => (
+    <main>
+      <h1>Checkout</h1>
+      {state === "address" ? (
+        <section aria-label="Address">
+          <input
+            aria-label="Delivery address"
+            value={ctx.address}
+            onInput={(event) => send("setAddress", event.currentTarget.value)}
+          />
+          <button
+            type="button"
+            disabled={!can("next")}
+            onClick={() => send("next")}
+          >
+            Continue to delivery
+          </button>
+        </section>
+      ) : null}
+      {state === "delivery" ? (
+        <section aria-label="Delivery">
+          <label>
+            <input
+              type="checkbox"
+              aria-label="Express delivery"
+              checked={ctx.express}
+              onChange={(event) =>
+                send("setExpress", event.currentTarget.checked)
+              }
+            />
+            Express delivery
+          </label>
+          <button type="button" onClick={() => send("back")}>
+            Back
+          </button>
+          <button type="button" onClick={() => send("next")}>
+            Continue to review
+          </button>
+        </section>
+      ) : null}
+      {state === "review" || state === "placing" ? (
+        <section aria-label="Review">
+          <p>Send to {ctx.address}</p>
+          <p>{ctx.express ? "Express delivery" : "Standard delivery"}</p>
+          {ctx.error ? (
+            <p role="alert" aria-label={ctx.error}>
+              {ctx.error}
+            </p>
+          ) : null}
+          <button
+            type="button"
+            disabled={!can("back")}
+            onClick={() => send("back")}
+          >
+            Back
+          </button>
+          <button
+            type="button"
+            disabled={!can("confirm")}
+            onClick={() => send("confirm")}
+          >
+            Place order
+          </button>
+        </section>
+      ) : null}
+      {state === "placed" ? (
+        <p role="status" aria-label="Order placed">
+          Order placed
+        </p>
+      ) : null}
+    </main>
+  ),
+  examples: [
+    {
+      name: "does not continue without an address",
+      expect: {
+        state: "address",
+        a11y: [{ role: "button", name: "Continue to delivery", disabled: true }],
+      },
+    },
+    {
+      name: "places an order",
+      mocks: [mock(placeOrder, { id: "1001" })],
+      steps: [
+        {
+          input: { role: "textbox", name: "Delivery address" },
+          value: "12 St James's Square",
+        },
+        { click: { role: "button", name: "Continue to delivery" } },
+        { click: { role: "checkbox", name: "Express delivery" } },
+        { click: { role: "button", name: "Continue to review" } },
+        { click: { role: "button", name: "Place order" } },
+      ],
+      expect: {
+        state: "placed",
+        ctx: { express: true },
+        a11y: [{ role: "status", name: "Order placed" }],
+      },
+    },
+    {
+      name: "keeps the address when going back",
+      steps: [
+        { send: "setAddress", payload: "12 St James's Square" },
+        { send: "next" },
+        { click: { role: "button", name: "Back" } },
+      ],
+      expect: { state: "address", ctx: { address: "12 St James's Square" } },
+    },
+    {
+      name: "returns to the review when the order fails",
+      mocks: [mock.error(placeOrder, "We cannot deliver there")],
+      steps: [
+        { send: "setAddress", payload: "12 St James's Square" },
+        { send: "next" },
+        { send: "next" },
+        { click: { role: "button", name: "Place order" } },
+      ],
+      expect: {
+        state: "review",
+        a11y: [{ role: "alert", name: "We cannot deliver there" }],
+      },
+    },
+  ],
+});
+```
+
+## 3. Let the Machine Look for Holes
+
+`contract.never` states the rule that matters most: no order is sent without an address. `polyph test` sends random events to the component and reports the shortest sequence that breaks the rule.
+
+```bash
+pnpm exec polyph check src/ --strict
+pnpm exec polyph test src/
+```
+
+Both pass. Now delete the `guard` from `next` and run the test again. The first example fails, and so does the rule:
+
+```text
+[FAIL] Checkout :: contract.never fuzzing (51ms)
+  Component "Checkout" violated contract.never[0] after 3 event(s).
+  Counterexample: [{"event":"next"},{"event":"next"},{"event":"confirm"}]
+```
+
+The report is a recipe: these events, in this order, send an order without an address. Put the guard back.
+
+## 4. Show It
+
+```ts filename="src/main.ts"
+import { mount } from "polyph";
+import { Checkout } from "./Checkout.polyph";
+
+const target = document.getElementById("app");
+if (!target) throw new Error('Element "#app" not found');
+
+mount(() => Checkout({}), { target });
+```
+
+Run `pnpm exec vite` and walk through the steps.
+
+## Where to Go Next
+
+- Validate a step with several fields: [Sign-Up Form](/docs/tutorials/sign-up-form).
+- Learn more about rules: [Contract](/docs/testing/contract).
