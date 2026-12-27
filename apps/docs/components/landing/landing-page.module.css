@@ -87,7 +87,7 @@
 .heroMarkMiddleEcho,
 .heroMarkFarEcho {
   stroke: var(--lp-accent);
-  stroke-width: 2;
+  stroke-width: 4;
   transform: translate(var(--echo-x), var(--echo-y));
   animation: fan-out 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
