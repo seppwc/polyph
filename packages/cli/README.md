@@ -5,7 +5,7 @@
 ## Install
 
 ```bash
-pnpm add -D @polyph/cli
+npm install -D @polyph/cli
 # or
 npm install -g @polyph/cli
 ```

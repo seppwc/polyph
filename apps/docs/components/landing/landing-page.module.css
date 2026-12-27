@@ -232,6 +232,15 @@
   text-underline-offset: 3px;
 }
 
+.installTabs {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.installTabs [role="tabpanel"] {
+  padding-top: 0.75rem;
+}
+
 .install {
   display: inline-flex;
   align-items: center;

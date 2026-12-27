@@ -73,8 +73,8 @@ pnpm typecheck
 ## CLI (`@polyph/cli`)
 
 ```bash
-pnpm exec polyph new TodoCard --dir src/
-pnpm exec polyph digest
-pnpm exec polyph check src/ --strict
-pnpm exec polyph test src/ --json
+npx polyph new TodoCard --dir src/
+npx polyph digest
+npx polyph check src/ --strict
+npx polyph test src/ --json
 ```

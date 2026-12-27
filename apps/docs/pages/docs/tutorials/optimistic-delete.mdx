@@ -173,13 +173,13 @@ if (!target) throw new Error('Element "#app" not found');
 mount(() => NoteList({}), { target });
 ```
 
-Run `pnpm exec vite`. Delete **Buy milk** and it is gone at once. Delete the pinned note and it returns a moment later, with the reason below it.
+Run `npx vite`. Delete **Buy milk** and it is gone at once. Delete the pinned note and it returns a moment later, with the reason below it.
 
 ## 4. Check It
 
 ```bash
-pnpm exec polyph check src/ --strict
-pnpm exec polyph test src/
+npx polyph check src/ --strict
+npx polyph test src/
 ```
 
 `mock.pending` never answers, so the first example passes only if the row disappears without waiting for the server.

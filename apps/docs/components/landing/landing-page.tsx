@@ -2,11 +2,11 @@ import React from "react";
 import Link from "next/link";
 import { MachineDemo } from "../machine-demo";
 import { HeroMark } from "./hero-mark";
-import { InstallCommand } from "./install-command";
+import { InstallCommandTabs } from "./install-command-tabs";
 import styles from "./landing-page.module.css";
 
 const INSTALL_COMMAND =
-  "pnpm add polyph && pnpm add -D @polyph/cli @polyph/compiler vite@6 typescript@5";
+  "npm install polyph && npm install -D @polyph/cli @polyph/compiler vite@6 typescript@5";
 
 const FORGOTTEN_ERROR_CODE = `saving: {
   invoke: {
@@ -28,8 +28,8 @@ const SOLID_COMPONENT_CODE = `import { Switch } from "@kobalte/core/switch";
 const MCP_CONFIG = `{
   "mcpServers": {
     "polyph": {
-      "command": "pnpm",
-      "args": ["exec", "polyph", "mcp"]
+      "command": "npx",
+      "args": ["polyph", "mcp"]
     }
   }
 }`;
@@ -156,7 +156,7 @@ export function LandingPage() {
             Follow a tutorial
           </Link>
         </div>
-        <InstallCommand command={INSTALL_COMMAND} />
+        <InstallCommandTabs npmCommand={INSTALL_COMMAND} />
       </header>
 
       <section className={styles.section}>
