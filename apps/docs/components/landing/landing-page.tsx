@@ -144,9 +144,9 @@ export function LandingPage() {
           </h1>
         </div>
         <p className={styles.lead}>
-          Polyph is a TypeScript frontend framework with one way to do each
-          thing. The compiler catches what coding agents tend to forget, and
-          tells them how to fix it.
+          Polyph is a TypeScript frontend framework with one clear way to do
+          everything. Its compiler catches the mistakes coding agents tend to
+          make and shows them the fix.
         </p>
         <div className={styles.actions}>
           <Link className={styles.primaryAction} href="/docs/getting-started">
