@@ -136,7 +136,6 @@ export function LandingPage() {
       <header className={styles.hero}>
         <div className={styles.masthead}>
           <HeroMark />
-          <div className={styles.frostedPane} aria-hidden="true" />
           <h1 className={styles.headline}>
             Built for <span className={styles.headlineHighlight}>AI</span> to
             write. Built for you to{" "}

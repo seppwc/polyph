@@ -6,8 +6,6 @@
   --lp-accent: #8a5f00;
   /* For large text and decoration only: too light for small text. */
   --lp-highlight: #e6a100;
-  --lp-frost: 244 244 244;
-  --lp-frost-edge: rgba(255, 255, 255, 0.9);
 
   position: relative;
   z-index: 2;
@@ -25,8 +23,6 @@
   --lp-surface: #18181c;
   --lp-accent: #ffb040;
   --lp-highlight: #ffb040;
-  --lp-frost: 17 17 17;
-  --lp-frost-edge: rgba(255, 255, 255, 0.25);
 }
 
 .page a:focus-visible,
@@ -73,37 +69,12 @@
 .heroMark {
   position: absolute;
   z-index: -1;
-  top: -0.5em;
-  left: 4.4em;
-  width: 4em;
+  top: 0.2em;
+  left: 5.6em;
+  width: 2.9em;
   height: auto;
   overflow: visible;
   transform: rotate(var(--mark-tilt));
-}
-
-/*
- * One sheet of frosted glass between the mark and all lines of the headline. Its
- * slanted end runs parallel to the stem of the mark, and the mask hides
- * the other end behind the text.
- */
-.frostedPane {
-  /* Clearer on phones, where the glass covers more of a smaller mark. */
-  --frost-opacity: 0.45;
-  --frost-blur: 0.07em;
-  position: absolute;
-  z-index: -1;
-  top: -0.1em;
-  left: 3em;
-  width: 2.8em;
-  height: 4.3em;
-  border: 1px solid var(--lp-frost-edge);
-  border-left: 0;
-  background: rgb(var(--lp-frost) / var(--frost-opacity));
-  -webkit-backdrop-filter: blur(var(--frost-blur));
-  backdrop-filter: blur(var(--frost-blur));
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 40%);
-  mask-image: linear-gradient(to right, transparent, #000 40%);
-  transform: skewX(calc(-1 * var(--mark-tilt)));
 }
 
 @media (min-width: 640px) {
@@ -112,22 +83,22 @@
   }
 
   .heroMark {
-    top: -0.85em;
-    left: 8.1em;
-    width: 4.4em;
-  }
-
-  .frostedPane {
-    --frost-opacity: 0.7;
-    --frost-blur: 0.13em;
-    left: 6.6em;
-    width: 2.97em;
-    height: 2.3em;
+    top: 0.2em;
+    left: 9.3em;
+    width: 3.3em;
   }
 
   /* Ends before the mark, which reaches below the headline. */
   .hero .lead {
     max-width: min(55vw, 38rem);
+  }
+}
+
+/* Wide enough for a larger mark beside the headline. */
+@media (min-width: 1200px) {
+  .heroMark {
+    top: 0;
+    width: 4em;
   }
 }
 
