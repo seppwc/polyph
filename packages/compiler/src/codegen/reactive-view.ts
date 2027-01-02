@@ -1,4 +1,5 @@
 import type { NodePath, PluginObj, types as BabelTypes } from "@babel/core";
+import { findDefinitionProperty } from "./component-call";
 
 type Types = typeof BabelTypes;
 type Reader = () => BabelTypes.Expression;
@@ -59,19 +60,11 @@ export function reactiveViewPlugin(
 function findComponentView(
   call: NodePath<BabelTypes.CallExpression>,
 ): NodePath<BabelTypes.Function> | undefined {
-  if (!call.get("callee").isIdentifier({ name: "component" })) return undefined;
-  const definition = call.get("arguments")[1];
-  if (!definition?.isObjectExpression()) return undefined;
-
-  for (const property of definition.get("properties")) {
-    if (property.isSpreadElement()) continue;
-    const key = property.get("key") as NodePath;
-    if (!key.isIdentifier({ name: "view" })) continue;
-    if (property.isObjectMethod()) return property;
-    const value = property.get("value") as NodePath;
-    return value.isFunction() ? value : undefined;
-  }
-  return undefined;
+  const property = findDefinitionProperty(call, "view");
+  if (!property) return undefined;
+  if (property.isObjectMethod()) return property;
+  const value = property.get("value") as NodePath;
+  return value.isFunction() ? value : undefined;
 }
 
 function findEachRow(

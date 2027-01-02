@@ -37,7 +37,7 @@ export interface AppSnapshot {
 export interface MountedSources {
   readonly container: Element;
   readonly registryState: MountRegistryState;
-  readonly getQueryCache: () => QueryCachePort;
+  readonly getQueryCache: () => QueryCachePort | undefined;
 }
 
 export function buildSnapshot({
@@ -59,7 +59,7 @@ export function buildSnapshot({
   }
   const activeRouter = registryState.getActiveRouter();
   const activeCache = getQueryCache();
-  const querySnap = toSerializable(activeCache.getSnapshot?.() ?? {});
+  const querySnap = toSerializable(activeCache?.getSnapshot?.() ?? {});
   return {
     component: root?.component ?? null,
     state: root?.state ?? null,

@@ -82,6 +82,7 @@ export async function compileCode(
     const transformed = await transformTsxToDom(code, resolved, {
       domModuleName: options?.domModuleName,
       sourceMap: options?.sourceMap,
+      removeExamples: options?.removeExamples,
     });
     outputCode = transformed.code;
     map = transformed.map;

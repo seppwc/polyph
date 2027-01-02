@@ -202,6 +202,7 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
   const analyzer = options.analyzer ?? createAnalyzer();
   const staticByFile = new Map<string, StaticFileMetadata>();
   let isDevServer = false;
+  let isProductionBuild = false;
   let rootDir = process.cwd();
   let liveState: LiveIntrospectionPayload | null = null;
   let lastReportTimestamp: number | null = null;
@@ -242,6 +243,7 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
     },
     configResolved(config) {
       isDevServer = config.command === "serve";
+      isProductionBuild = config.command === "build" && config.isProduction;
       rootDir = config.root;
     },
     async resolveId(id, importer) {
@@ -375,6 +377,7 @@ export function polyph(options: PolyphViteOptions = {}): Plugin {
           failOnError: options.failOnError,
           tsConfigPath: options.tsConfigPath,
           sourceMap: true,
+          removeExamples: isProductionBuild,
         });
 
         for (const diagnostic of result.diagnostics) {
