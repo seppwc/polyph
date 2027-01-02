@@ -40,8 +40,13 @@ export type EventPropKeys<P extends PropsSchemaMap> = {
 }[keyof P] &
   string;
 
-export type EventPayload<P extends PropsSchemaMap, K extends keyof P> =
-  StandardSchemaV1.InferOutput<P[K]> extends (payload: infer Arg) => void
+/** Payload of an event prop, or `undefined` for `t.event()` without one. */
+export type EventPayload<
+  P extends PropsSchemaMap,
+  K extends keyof P,
+> = P[K] extends { ast: { kind: "event"; payload: null } }
+  ? undefined
+  : StandardSchemaV1.InferOutput<P[K]> extends (payload: infer Arg) => void
     ? Arg
     : undefined;
 

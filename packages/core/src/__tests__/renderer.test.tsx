@@ -105,6 +105,39 @@ describe("Polyph fine-grained DOM renderer (Issue #10)", () => {
     });
   });
 
+  it("emits a t.event() prop without a payload argument", () => {
+    const onPress = vi.fn();
+    const Press = component("Press", {
+      props: { onPress: t.event() },
+      view: ({ emit }) => (
+        <button data-testid="press" onClick={() => emit("onPress")}>
+          Press
+        </button>
+      ),
+    });
+    const app = trackApp(mount(() => <Press onPress={onPress} />, { verify: true }));
+
+    button(app, "press").click();
+
+    expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it("requires the payload of an event declared with one", () => {
+    const Rating = component("Rating", {
+      props: { onRate: t.event(t.int()) },
+      view: ({ emit }) => (
+        // @ts-expect-error onRate needs an integer payload
+        <button data-testid="rate" onClick={() => emit("onRate")}>
+          Rate
+        </button>
+      ),
+    });
+
+    const app = trackApp(mount(() => <Rating />, { verify: true }));
+
+    expect(textOf(app, "rate")).toBe("Rate");
+  });
+
   it("throws when component receives invalid schema prop or non-function event prop", () => {
     const Strict = component("Strict", {
       props: {
