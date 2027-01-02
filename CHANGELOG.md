@@ -1,5 +1,45 @@
 # Changelog
 
+## v0.6.0 (2027-01-02)
+
+### Features
+
+- feat: leave examples and unused query code out of production builds (#46) (`2ded593`)
+- feat(docs): cut the landing headline out of the hero symbol (`ec8ca50`)
+- feat(docs): show the Polyph symbol in the landing hero (`9aa3849`)
+- feat(docs): highlight AI in the landing headline (`941bf94`)
+- feat(docs): highlight trust in the landing headline (`a070644`)
+
+### Bug Fixes
+
+- fix(core): let emit() omit the payload for t.event() without one (#45) (`9a980d6`)
+
+### Documentation
+
+- docs: tighten the landing page intro (#41) (`7c4012a`)
+- docs: default terminal examples to npm, with yarn and pnpm tabs (#39) (`0b4e8e8`)
+- docs: show the MCP server on the landing page (#38) (`a667b58`)
+- docs: describe 0.5.0 as the published version (#37) (`fb48d6b`)
+
+### Maintenance
+
+- style(docs): move the hero mark clear of the headline (`3a35dfa`)
+- style(docs): remove the frosted glass from the hero (`c73d91a`)
+- style(docs): square the corners of the hero glass (#40) (`6eb713c`)
+- style(docs): lighten the hero glass on phones (`d6c98b3`)
+- style(docs): round the corners of the hero glass (`0cb196f`)
+- style(docs): enlarge the hero symbol and slide it under the glass (`9824a08`)
+- style(docs): extend the frosted glass behind the whole headline (`4992ac5`)
+- style(docs): replace the hero symbol cutout with frosted glass (`f72ad33`)
+- style(docs): make the hero symbol fade more gradual (`6738ed1`)
+- style(docs): fade the hero symbol into the headline cutout (`4fe540d`)
+- style(docs): slant the hero symbol cutout to match its tilt (`f3aaff7`)
+- style(docs): cut blocks instead of letters out of the hero symbol (`91517d8`)
+- style(docs): place the hero symbol beside the headline on phones (`b5a9d1b`)
+- style(docs): use yellow instead of brown for light mode highlights (`f097dbf`)
+- style(docs): thicken the hero symbol outlines (`e21a64f`)
+- style(docs): fade the hero symbol outlines more steeply (`9077f85`)
+
 ## v0.5.0 (2026-12-27)
 
 ### Features
