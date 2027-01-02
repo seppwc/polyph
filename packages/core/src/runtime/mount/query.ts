@@ -331,7 +331,9 @@ function queryFn<TArgsInput, TArgsOutput, TData>(
   return createReactiveQueryResult(result, resultListeners);
 }
 
-export const query = Object.assign(queryFn, {
-  read: baseQuery.read,
-  write: baseQuery.write,
-} as const);
+/** Made in a function so that apps without queries can leave it all out. */
+export const query = /* #__PURE__ */ (() =>
+  Object.assign(queryFn, {
+    read: baseQuery.read,
+    write: baseQuery.write,
+  } as const))();

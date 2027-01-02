@@ -18,6 +18,7 @@ export default defineConfig({
 - The plugin compiles `*.polyph.tsx` files and emits source maps.
 - In development it replaces edited components in the open page and serves [`/__polyph`](/docs/guides/debugging#see-the-running-app).
 - Errors stop the transform and report `POLYPHxxx` diagnostics.
+- Production builds (`vite build`) leave out component [`examples`](/docs/testing/examples) and the modules only they import. _(Unreleased)_
 
 | Option | Description |
 | --- | --- |

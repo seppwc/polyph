@@ -87,6 +87,8 @@ export interface CompileOptions extends CheckOptions {
   readonly domModuleName?: string;
   readonly sourceMap?: boolean;
   readonly failOnError?: boolean;
+  /** Leaves component `examples` out of the output. Default `false`. */
+  readonly removeExamples?: boolean;
 }
 
 export interface CheckResult {

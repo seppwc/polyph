@@ -2,11 +2,13 @@ import { transformAsync } from "@babel/core";
 import presetTypeScript from "@babel/preset-typescript";
 import jsxDomExpressions from "babel-plugin-jsx-dom-expressions";
 import type { RawSourceMap } from "../core/types";
+import { removeExamplesPlugin } from "./remove-examples";
 import { reactiveViewPlugin } from "./reactive-view";
 
 export interface CodegenOptions {
   readonly domModuleName?: string;
   readonly sourceMap?: boolean;
+  readonly removeExamples?: boolean;
 }
 
 export interface CodegenResult {
@@ -28,6 +30,7 @@ export async function transformTsxToDom(
     configFile: false,
     presets: [[presetTypeScript, { isTSX: true, allExtensions: true }]],
     plugins: [
+      ...(options?.removeExamples ? [removeExamplesPlugin] : []),
       [reactiveViewPlugin, { moduleName: domModuleName }],
       [
         jsxDomExpressions,

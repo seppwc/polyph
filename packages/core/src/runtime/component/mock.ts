@@ -27,7 +27,7 @@ function mockEndpoint<TArgs, TData>(
  *   mock.pending(saveTodo),
  * ]
  */
-export const mock = Object.assign(mockEndpoint, {
+export const mock = /* #__PURE__ */ Object.assign(mockEndpoint, {
   /** Makes the endpoint fail with this error. */
   error(
     endpoint: MockableEndpoint<any, any>,

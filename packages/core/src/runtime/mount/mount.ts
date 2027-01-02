@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 import { render } from "solid-js/web";
 import type { MachineNav } from "@polyph/machine";
-import { getDefaultQueryCache, type QueryCachePort } from "@polyph/query";
+import { findDefaultQueryCache, type QueryCachePort } from "@polyph/query";
 import type { RouterInstance } from "@polyph/router";
 import { createMountRegistry, MountRegistryContext } from "../registry/registry";
 import type { StoreInstance } from "../store/store";
@@ -76,13 +76,13 @@ export function mount(
   });
   let unmounted = false;
 
-  const getQueryCache = () => options.queryCache ?? getDefaultQueryCache();
+  const getQueryCache = () => options.queryCache ?? findDefaultQueryCache();
   const sources: MountedSources = { container, registryState, getQueryCache };
   const takeSnapshot = () => buildSnapshot(sources);
   const introspect = () => buildIntrospection(sources);
   const traces = new TraceCollector(
     registryState,
-    getQueryCache(),
+    options.queryCache,
     options.maxTraceLength,
   );
 

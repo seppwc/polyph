@@ -1,4 +1,5 @@
 import type { AnyStandardSchema } from "@polyph/schema";
+import { getDefaultQueryCache } from "../cache/default-cache";
 import type { ReadEndpoint, WriteEndpoint } from "../domain/ports";
 
 export interface ApiSchemaSummary {
@@ -25,10 +26,12 @@ function serializeSchema(schema: AnyStandardSchema): unknown {
   };
 }
 
+/** Lists the endpoint and makes sure there is a cache for it. */
 export function registerApiEndpoint(
   endpoint: ReadEndpoint<any, any, any> | WriteEndpoint<any, any, any>,
 ): void {
   registeredEndpoints.set(endpoint.id, endpoint);
+  getDefaultQueryCache();
 }
 
 export function getRegisteredApiSchemas(): ReadonlyArray<ApiSchemaSummary> {

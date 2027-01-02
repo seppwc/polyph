@@ -1,5 +1,9 @@
 import type { TraceEvent } from "@polyph/machine";
-import type { QueryCacheEvent, QueryCachePort } from "@polyph/query";
+import {
+  whenDefaultQueryCache,
+  type QueryCacheEvent,
+  type QueryCachePort,
+} from "@polyph/query";
 import type { NavTraceEvent } from "@polyph/router";
 import type { MountRegistryState } from "../registry/registry";
 import { BoundedLog } from "./bounded-log";
@@ -18,18 +22,24 @@ export type AppTraceEvent =
 /** Records query and DOM activity and merges it with the app's other traces. */
 export class TraceCollector {
   private readonly queryEvents: BoundedLog<QueryCacheEvent>;
-  private readonly unsubscribeQueries: (() => void) | undefined;
+  private readonly stopWaitingForCache: (() => void) | undefined;
+  private unsubscribeQueries: (() => void) | undefined;
   private domTracker: DomWriteTracker | undefined;
 
   constructor(
     private readonly registryState: MountRegistryState,
-    queryCache: QueryCachePort,
+    queryCache: QueryCachePort | undefined,
     private readonly maxLength?: number,
   ) {
     this.queryEvents = new BoundedLog(maxLength);
-    this.unsubscribeQueries = queryCache.subscribeEvents?.((event) => {
-      this.queryEvents.push(event);
-    });
+    if (queryCache) {
+      this.trackQueries(queryCache);
+    } else {
+      // A page loaded later can declare the app's first endpoint.
+      this.stopWaitingForCache = whenDefaultQueryCache((cache) =>
+        this.trackQueries(cache),
+      );
+    }
   }
 
   trackDom(container: Element): void {
@@ -59,7 +69,14 @@ export class TraceCollector {
   }
 
   dispose(): void {
+    this.stopWaitingForCache?.();
     this.unsubscribeQueries?.();
     this.domTracker?.disconnect();
+  }
+
+  private trackQueries(queryCache: QueryCachePort): void {
+    this.unsubscribeQueries = queryCache.subscribeEvents?.((event) => {
+      this.queryEvents.push(event);
+    });
   }
 }

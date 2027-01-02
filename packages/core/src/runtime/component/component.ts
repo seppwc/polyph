@@ -1,6 +1,5 @@
 import { onCleanup, untrack, useContext, type JSX } from "solid-js";
 import type { EventsSchemaMap } from "@polyph/machine";
-import { getDefaultQueryCache } from "@polyph/query";
 import {
   MountRegistryContext,
   ParentComponentContext,
@@ -34,6 +33,7 @@ import { EmitLog } from "./emit-log";
 import { createEndpointRunner } from "./endpoint-runner";
 import { createFormView, FormController, type AnyFormConfig } from "./form";
 import { bindQueries } from "./query-binder";
+import { resolveQueryCache } from "./query-cache";
 import { bindStores } from "./store-binding";
 import { TaskRunner } from "./tasks";
 
@@ -94,7 +94,7 @@ export function component<
     const emitLog = new EmitLog(propsObj);
     let disposed = false;
     const isDisposed = () => disposed;
-    const getCache = () => registry?.queryCache ?? getDefaultQueryCache();
+    const getCache = () => resolveQueryCache(registry);
 
     const { viewStores, envStores, cleanup: cleanupStores } = bindStores(
       def.stores,
